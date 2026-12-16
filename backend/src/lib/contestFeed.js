@@ -7,7 +7,7 @@
  *   المسابقة — والـ freeze ملوش لازمة. دلوقتي الاتنين بيسألوا نفس الدالة
  *   `freezeCutoff` في scoreboard.js.
  */
-import { freezeCutoff, formatMinutes } from './scoreboard.js';
+import { freezeActive, freezeCutoff, formatMinutes } from './scoreboard.js';
 
 /**
  * آخر لحظة مسموح تظهر في الـ feed كـ ISO، أو null لو مفيش قطع.
@@ -21,6 +21,20 @@ export function feedCutoffIso({ contest, isAdmin = false, now = new Date() } = {
   const cutoff = freezeCutoff({ contest, isAdmin, now });
   if (!Number.isFinite(cutoff)) return null;
   return new Date(cutoff).toISOString();
+}
+
+/**
+ * هل الـ feed مخفي دلوقتي عن غير الأدمن؟
+ *
+ * نفس قاعدة الـ scoreboard بالظبط: التجميد بيبدأ في آخر `freeze_minutes` من
+ * المسابقة بس. قبل كده الراوتر كان بيرد `frozen: !isAdmin && now < end_time`،
+ * يعني صفحة المسابقة كانت تقول «النتايج متجمّدة» من أول دقيقة في مسابقة
+ * شغالة عادي (شوفناها على نشر المنظمة: مسابقة من ١٥ لـ ٢٠ ديسمبر، وfreeze ٦٠
+ * دقيقة، والـ API بيرد frozen: true يوم ١٦). الدالة دي هي المرجع الوحيد
+ * للعلم ده، وبتتختبر لوحدها.
+ */
+export function feedFrozen({ contest, isAdmin = false, now = new Date() } = {}) {
+  return !isAdmin && freezeActive({ contest, now });
 }
 
 export function buildFeedItems({
