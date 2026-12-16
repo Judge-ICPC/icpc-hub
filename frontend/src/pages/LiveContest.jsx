@@ -6,6 +6,7 @@ import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
+import { pickContest } from '../lib/contestPick.js';
 import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
 import { IconCalendar, IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
@@ -24,12 +25,10 @@ async function loadContest(slugOverride) {
   const items = list.items ?? [];
   if (!items.length) return null;
 
-  const now = Date.now();
-  const active = items.find(
-    (c) => new Date(c.start_time).getTime() <= now && now <= new Date(c.end_time).getTime(),
-  );
-  const chosen =
-    (slugOverride && items.find((c) => c.slug === slugOverride)) || active || items[0];
+  // اختيار المسابقة (المختارة ← الجارية ← أقرب جاية) في contestPick عشان
+  // يبقى مُختبَر: الترتيب القديم كان بيفتح أقدم مسابقة خلصت لو مفيش جارية.
+  const chosen = pickContest(items, Date.now(), slugOverride);
+  if (!chosen) return null;
 
   // تفاصيل المسابقة (قايمة المسائل) أساسية، لكن فشلها لوحده مايوقعش الصفحة:
   // بنرجع لبيانات القايمة (الاسم والوقت) وأعمدة اللوحة من الـ scoreboard.
