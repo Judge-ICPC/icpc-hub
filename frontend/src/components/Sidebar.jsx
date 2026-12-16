@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import Brand from './Brand';
 import { IconUser, IconLogout } from './Icons';
 import { groupNavLinks, isNavActive, navLinksFor } from '../lib/nav.js';
@@ -15,6 +16,7 @@ export default function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const t = useT();
+  const reduceMotion = useReducedMotion();
 
   // الاسم من الجلسة الحقيقية؛ ولو مفيش جلسة (وضع ديمو) من البيانات التجريبية
   const session = sessionUser();
@@ -56,24 +58,40 @@ export default function Sidebar() {
       {groups.map(({ group, items }) => (
         <Fragment key={group}>
           <div className="sidebar__section">{t(group)}</div>
-          {items.map(({ to, label, icon: Icon, badge, live }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={`nav-item ${isNavActive(to, pathname) ? 'nav-item--active' : ''}`}
-            >
-              <span className="nav-item__icon">
-                <Icon />
-              </span>
-              <span>{t(label)}</span>
-              {badge && <span className="nav-item__badge num">{badge}</span>}
-              {live && (
-                <span className="nav-item__badge" style={{ color: 'var(--accent)' }}>
-                  <span className="dot dot--live" />
+          {items.map(({ to, label, icon: Icon, badge, live }) => {
+            const active = isNavActive(to, pathname);
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                className={`nav-item ${active ? 'nav-item--active' : ''}`}
+              >
+                {active &&
+                  (reduceMotion ? (
+                    <span className="nav-item__rail" aria-hidden="true" />
+                  ) : (
+                    <motion.span
+                      layoutId="sidebar-active-rail"
+                      className="nav-item__rail"
+                      aria-hidden="true"
+                      initial={{ scaleY: 0.4, opacity: 0 }}
+                      animate={{ scaleY: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  ))}
+                <span className="nav-item__icon">
+                  <Icon />
                 </span>
-              )}
-            </NavLink>
-          ))}
+                <span>{t(label)}</span>
+                {badge && <span className="nav-item__badge num">{badge}</span>}
+                {live && (
+                  <span className="nav-item__badge" style={{ color: 'var(--accent)' }}>
+                    <span className="dot dot--live" />
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
         </Fragment>
       ))}
 

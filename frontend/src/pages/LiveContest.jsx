@@ -8,6 +8,8 @@ import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
+import { motion, useReducedMotion } from 'motion/react';
+import { NumberTicker, OdometerDigits } from '../components/MotionKit';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -51,6 +53,7 @@ async function loadContest(slugOverride) {
 export default function LiveContest() {
   const t = useT();
   const lang = useLanguage();
+  const reduceMotion = useReducedMotion();
   const [chosenSlug, setChosenSlug] = useState(null);
   const { data: contestList } = useResource(() => listContests().catch(() => ({ items: [] })), {
     pollMs: 60000,
@@ -119,16 +122,27 @@ export default function LiveContest() {
             const cEnd = new Date(c.end_time).getTime();
             const label = now < cStart ? t('لسه مابدأتش') : now > cEnd ? t('خلصت') : t('جارية الآن');
             return (
-              <button
+              <motion.button
                 key={c.slug}
                 type="button"
                 role="tab"
                 aria-selected={c.slug === activeSlug}
                 className={`chip${c.slug === activeSlug ? ' chip--active' : ''}`}
                 onClick={() => setChosenSlug(c.slug)}
+                layout={!reduceMotion}
+                transition={{ layout: { type: 'spring', stiffness: 420, damping: 34 } }}
               >
-                {t(c.name)} <span className="chip__count">{label}</span>
-              </button>
+                {c.slug === activeSlug && (
+                  <motion.span
+                    className="chip__active-pill"
+                    layoutId="contest-active-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="chip__label">{t(c.name)}</span>
+                <span className="chip__count">{label}</span>
+              </motion.button>
             );
           })}
         </div>
@@ -163,12 +177,12 @@ export default function LiveContest() {
           </div>
         </div>
 
-        <div className="timer">
+        <div className="timer timer--swirl">
           <span className="timer__label">
             {notStarted ? t('البداية بعد') : finished ? t('المسابقة خلصت') : t('الوقت المتبقي')}
           </span>
           <span className="timer__value">
-            {pad(h)}:{pad(m)}:{pad(s)}
+            <OdometerDigits value={`${pad(h)}:${pad(m)}:${pad(s)}`} />
           </span>
           <span className="timer__label">{t('من {n} دقيقة', { n: contest.durationMinutes })}</span>
         </div>
@@ -249,10 +263,10 @@ export default function LiveContest() {
                     </span>
                   </td>
                   <td className="num" style={{ fontWeight: 700, color: 'var(--text)' }}>
-                    {r.solved}
+                    <NumberTicker value={r.solved} />
                   </td>
                   <td className="num" style={{ color: 'var(--muted)' }}>
-                    {r.penalty}
+                    <NumberTicker value={r.penalty} />
                   </td>
                   {contest.problems.map((c) => {
                     const cell = r.cells[c];

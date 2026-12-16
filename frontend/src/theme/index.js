@@ -5,6 +5,14 @@ import { useSyncExternalStore } from 'react';
 export const THEME_KEY = 'icpc.theme';
 export const THEMES = ['dark', 'light'];
 
+export const ACCENT_KEY = 'icpc.accent';
+export const ACCENTS = [
+  { id: 'mint', label: 'نعناعي', dark: '#22d3ae', light: '#0d9488', onDark: '#04231d', onLight: '#ffffff' },
+  { id: 'forest', label: 'زمردي', dark: '#34d399', light: '#15803d', onDark: '#04231d', onLight: '#ffffff' },
+  { id: 'ocean', label: 'أزرق', dark: '#38bdf8', light: '#0369a1', onDark: '#05131c', onLight: '#ffffff' },
+  { id: 'ember', label: 'كهرماني', dark: '#f59e0b', light: '#b45309', onDark: '#1a1003', onLight: '#ffffff' },
+];
+
 function readStored() {
   try {
     const v = globalThis.localStorage?.getItem(THEME_KEY);
@@ -14,15 +22,75 @@ function readStored() {
   }
 }
 
+function readStoredAccent() {
+  try {
+    const v = globalThis.localStorage?.getItem(ACCENT_KEY);
+    return ACCENTS.some((a) => a.id === v) ? v : 'mint';
+  } catch {
+    return 'mint';
+  }
+}
+
 let current = readStored();
+let currentAccent = readStoredAccent();
 const listeners = new Set();
+const accentListeners = new Set();
+
+function applyAccent(accentId, theme) {
+  if (typeof document === 'undefined') return;
+  const style = document.documentElement.style;
+  if (!accentId || accentId === 'mint') {
+    style.removeProperty('--accent');
+    style.removeProperty('--accent-strong');
+    style.removeProperty('--accent-soft');
+    style.removeProperty('--accent-line');
+    style.removeProperty('--on-accent');
+    return;
+  }
+  const preset = ACCENTS.find((a) => a.id === accentId);
+  if (!preset) return;
+  const isLight = theme === 'light';
+  const hex = isLight ? preset.light : preset.dark;
+  style.setProperty('--accent', hex);
+  style.setProperty('--accent-strong', `color-mix(in srgb, ${hex} 84%, ${isLight ? '#000' : '#fff'})`);
+  style.setProperty('--accent-soft', `color-mix(in srgb, ${hex} 14%, transparent)`);
+  style.setProperty('--accent-line', `color-mix(in srgb, ${hex} 38%, transparent)`);
+  style.setProperty('--on-accent', isLight ? preset.onLight : preset.onDark);
+}
 
 function applyTheme(theme) {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-theme', theme);
+  applyAccent(currentAccent, theme);
 }
 
 applyTheme(current);
+
+export function getAccent() {
+  return currentAccent;
+}
+
+export function setAccent(next) {
+  const valid = ACCENTS.some((a) => a.id === next) ? next : 'mint';
+  if (valid === currentAccent) return;
+  currentAccent = valid;
+  try {
+    globalThis.localStorage?.setItem(ACCENT_KEY, valid);
+  } catch {
+    /* ignore */
+  }
+  applyAccent(valid, current);
+  accentListeners.forEach((fn) => fn());
+}
+
+function subscribeAccent(fn) {
+  accentListeners.add(fn);
+  return () => accentListeners.delete(fn);
+}
+
+export function useAccent() {
+  return useSyncExternalStore(subscribeAccent, getAccent, getAccent);
+}
 
 export function getTheme() {
   return current;

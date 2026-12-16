@@ -14,6 +14,8 @@ import {
 import { request } from '../lib/api.js';
 import { useT } from '../i18n/index.js';
 import { landingPathFor } from '../lib/roles.js';
+import { motion, useReducedMotion } from 'motion/react';
+import { ConstellationCanvas, Magnetic } from '../components/MotionKit';
 
 // نصوص القائمة بتتترجم وقت العرض (مش وقت تحميل الملف)
 const points = [
@@ -70,6 +72,7 @@ function GitHubMark() {
 export default function Login() {
   const navigate = useNavigate();
   const t = useT();
+  const reduceMotion = useReducedMotion();
   // أرقام المنصة بتتقرأ من الـ API وقت فتح الصفحة — مفيش رقم مكتوب في الكود،
   // وبتبقى «—» لو الـ API مش متاح بدل ما تعرض رقم قديم.
   const [stats, setStats] = useState(null);
@@ -265,7 +268,13 @@ export default function Login() {
 
   return (
     <div className="auth">
-      <section className="auth__brand">
+      <motion.section
+        className="auth__brand"
+        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <ConstellationCanvas className="auth__constellation" />
         <div className="auth__wordmark">
           <Brand variant="stacked" />
           <div className="auth__tagline">{t('منصة تدريب وإدارة مسابقات ICPC')}</div>
@@ -309,13 +318,19 @@ export default function Login() {
             )}
           </div>
         )}
-      </section>
+      </motion.section>
 
       <section className="auth__panel">
         <div className="auth-mobile-brand">
           <Brand variant="lockup" />
         </div>
-        <form className="auth-card" onSubmit={submit}>
+        <motion.form
+          className="auth-card"
+          onSubmit={submit}
+          initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.58, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div>
             <h2 className="auth-card__title">
               {mode === 'login' ? t('ادخل على حسابك') : t('اعمل حساب جديد')}
@@ -460,10 +475,12 @@ export default function Login() {
             )}
           </div>
 
-          <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
-            {busy ? t('لحظة…') : mode === 'login' ? t('تسجيل الدخول') : t('إنشاء الحساب')}
-            <IconCheck width={16} height={16} />
-          </button>
+          <Magnetic className="auth-submit" strength={0.14} max={5}>
+            <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
+              {busy ? t('لحظة…') : mode === 'login' ? t('تسجيل الدخول') : t('إنشاء الحساب')}
+              <IconCheck width={16} height={16} />
+            </button>
+          </Magnetic>
 
           {(oauthProviders.google || oauthProviders.github) && (
             <>
@@ -550,7 +567,7 @@ export default function Login() {
             {t('و')}{' '}
             <Link to="/privacy">{t('سياسة الخصوصية')}</Link>.
           </p>
-        </form>
+        </motion.form>
       </section>
     </div>
   );

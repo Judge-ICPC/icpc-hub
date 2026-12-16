@@ -21,6 +21,8 @@ import {
 import { getSession } from '../lib/session.js';
 import { IconSearch, IconGrid, IconCheck, IconFlame, IconTrophy, IconBolt, IconClose } from '../components/Icons';
 import { useT } from '../i18n/index.js';
+import { motion, useReducedMotion } from 'motion/react';
+import { NumberTicker } from '../components/MotionKit';
 
 /**
  * نداء واحد، وبإعادة محاولة واحدة لو الـ API وقع أو الشبكة قطعت.
@@ -46,6 +48,30 @@ async function loadBank() {
     publicLeaderboard().catch(() => null),
   ]);
   return problemListFromApi({ list, mine, board });
+}
+
+function AnimatedProblemCard({ problem, index }) {
+  const reduceMotion = useReducedMotion();
+
+  function moveSpotlight(event) {
+    if (event.pointerType === 'touch') return;
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
+    card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
+  }
+
+  return (
+    <motion.div
+      className="problem-grid__item"
+      initial={reduceMotion || index >= 12 ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.42, delay: Math.min(index, 11) * 0.03, ease: [0.22, 1, 0.36, 1] }}
+      onPointerMove={moveSpotlight}
+    >
+      <ProblemCard problem={problem} />
+    </motion.div>
+  );
 }
 
 export default function ProblemBank() {
@@ -154,26 +180,42 @@ export default function ProblemBank() {
       {Boolean(getSession()?.user) && (
       <div className="stat-row">
         <Stat
+          hero
+          to="/skills"
+          actionLabel={t('خريطة المهارات')}
           label={t('مسائل محلولة')}
-          value={t('{a} من {b}', { a: stats.solved, b: stats.total })}
+          value={
+            <span className="stat__ticker" aria-label={t('{a} من {b}', { a: stats.solved, b: stats.total })}>
+              <span aria-hidden="true">
+                <NumberTicker value={stats.solved} /> / <NumberTicker value={stats.total} />
+              </span>
+            </span>
+          }
           hint={<span>{t('{n} تسليم على حسابك', { n: stats.attempts || 0 })}</span>}
           icon={<IconCheck width={14} height={14} />}
         />
         <Stat
           label={t('نسبة القبول')}
-          value={`${stats.acceptance}%`}
+          value={<span className="stat__ticker"><NumberTicker value={stats.acceptance} />%</span>}
           hint={<span>{t('محسوبة من تسليماتك الفعلية')}</span>}
           icon={<IconGrid width={14} height={14} />}
         />
         <Stat
           label={t('سلسلة التدريب')}
-          value={t('{n} يوم', { n: stats.streak })}
+          value={
+            <span className="stat__ticker" aria-label={t('{n} يوم', { n: stats.streak })}>
+              <span aria-hidden="true">
+                <NumberTicker value={stats.streak} />{' '}
+                <span className="stat__unit">{stats.streak === 1 ? t('يوم') : t('أيام')}</span>
+              </span>
+            </span>
+          }
           hint={<span>{t('أيام متتالية فيها حل مقبول')}</span>}
           icon={<IconFlame width={14} height={14} />}
         />
         <Stat
           label={t('ترتيبك')}
-          value={stats.rank ? `#${stats.rank}` : '—'}
+          value={stats.rank ? <span className="stat__ticker">#<NumberTicker value={stats.rank} /></span> : '—'}
           hint={
             stats.rankTotal ? (
               <span>
@@ -332,8 +374,8 @@ export default function ProblemBank() {
         <div className="card empty">{t('مفيش مسائل مطابقة للفلتر ده. جرّب تشيل فلتر أو تغيّر كلمة البحث.')}</div>
       ) : (
         <div className="problem-grid">
-          {visible.map((p) => (
-            <ProblemCard key={p.slug} problem={p} />
+          {visible.map((p, index) => (
+            <AnimatedProblemCard key={p.slug} problem={p} index={index} />
           ))}
         </div>
       )}

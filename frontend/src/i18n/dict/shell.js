@@ -59,4 +59,9 @@ export default {
   'خطأ ترجمة': 'Compilation error',
   'خطأ في المحرّك': 'Internal error',
   'طلب معلّق': 'Pending',
+  'تغيير لون الواجهة': 'Change workspace accent',
+  'نعناعي': 'Mint',
+  'زمردي': 'Forest',
+  'أزرق': 'Ocean',
+  'كهرماني': 'Ember',
 };

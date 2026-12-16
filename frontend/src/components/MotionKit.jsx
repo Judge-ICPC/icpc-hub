@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   animate,
   motion,
@@ -310,5 +310,125 @@ export function NumberTicker({ value, format = true, className = '' }) {
     <span ref={ref} className={className || undefined}>
       {finite ? formatTickValue(reduceMotion ? num : 0, format) : '—'}
     </span>
+  );
+}
+
+/**
+ * عدّاد أرقام دوّار (Odometer) للساعات والمؤشرات على طريقة لوحة Fernly.
+ */
+export function OdometerDigits({ value, className = '' }) {
+  const reduceMotion = useReducedMotion();
+  const str = String(value ?? '');
+  if (reduceMotion) {
+    return (
+      <span className={`mk-odo ${className}`.trim()} dir="ltr">
+        {str}
+      </span>
+    );
+  }
+
+  return (
+    <span className={`mk-odo ${className}`.trim()} dir="ltr" aria-label={str}>
+      <span className="mk-odo__track" aria-hidden="true">
+        {str.split('').map((ch, idx) => {
+          if (ch >= '0' && ch <= '9') {
+            const d = Number(ch);
+            return (
+              <span key={idx} className="mk-odo-col">
+                <motion.span
+                  className="mk-odo-reel"
+                  initial={false}
+                  animate={{ y: `${-d * 10}%` }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                    <span key={n} className="mk-odo-digit">{n}</span>
+                  ))}
+                </motion.span>
+              </span>
+            );
+          }
+          return (
+            <span key={idx} className="mk-odo-sep">
+              {ch}
+            </span>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * مقياس قوس نصفي بتدرج وخطوط مائلة متبقية على طريقة Fernly.
+ */
+export function SemiGauge({ value = 0, secondary = 0, label = '', sublabel = '', className = '' }) {
+  const reduceMotion = useReducedMotion();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.25 });
+  const rawId = useId();
+  const patId = `mk-hatch-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  const p1 = Math.max(0, Math.min(100, Number(value) || 0));
+  const p2 = Math.max(0, Math.min(100 - p1, Number(secondary) || 0));
+  const show = reduceMotion || isInView;
+  const D = 'M32 120a98 98 0 0 1 196 0';
+
+  return (
+    <div ref={ref} className={`mk-gauge ${className}`.trim()}>
+      <svg viewBox="0 0 260 142" className="mk-gauge__svg" aria-hidden="true">
+        <defs>
+          <pattern id={patId} patternUnits="userSpaceOnUse" width="8" height="8">
+            <rect width="8" height="8" style={{ fill: 'var(--surface)' }} />
+            <path d="M-2 2l4-4M0 8l8-8M6 10l4-4" style={{ stroke: 'rgba(var(--tint), 0.24)', strokeWidth: 2 }} />
+          </pattern>
+        </defs>
+        <path
+          d={D}
+          pathLength={100}
+          fill="none"
+          strokeWidth={34}
+          strokeLinecap="round"
+          style={{ stroke: `url(#${patId})` }}
+        />
+        {p2 > 0 && (
+          <motion.path
+            d={D}
+            pathLength={100}
+            fill="none"
+            strokeWidth={34}
+            strokeLinecap="round"
+            style={{ stroke: 'rgba(var(--tint), 0.26)' }}
+            initial={false}
+            animate={{
+              strokeDasharray: show ? `${p1 + p2} 100` : '0 100',
+              opacity: show ? 1 : 0,
+            }}
+            transition={{ duration: reduceMotion ? 0 : 1.05, ease: [0.65, 0, 0.35, 1], delay: 0.1 }}
+          />
+        )}
+        <motion.path
+          d={D}
+          pathLength={100}
+          fill="none"
+          strokeWidth={34}
+          strokeLinecap="round"
+          style={{ stroke: 'var(--accent)' }}
+          initial={false}
+          animate={{
+            strokeDasharray: show ? `${p1} 100` : '0 100',
+            opacity: show && p1 > 0.4 ? 1 : 0,
+          }}
+          transition={{ duration: reduceMotion ? 0 : 1.15, ease: [0.65, 0, 0.35, 1], delay: 0.15 }}
+        />
+      </svg>
+      <div className="mk-gauge__center">
+        <strong className="num">
+          <NumberTicker value={Math.round(p1)} />%
+        </strong>
+        {label && <span>{label}</span>}
+        {sublabel && <small>{sublabel}</small>}
+      </div>
+    </div>
   );
 }

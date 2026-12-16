@@ -47,4 +47,6 @@ export default {
   'مقفولة': 'Sealed',
   'مقفولة لحد بداية المسابقة': 'Sealed until the contest starts',
   'ICPC Hub — تأليف أصلي': 'ICPC Hub Original',
+  'يوم': 'day',
+  'أيام': 'days',
 };

@@ -38,6 +38,7 @@ import { currentUser } from '../lib/session.js';
 import { isOnline } from '../lib/pwa.js';
 import { recordAttempt } from '../lib/reviewQueue.js';
 import { useT, useLanguage, setLanguage as setUiLanguage } from '../i18n/index.js';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 const STORAGE = typeof window === 'undefined' ? null : window.localStorage;
 
@@ -68,6 +69,7 @@ const VERDICT_TONE = {
 export default function ProblemSolve() {
   const t = useT();
   const lang = useLanguage();
+  const reduceMotion = useReducedMotion();
   const { id } = useParams();
   // المسألة اللي بتتفتح من صفحة مسابقة بتيجي بـ?contest=<slug>؛ بنحمّل
   // المسابقة عشان التسليم يتسجل عليها وتظهر في ترتيبها.
@@ -738,13 +740,26 @@ export default function ProblemSolve() {
                 </div>
               )}
 
-              {verdict && (
-                <>
-                  <div className="console__verdict" style={{ color: tone.color }}>
+              <AnimatePresence initial={false} mode="wait">
+                {verdict && (
+                  <motion.div
+                    key={`${verdict.id ?? 'submission'}-${verdict.status}-${verdict.label}`}
+                    className="console__verdict"
+                    style={{ color: tone.color }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98, filter: 'blur(3px)' }}
+                    animate={{ opacity: 1, y: 0, scale: 1, filter: 'none' }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -5, scale: 0.99 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  >
                     {tone.icon && <IconCheck width={16} height={16} />}
                     {t(verdict.label)}
                     {verdict.total ? ` ${t('— {p} / {n} تست', { p: verdict.passed ?? 0, n: verdict.total })}` : ''}
-                  </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {verdict && (
+                <>
                   {verdict.status === 'internal_error' && (
                     <p role="status" style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.7, color: 'var(--warn, #e8b24a)' }}>
                       {t('التصحيح مش متاح دلوقتي، والمشكلة مش في حلك. التسليم محفوظ في سجلك، وابعت تاني بعد شوية.')}

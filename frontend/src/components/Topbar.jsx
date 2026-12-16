@@ -5,6 +5,7 @@ import { OPEN_PALETTE_EVENT } from './CommandPalette';
 import MobileNav from './MobileNav';
 import { useT } from '../i18n/index.js';
 import LanguageSwitch from './LanguageSwitch';
+import AccentSwitch from './AccentSwitch';
 import ThemeSwitch from './ThemeSwitch';
 import Brand from './Brand';
 
@@ -57,6 +58,7 @@ export default function Topbar({ title, crumb }) {
             <IconMenu width={18} height={18} />
           </button>
           <div className="topbar__switches">
+            <AccentSwitch />
             <ThemeSwitch />
             <LanguageSwitch />
           </div>

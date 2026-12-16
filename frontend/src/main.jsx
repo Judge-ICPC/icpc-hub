@@ -6,6 +6,7 @@ import { initMonitoring } from './lib/monitoring.js';
 import { registerServiceWorker } from './lib/pwa.js';
 import { prefetchPages } from './lib/prefetch.js';
 import './styles/global.css';
+import './styles/motion-polish.css';
 
 // الرصد قبل أول رندر: أي خطأ من أول لحظة بيتسجّل. لو مفيش DSN بيرجع false
 // والواجهة بتكمل عادي.
