@@ -4,7 +4,19 @@
  * ما بتكشفش إن كان الإيميل مسجلًا ولا لأ.
  */
 import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
 import { db } from '../lib/db.js';
+import {
+  OAUTH_COOKIE_NAME,
+  buildAuthorizeUrl,
+  callbackUrlFor,
+  configuredOAuthProviders,
+  fetchOAuthProfile,
+  parseCookie,
+  resolveOAuthUser,
+  signOAuthState,
+  verifyOAuthState,
+} from '../lib/oauth.js';
 import {
   consumeAuthToken, createAuthToken, hashPassword, issueSession,
   refreshSession, revokeAllSessions, revokeRefreshToken, verifyPassword,
@@ -363,6 +375,14 @@ authRouter.post('/delete-account', loginIpLimiter, requireAuth, async (req, res,
     }
 
     const account = await findUserByEmail(req.user.email);
+    if (account && !account.password_hash) {
+      return res.status(400).json({
+        error: {
+          code: 'password_not_set',
+          message: 'الحساب ده مسجّل بحساب خارجي ومالوش كلمة مرور بعد — استخدم "نسيت كلمة المرور" لتعيين كلمة مرور أولًا ثم احذف الحساب.',
+        },
+      });
+    }
     const passwordOk = account ? await verifyPassword(password, account.password_hash) : false;
     if (!passwordOk) {
       await audit('auth.delete_account_wrong_password', { userId: req.user.id, ip });
@@ -388,6 +408,118 @@ authRouter.post('/delete-account', loginIpLimiter, requireAuth, async (req, res,
     await audit('auth.account_deleted', { userId: req.user.id, ip });
     securityEvent('auth.account_deleted', { user_id: req.user.id, ip });
     res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- OAuth 2.0 (Google / GitHub) --------------------------------------------
+
+const SUPPORTED_OAUTH_PROVIDERS = new Set(['google', 'github']);
+
+function oauthSiteUrl() {
+  return String(config.PUBLIC_SITE_URL || 'https://icpc-hub.vercel.app').replace(/\/+$/, '');
+}
+
+function clearOAuthCookieHeader() {
+  const secure = config.NODE_ENV === 'production' ? '; Secure' : '';
+  return `${OAUTH_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/api/auth/oauth; Max-Age=0${secure}`;
+}
+
+authRouter.get('/oauth/providers', (_req, res) => {
+  res.json(configuredOAuthProviders());
+});
+
+authRouter.get('/oauth/:provider', loginIpLimiter, (req, res, next) => {
+  try {
+    const provider = String(req.params.provider || '').toLowerCase();
+    const available = configuredOAuthProviders();
+    if (!SUPPORTED_OAUTH_PROVIDERS.has(provider) || available[provider] !== true) {
+      throw badRequest('مزوّد الدخول ده مش مفعّل حاليًا');
+    }
+
+    const nonce = randomBytes(16).toString('base64url');
+    const state = signOAuthState({ provider, nonce });
+    const redirectUri = callbackUrlFor(req, provider);
+    const secure = config.NODE_ENV === 'production' ? '; Secure' : '';
+
+    res.setHeader(
+      'Set-Cookie',
+      `${OAUTH_COOKIE_NAME}=${nonce}; HttpOnly; SameSite=Lax; Path=/api/auth/oauth; Max-Age=600${secure}`,
+    );
+    res.redirect(302, buildAuthorizeUrl(provider, { redirectUri, state }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.get('/oauth/:provider/callback', async (req, res) => {
+  const provider = String(req.params.provider || '').toLowerCase();
+  const failRedirect = (code) => {
+    res.setHeader('Set-Cookie', clearOAuthCookieHeader());
+    return res.redirect(302, `${oauthSiteUrl()}/login?oauth_error=${encodeURIComponent(code)}`);
+  };
+
+  try {
+    const available = configuredOAuthProviders();
+    if (!SUPPORTED_OAUTH_PROVIDERS.has(provider) || available[provider] !== true) {
+      return failRedirect('unavailable');
+    }
+
+    if (req.query.error) {
+      return failRedirect(String(req.query.error) === 'access_denied' ? 'cancelled' : 'failed');
+    }
+
+    const code = String(req.query.code ?? '');
+    const state = String(req.query.state ?? '');
+    const cookieNonce = parseCookie(req.headers.cookie, OAUTH_COOKIE_NAME);
+    res.setHeader('Set-Cookie', clearOAuthCookieHeader());
+
+    if (!code || !verifyOAuthState(state, { expectedProvider: provider, expectedNonce: cookieNonce })) {
+      return failRedirect('invalid_state');
+    }
+
+    const profile = await fetchOAuthProfile(provider, {
+      code,
+      redirectUri: callbackUrlFor(req, provider),
+    });
+    const user = await resolveOAuthUser(profile);
+    const exchangeCode = await createAuthToken(user.id, 'oauth_exchange', 60 * 1000);
+
+    await audit('auth.oauth_login', { userId: user.id, ip: clientIp(req), meta: { provider } });
+    log.info('auth.oauth_login', { user_id: user.id, provider });
+
+    return res.redirect(302, `${oauthSiteUrl()}/login?oauth_code=${encodeURIComponent(exchangeCode)}`);
+  } catch (err) {
+    log.warn('auth.oauth_callback_failed', { provider, error: String(err?.message ?? err) });
+    return failRedirect('failed');
+  }
+});
+
+authRouter.post('/oauth/exchange', loginIpLimiter, async (req, res, next) => {
+  try {
+    const code = String(req.body?.code ?? '').trim();
+    if (code.length < 10 || code.length > 200) {
+      throw unauthorized('رمز الدخول انتهى أو مش صالح، جرّب تاني');
+    }
+
+    const userId = await consumeAuthToken(code, 'oauth_exchange');
+    if (!userId) {
+      throw unauthorized('رمز الدخول انتهى أو مش صالح، جرّب تاني');
+    }
+
+    const { data: user, error } = await db
+      .from('users')
+      .select('id, email, role')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!user) throw unauthorized('الحساب مش موجود');
+
+    res.json({
+      user: { id: user.id, email: user.email, role: user.role },
+      session: await issueSession(user),
+    });
   } catch (err) {
     next(err);
   }

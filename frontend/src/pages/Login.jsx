@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import Brand from '../components/Brand';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconCheck, IconBolt, IconEye, IconTarget, IconUsers } from '../components/Icons';
-import { adoptSession, login, register, resendConfirmation } from '../lib/endpoints.js';
+import {
+  adoptSession,
+  exchangeOAuthCode,
+  getOAuthProviders,
+  login,
+  oauthStartUrl,
+  register,
+  resendConfirmation,
+} from '../lib/endpoints.js';
 import { API_CONFIGURED, API_HOST } from '../lib/api.js';
 import { request } from '../lib/api.js';
 import { useT } from '../i18n/index.js';
@@ -27,6 +35,37 @@ const points = [
 /** أرقام بفاصلة الآلاف زي اللاندنج (3,625 مش 3625). */
 function fmt(value) {
   return Number.isFinite(value) ? value.toLocaleString('en-US') : '—';
+}
+
+function GoogleMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.05 3.02l3.31 2.57c1.93-1.78 3.04-4.4 3.04-7.5 0-.72-.06-1.41-.19-2.09H12z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 21c2.7 0 4.97-.9 6.63-2.43l-3.31-2.57c-.92.62-2.1.99-3.32.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.65A9.99 9.99 0 0 0 12 21z"
+      />
+      <path
+        fill="#4A90E2"
+        d="M6.52 12.95A5.99 5.99 0 0 1 6.2 11c0-.68.12-1.33.32-1.95V6.4H3.1A9.99 9.99 0 0 0 2 11c0 1.61.39 3.13 1.1 4.6l3.42-2.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M12 5.01c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 2.02 14.7 1 12 1A9.99 9.99 0 0 0 3.1 6.4l3.42 2.65C7.29 6.73 9.45 5.01 12 5.01z"
+      />
+    </svg>
+  );
+}
+
+function GitHubMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2C6.48 2 2 6.59 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.25C22 6.59 17.52 2 12 2z" />
+    </svg>
+  );
 }
 
 export default function Login() {
@@ -64,6 +103,7 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [resendNote, setResendNote] = useState('');
+  const [oauthProviders, setOauthProviders] = useState({ google: false, github: false });
   // لينك التأكيد في الإيميل بيرجع هنا بـ `?confirmed=1`، فنقول للطالب إن حسابه اتفتح.
   // وانتهاء الجلسة (تجديد التوكن فشل) بيرجع بـ `?expired=1` من App.jsx.
   const [notice, setNotice] = useState(() =>
@@ -112,6 +152,64 @@ export default function Login() {
       alive = false;
     };
     // مرة واحدة عند فتح الصفحة
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    getOAuthProviders()
+      .then((data) => {
+        if (!alive || !data) return;
+        setOauthProviders({
+          google: Boolean(data.google),
+          github: Boolean(data.github),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthCode = params.get('oauth_code');
+    const oauthError = params.get('oauth_error');
+    if (!oauthCode && !oauthError) return undefined;
+
+    if (oauthError) {
+      window.history.replaceState({}, '', '/login');
+      const msg =
+        oauthError === 'cancelled'
+          ? 'تم إلغاء تسجيل الدخول.'
+          : oauthError === 'invalid_state'
+            ? 'انتهت صلاحية محاولة الدخول، جرّب تاني.'
+            : 'تعذر تسجيل الدخول بالحساب الخارجي، جرّب تاني.';
+      setError(msg);
+      return undefined;
+    }
+
+    let alive = true;
+    setBusy(true);
+    setNotice('جاري إكمال تسجيل الدخول…');
+    exchangeOAuthCode(oauthCode, { remember: true })
+      .then((session) => {
+        window.history.replaceState({}, '', '/login');
+        if (!alive) return;
+        goToApp(session.user);
+      })
+      .catch((err) => {
+        window.history.replaceState({}, '', '/login');
+        if (!alive) return;
+        setBusy(false);
+        setNotice(null);
+        setError(err?.message || 'تعذر تسجيل الدخول بالحساب الخارجي، جرّب تاني.');
+      });
+
+    return () => {
+      alive = false;
+    };
+    // مرة واحدة عند الرجوع من OAuth callback
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -358,6 +456,40 @@ export default function Login() {
             {busy ? t('لحظة…') : mode === 'login' ? t('تسجيل الدخول') : t('إنشاء الحساب')}
             <IconCheck width={16} height={16} />
           </button>
+
+          {(oauthProviders.google || oauthProviders.github) && (
+            <>
+              <div className="auth-divider">{t('أو')}</div>
+              <div className="auth-oauth">
+                {oauthProviders.google && (
+                  <a
+                    className={`auth-oauth__btn${busy ? ' auth-oauth__btn--disabled' : ''}`}
+                    href={oauthStartUrl('google')}
+                    aria-disabled={busy || undefined}
+                    onClick={(e) => {
+                      if (busy) e.preventDefault();
+                    }}
+                  >
+                    <GoogleMark />
+                    <span>{t('المتابعة بـ Google')}</span>
+                  </a>
+                )}
+                {oauthProviders.github && (
+                  <a
+                    className={`auth-oauth__btn${busy ? ' auth-oauth__btn--disabled' : ''}`}
+                    href={oauthStartUrl('github')}
+                    aria-disabled={busy || undefined}
+                    onClick={(e) => {
+                      if (busy) e.preventDefault();
+                    }}
+                  >
+                    <GitHubMark />
+                    <span>{t('المتابعة بـ GitHub')}</span>
+                  </a>
+                )}
+              </div>
+            </>
+          )}
 
           {notice && (
             <div className="auth-note" role="status">

@@ -14,7 +14,7 @@ export const getLearningPath = () => api.get('/api/graph/path');
  * كل دالة بترجع شكل الـ API زي ما هو؛ التحويل لشكل الصفحة في adapters.js.
  */
 
-import { api } from './api.js';
+import { api, API_BASE } from './api.js';
 import { saveSession, clearSession, getSession } from './session.js';
 
 /* ============ المصادقة ============ */
@@ -108,6 +108,36 @@ export async function adoptSession({ access_token, refresh_token, expires_at }) 
   saveSession(session);
   clearProblemsCache();
   return session;
+}
+
+const oauthExchangeInFlight = new Map();
+
+/** مزوّدو تسجيل الدخول الخارجي المتاحين في البيئة الحالية. */
+export const getOAuthProviders = () =>
+  api.get('/api/auth/oauth/providers', { auth: false });
+
+/** رابط بدء تسجيل الدخول عبر Google أو GitHub. */
+export const oauthStartUrl = (provider) =>
+  `${API_BASE}/api/auth/oauth/${encodeURIComponent(provider)}`;
+
+/** استبدال كود OAuth المؤقت بجلسة فعلية وحفظها. */
+export function exchangeOAuthCode(code, { remember = true } = {}) {
+  const key = String(code ?? '').trim();
+  if (oauthExchangeInFlight.has(key)) return oauthExchangeInFlight.get(key);
+
+  const run = (async () => {
+    const data = await api.post('/api/auth/oauth/exchange', { code: key }, { auth: false });
+    const profile = await withToken(data.session.access_token, () => api.get('/api/auth/me'));
+    const session = { ...data.session, user: profile.user };
+    saveSession(session, { remember });
+    clearProblemsCache();
+    return session;
+  })().finally(() => {
+    oauthExchangeInFlight.delete(key);
+  });
+
+  oauthExchangeInFlight.set(key, run);
+  return run;
 }
 
 /** نسيت كلمة المرور: السيرفر يرسل رابط الاستعادة إلى البريد. */

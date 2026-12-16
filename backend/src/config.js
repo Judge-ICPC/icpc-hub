@@ -174,6 +174,12 @@ const schema = z
     MEMGRAPH_URI: z.string().min(6).optional().or(z.literal('')),
     MEMGRAPH_USER: z.string().optional().or(z.literal('')),
     MEMGRAPH_PASSWORD: z.string().optional().or(z.literal('')),
+
+    // ---- OAuth 2.0 (Google / GitHub) --------------------------------------
+    GOOGLE_CLIENT_ID: z.string().min(10).optional().or(z.literal('')),
+    GOOGLE_CLIENT_SECRET: z.string().min(10).optional().or(z.literal('')),
+    GITHUB_CLIENT_ID: z.string().min(10).optional().or(z.literal('')),
+    GITHUB_CLIENT_SECRET: z.string().min(10).optional().or(z.literal('')),
   })
   .superRefine((cfg, ctx) => {
     if (cfg.ALLOWED_ORIGINS.includes('*')) {

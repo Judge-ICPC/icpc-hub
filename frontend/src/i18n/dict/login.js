@@ -102,4 +102,10 @@ export default {
   'رابط التأكيد ناقص أو مش صالح. سجّل من جديد أو اطلب رابطًا جديدًا.': 'Confirmation link is missing or invalid. Register again or request a new link.',
   'رابط التأكيد انتهى أو مش صالح. سجّل من جديد أو اطلب رابطًا جديدًا.': 'Confirmation link has expired or is invalid. Register again or request a new link.',
   'الانتقال لتسجيل الدخول': 'Go to sign in',
+  'المتابعة بـ Google': 'Continue with Google',
+  'المتابعة بـ GitHub': 'Continue with GitHub',
+  'تم إلغاء تسجيل الدخول.': 'Sign-in was cancelled.',
+  'انتهت صلاحية محاولة الدخول، جرّب تاني.': 'Your sign-in attempt expired — please try again.',
+  'تعذر تسجيل الدخول بالحساب الخارجي، جرّب تاني.': 'Could not sign in with that provider — please try again.',
+  'جاري إكمال تسجيل الدخول…': 'Completing sign-in…',
 };
