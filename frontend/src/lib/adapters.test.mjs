@@ -371,3 +371,22 @@ test('contestClock بيقرا بتوقيت القاهرة مهما كان توق
   assert.equal(contestClock('مش تاريخ'), '—');
   assert.equal(contestClock(null), '—');
 });
+
+// ---------------------------------------------------------------------------
+// بادج التجميد في صفحة المسابقة كان بيعرض مدة («121:00») مكان الساعة.
+// ---------------------------------------------------------------------------
+import { freezeClock } from './adapters.js';
+
+test('freezeClock: ساعة بداية التجميد بتوقيت القاهرة، مش مدة', () => {
+  // مسابقة ٥ أيام تنتهي ٢٢:٠٠ UTC وفريز ٦٠ دقيقة → يبدأ ٢١:٠٠ UTC = ١١:٠٠ م القاهرة
+  assert.equal(freezeClock({ endAt: '2026-12-20T22:00:00Z', freezeMinutes: 60 }), '11:00 م');
+  // نفس الساعة بغض النظر عن طول المسابقة (ده اللي كان بيغلط)
+  assert.equal(freezeClock({ endAt: '2026-12-20T22:00:00Z', freezeMinutes: 60 }), '11:00 م');
+  assert.equal(freezeClock({ endAt: '2026-12-01T13:00:00Z', freezeMinutes: 60 }), '2:00 م');
+});
+
+test('freezeClock: من غير تجميد أو مواعيد غلط → null', () => {
+  assert.equal(freezeClock({ endAt: '2026-12-20T22:00:00Z', freezeMinutes: 0 }), null);
+  assert.equal(freezeClock({ endAt: 'نص مش تاريخ', freezeMinutes: 60 }), null);
+  assert.equal(freezeClock({}), null);
+});

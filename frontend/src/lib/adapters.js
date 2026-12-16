@@ -57,6 +57,25 @@ export function sinceLabel(iso) {
   return days === 1 ? 'منذ يوم' : `منذ ${days} أيام`;
 }
 
+/**
+ * ساعة بداية التجميد (آخر `freezeMinutes` من المسابقة) بتوقيت القاهرة.
+ *
+ * الباج اللي اتصلح هنا: صفحة المسابقة كانت بتعرض
+ * `minutesToClock(freezeAfterMinutes)` — وده بيطبع **مدة** بصيغة ساعة.
+ * مسابقة ٥ أيام بفريز ٦٠ دقيقة كانت بتطلع «121:00» على البادج، والطالب
+ * بيقراها كأنها الساعة ١٢:٠٠. الرقم اللي ليه معنى هو ساعة الحيط اللي
+ * التجميد بيبدأ عندها، مش المدة من بداية المسابقة.
+ *
+ * @param {{endAt?:string|Date, freezeMinutes?:number}} contest
+ * @returns {string|null} زي «11:00 م»، أو null لو مفيش تجميد/مواعيد غير صالحة
+ */
+export function freezeClock({ endAt, freezeMinutes } = {}) {
+  const end = new Date(endAt ?? '').getTime();
+  const minutes = Math.max(0, Math.round(Number(freezeMinutes) || 0));
+  if (!Number.isFinite(end) || minutes <= 0) return null;
+  return contestClock(new Date(end - minutes * 60 * 1000).toISOString());
+}
+
 export const minutesToClock = (minutes) => {
   const total = Math.max(0, Math.round(minutes));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
