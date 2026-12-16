@@ -3,24 +3,40 @@ import { useNavigate } from 'react-router-dom';
 import { listAllProblems } from '../lib/endpoints.js';
 import { useT, useLanguage, toggleLanguage } from '../i18n/index.js';
 import { toggleTheme } from '../theme/index.js';
-import { IconSearch } from './Icons';
+import {
+  IconBolt,
+  IconClock,
+  IconClose,
+  IconCode,
+  IconEye,
+  IconGrid,
+  IconRepeat,
+  IconSearch,
+  IconSpark,
+  IconStar,
+  IconTarget,
+  IconTrophy,
+  IconUser,
+  IconUsers,
+  IconWrench,
+} from './Icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 export const OPEN_PALETTE_EVENT = 'icpc:open-palette';
 
 const PAGES = [
-  { to: '/problems', label: 'بنك المسائل', keywords: 'problems bank practice' },
-  { to: '/tools', label: 'الأدوات', keywords: 'tools codeforces dna api studio mashup gym verify bookmarklet' },
-  { to: '/contest', label: 'المحاكاة الحية', keywords: 'contest live scoreboard' },
-  { to: '/cf-postmortem', label: 'تحليل Codeforces', keywords: 'codeforces postmortem cf analysis radar whatif' },
-  { to: '/duel', label: 'تحدي 1 ضد 1', keywords: 'duel 1v1 challenge' },
-  { to: '/leaderboard', label: 'لوحة الترتيب', keywords: 'leaderboard ranking' },
-  { to: '/path', label: 'مسار التعلّم', keywords: 'learning path roadmap' },
-  { to: '/skills', label: 'خريطة المهارات', keywords: 'skill map mastery' },
-  { to: '/review', label: 'مراجعة اليوم', keywords: 'review spaced repetition' },
-  { to: '/coach', label: 'لوحة المدرب', keywords: 'coach dashboard team' },
-  { to: '/profile', label: 'ملفي الشخصي', keywords: 'profile account' },
-  { to: '/numbers', label: 'أرقام المنصة', keywords: 'numbers stats platform' },
+  { to: '/problems', label: 'بنك المسائل', keywords: 'problems bank practice', icon: IconCode },
+  { to: '/tools', label: 'الأدوات', keywords: 'tools codeforces dna api studio mashup gym verify bookmarklet', icon: IconWrench },
+  { to: '/contest', label: 'المحاكاة الحية', keywords: 'contest live scoreboard', icon: IconClock },
+  { to: '/cf-postmortem', label: 'تحليل Codeforces', keywords: 'codeforces postmortem cf analysis radar whatif', icon: IconTrophy },
+  { to: '/duel', label: 'تحدي 1 ضد 1', keywords: 'duel 1v1 challenge', icon: IconBolt },
+  { to: '/leaderboard', label: 'لوحة الترتيب', keywords: 'leaderboard ranking', icon: IconStar },
+  { to: '/path', label: 'مسار التعلّم', keywords: 'learning path roadmap', icon: IconTarget },
+  { to: '/skills', label: 'خريطة المهارات', keywords: 'skill map mastery', icon: IconGrid },
+  { to: '/review', label: 'مراجعة اليوم', keywords: 'review spaced repetition', icon: IconRepeat },
+  { to: '/coach', label: 'لوحة المدرب', keywords: 'coach dashboard team', icon: IconUsers },
+  { to: '/profile', label: 'ملفي الشخصي', keywords: 'profile account', icon: IconUser },
+  { to: '/numbers', label: 'أرقام المنصة', keywords: 'numbers stats platform', icon: IconGrid },
 ];
 
 const MAX_RESULTS = 40;
@@ -30,6 +46,8 @@ const FILTERS = [
   { key: 'problem', label: 'مسائل' },
   { key: 'action', label: 'إجراءات' },
 ];
+
+const DIFF_CLS = { Easy: 'easy', Medium: 'medium', Hard: 'hard' };
 
 const norm = (s) => String(s ?? '').toLowerCase();
 
@@ -110,6 +128,7 @@ export default function CommandPalette() {
       {
         id: 'act:random',
         group: 'إجراءات',
+        icon: IconSpark,
         label: t('مسألة عشوائية'),
         hint: 'random',
         run: () => {
@@ -118,49 +137,67 @@ export default function CommandPalette() {
           else navigate('/problems');
         },
       },
-      { id: 'act:theme', group: 'إجراءات', label: t('تبديل الثيم (فاتح / داكن)'), hint: 'theme dark light', run: () => toggleTheme() },
-      { id: 'act:lang', group: 'إجراءات', label: t('تبديل اللغة (عربي / English)'), hint: 'language arabic english', run: () => toggleLanguage({ animate: true }) },
+      { id: 'act:theme', group: 'إجراءات', icon: IconEye, label: t('تبديل الثيم (فاتح / داكن)'), hint: 'theme dark light', run: () => toggleTheme() },
+      { id: 'act:lang', group: 'إجراءات', icon: IconRepeat, label: t('تبديل اللغة (عربي / English)'), hint: 'language arabic english', run: () => toggleLanguage({ animate: true }) },
     ],
     [t, navigate, problems],
   );
 
-  const items = useMemo(() => {
+  const { items, counts } = useMemo(() => {
     const words = norm(query).split(/\s+/).filter(Boolean);
     const pageItems = PAGES.map((p) => ({
       id: `page:${p.to}`,
       kind: 'page',
       group: 'صفحات',
+      icon: p.icon,
       label: t(p.label),
       hint: p.to,
       haystack: norm(`${p.label} ${t(p.label)} ${p.keywords} ${p.to}`),
       run: () => navigate(p.to),
     }));
     const actionItems = actions.map((a) => ({ ...a, kind: 'action', haystack: norm(`${a.label} ${a.hint}`) }));
-    const nav = [...pageItems, ...actionItems].filter((x) => matches(x.haystack, words));
+    const matchedPages = pageItems.filter((x) => matches(x.haystack, words));
+    const matchedActions = actionItems.filter((x) => matches(x.haystack, words));
 
     const toProblemItem = (p) => ({
       id: `p:${p.slug}`,
       kind: 'problem',
       group: 'مسائل',
+      icon: IconCode,
       label: (lang === 'en' && p.title_en) || p.title || p.title_en || p.slug,
-      meta: [p.topic, p.difficulty, p.points != null ? `${p.points} pts` : null].filter(Boolean).join(' · '),
+      difficulty: p.difficulty ?? null,
+      meta: [p.topic, p.points != null ? `${p.points} pts` : null].filter(Boolean).join(' · '),
       run: () => navigate(`/problem/${p.slug}`),
     });
 
     let found = [];
+    let matchedProblemsTotal = 0;
     if (problems && words.length) {
       for (const p of problems) {
         const hay = norm(`${p.title_en ?? ''} ${p.title ?? ''} ${p.slug} ${p.topic} ${p.difficulty} ${p.points} ${p.code ?? ''}`);
         if (matches(hay, words)) {
-          found.push(toProblemItem(p));
-          if (found.length >= MAX_RESULTS) break;
+          matchedProblemsTotal += 1;
+          if (found.length < MAX_RESULTS) found.push(toProblemItem(p));
         }
       }
-    } else if (problems && !words.length && category === 'problem') {
-      found = problems.slice(0, MAX_RESULTS).map(toProblemItem);
+    } else if (problems && !words.length) {
+      matchedProblemsTotal = problems.length;
+      if (category === 'problem') found = problems.slice(0, MAX_RESULTS).map(toProblemItem);
     }
+
+    const nav = [...matchedPages, ...matchedActions];
     const allItems = [...nav, ...found];
-    return category === 'all' ? allItems : allItems.filter((item) => item.kind === category);
+    const filtered = category === 'all' ? allItems : allItems.filter((item) => item.kind === category);
+
+    return {
+      items: filtered,
+      counts: {
+        all: matchedPages.length + matchedActions.length + matchedProblemsTotal,
+        page: matchedPages.length,
+        problem: problems === null ? null : matchedProblemsTotal,
+        action: matchedActions.length,
+      },
+    };
   }, [query, category, problems, actions, navigate, t, lang]);
 
   useEffect(() => {
@@ -216,83 +253,131 @@ export default function CommandPalette() {
             exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
           >
-        <div className="cmdk__input-row">
-          <IconSearch width={17} height={17} />
-          <input
-            ref={inputRef}
-            className="cmdk__input"
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="cmdk-list"
-            aria-activedescendant={items[active] ? `cmdk-${items[active].id}` : undefined}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t('ابحث عن مسألة أو صفحة أو إجراء…')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <kbd className="kbd">Esc</kbd>
-        </div>
-        <div className="cmdk__filters" role="tablist" aria-label={t('فلتر نتايج البحث')}>
-          {FILTERS.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              role="tab"
-              aria-selected={category === filter.key}
-              className={`cmdk__filter${category === filter.key ? ' cmdk__filter--active' : ''}`}
-              onClick={() => setCategory(filter.key)}
-            >
-              {t(filter.label)}
-            </button>
-          ))}
-        </div>
-        <div className="cmdk__list" id="cmdk-list" role="listbox" ref={listRef}>
-          {items.length === 0 && (
-            <div className="cmdk__empty">
-              {problems === null && (query || category === 'problem') ? t('بيحمّل المسائل…') : t('مفيش نتايج')}
-            </div>
-          )}
-          {items.map((item, index) => {
-            const header = item.group !== lastGroup ? item.group : null;
-            lastGroup = item.group;
-            return (
-              <div key={item.id}>
-                {header && <div className="cmdk__group">{t(header)}</div>}
+            <div className="cmdk__input-row">
+              <span className="cmdk__search-icon" aria-hidden="true">
+                <IconSearch width={17} height={17} />
+              </span>
+              <input
+                ref={inputRef}
+                className="cmdk__input"
+                type="text"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="cmdk-list"
+                aria-activedescendant={items[active] ? `cmdk-${items[active].id}` : undefined}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t('ابحث عن مسألة أو صفحة أو إجراء…')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
                 <button
                   type="button"
-                  id={`cmdk-${item.id}`}
-                  role="option"
-                  aria-selected={index === active}
-                  data-active={index === active}
-                  className={`cmdk__item${index === active ? ' cmdk__item--active' : ''}`}
-                  onMouseMove={() => setActive(index)}
-                  onClick={() => choose(item)}
+                  className="cmdk__clear"
+                  onClick={() => {
+                    setQuery('');
+                    inputRef.current?.focus();
+                  }}
+                  aria-label={t('إغلاق')}
                 >
-                  {index === active && (
-                    <motion.span
-                      className="cmdk__highlight"
-                      layoutId="cmdk-active-row"
-                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="cmdk__label" dir="auto">{item.label}</span>
-                  {item.meta && <span className="cmdk__meta">{item.meta}</span>}
+                  <IconClose width={14} height={14} />
                 </button>
+              )}
+              <button type="button" className="cmdk__esc" onClick={close}>
+                Esc
+              </button>
+            </div>
+
+            <div className="cmdk__filters" role="tablist" aria-label={t('فلتر نتايج البحث')}>
+              {FILTERS.map((filter) => {
+                const isSelected = category === filter.key;
+                const count = counts[filter.key];
+                return (
+                  <button
+                    key={filter.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`cmdk__filter${isSelected ? ' cmdk__filter--active' : ''}`}
+                    onClick={() => setCategory(filter.key)}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        className="cmdk__filter-pill"
+                        layoutId="cmdk-filter-pill"
+                        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 36 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="cmdk__filter-text">{t(filter.label)}</span>
+                    {count !== null && <span className="cmdk__filter-count">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="cmdk__list" id="cmdk-list" role="listbox" ref={listRef}>
+              {items.length === 0 && (
+                <div className="cmdk__empty">
+                  {problems === null && (query || category === 'problem') ? t('بيحمّل المسائل…') : t('مفيش نتايج')}
+                </div>
+              )}
+              {items.map((item, index) => {
+                const header = item.group !== lastGroup ? item.group : null;
+                lastGroup = item.group;
+                const ItemIcon = item.icon || IconGrid;
+                const diffKey = DIFF_CLS[item.difficulty];
+                return (
+                  <div key={item.id}>
+                    {header && <div className="cmdk__group">{t(header)}</div>}
+                    <button
+                      type="button"
+                      id={`cmdk-${item.id}`}
+                      role="option"
+                      aria-selected={index === active}
+                      data-active={index === active}
+                      className={`cmdk__item${index === active ? ' cmdk__item--active' : ''}`}
+                      onMouseMove={() => setActive(index)}
+                      onClick={() => choose(item)}
+                    >
+                      {index === active && (
+                        <motion.span
+                          className="cmdk__highlight"
+                          layoutId="cmdk-active-row"
+                          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="cmdk__icon" aria-hidden="true">
+                        <ItemIcon width={15} height={15} />
+                      </span>
+                      <span className="cmdk__label" dir="auto">{item.label}</span>
+                      {diffKey && (
+                        <span className={`cmdk__diff cmdk__diff--${diffKey}`}>{item.difficulty}</span>
+                      )}
+                      {item.kind === 'page' && item.hint && (
+                        <span className="cmdk__route" dir="ltr">{item.hint}</span>
+                      )}
+                      {item.meta && <span className="cmdk__meta">{item.meta}</span>}
+                      {index === active && <kbd className="cmdk__enter" aria-hidden="true">↵</kbd>}
+                    </button>
+                  </div>
+                );
+              })}
+              {problems && !query && category !== 'action' && (
+                <div className="cmdk__tip">{t('اكتب اسم مسألة أو موضوع (DP، Graphs…) — {n} مسألة متاحة للبحث الفوري.', { n: problems.length })}</div>
+              )}
+            </div>
+
+            <div className="cmdk__foot">
+              <div className="cmdk__foot-keys">
+                <span><kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> {t('للتنقل')}</span>
+                <span><kbd className="kbd">↵</kbd> {t('للفتح')}</span>
+                <span><kbd className="kbd">Esc</kbd> {t('للإغلاق')}</span>
               </div>
-            );
-          })}
-          {problems && !query && (
-            <div className="cmdk__tip">{t('اكتب اسم مسألة أو موضوع (DP، Graphs…) — {n} مسألة متاحة للبحث الفوري.', { n: problems.length })}</div>
-          )}
-        </div>
-        <div className="cmdk__foot">
-          <span><kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> {t('للتنقل')}</span>
-          <span><kbd className="kbd">↵</kbd> {t('للفتح')}</span>
-          <span><kbd className="kbd">Esc</kbd> {t('للإغلاق')}</span>
-        </div>
+              <span className="cmdk__foot-brand" dir="ltr">Ctrl + K</span>
+            </div>
           </motion.div>
         </motion.div>
       )}

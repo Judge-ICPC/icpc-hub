@@ -663,25 +663,36 @@
 
 /* Command Palette */
 .cmdk__filters {
+  flex: 0 0 auto;
   display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   overflow-x: auto;
+  overflow-y: hidden;
   border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .cmdk__filter {
-  flex: none;
-  padding: 5px 11px;
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .cmdk__filter:hover {
@@ -690,13 +701,48 @@
 }
 
 .cmdk__filter--active {
-  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.cmdk__filter--active:hover {
+  background: transparent;
+  color: var(--accent);
+}
+
+.cmdk__filter-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-line);
   background: var(--accent-soft);
+  pointer-events: none;
+}
+
+.cmdk__filter-text,
+.cmdk__filter-count {
+  position: relative;
+  z-index: 1;
+}
+
+.cmdk__filter-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--tint), 0.07);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cmdk__filter--active .cmdk__filter-count {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent);
 }
 
 .cmdk__item {
   position: relative;
+  transition: color 0.14s ease;
 }
 
 .cmdk__item--active {
@@ -708,19 +754,99 @@
   inset: 0;
   z-index: 0;
   border: 1px solid var(--accent-line);
-  border-radius: var(--radius-sm);
+  border-radius: 11px;
   background: var(--accent-soft);
   pointer-events: none;
 }
 
+.cmdk__icon,
 .cmdk__label,
-.cmdk__meta {
+.cmdk__meta,
+.cmdk__route,
+.cmdk__diff,
+.cmdk__enter {
   position: relative;
   z-index: 1;
 }
 
-.cmdk__foot {
+.cmdk__icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cmdk__item--active .cmdk__icon {
+  border-color: var(--accent-line);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.cmdk__route {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(var(--tint), 0.045);
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.cmdk__diff {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cmdk__diff--easy {
+  color: var(--easy);
+  background: color-mix(in srgb, var(--easy) 13%, transparent);
+}
+
+.cmdk__diff--medium {
+  color: var(--medium);
+  background: color-mix(in srgb, var(--medium) 14%, transparent);
+}
+
+.cmdk__diff--hard {
+  color: var(--hard);
+  background: color-mix(in srgb, var(--hard) 13%, transparent);
+}
+
+.cmdk__enter {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-line);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.cmdk__foot-keys {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.cmdk__foot-brand {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-2);
+  letter-spacing: 0.02em;
 }
 
 /* Accepted balloons */
