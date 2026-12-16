@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "*": false
+    }
+  },
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- api src package.json package-lock.json vercel.json",
   "framework": null,
   "buildCommand": "",
   "installCommand": "npm install",
