@@ -180,6 +180,23 @@ export function remainingSeconds(session, now = Date.now()) {
   return Math.max(0, Math.floor((session.endsAt - now) / 1000));
 }
 
+/**
+ * هل العدّاد عدّى حد معيّن بين قراءتين؟ (مثلاً عدّى ٥ دقايق متبقية)
+ *
+ * بيستخدمها شريط المحاكاة عشان يعلن للقارئ مرة واحدة عند الحد بدل ما يعلن كل
+ * ثانية، ومرة تانية بس لو العدّاد رجع فوق الحد (مش بيحصل عادة) وعدّاه تاني.
+ */
+export function crossedThreshold(previousLeft, nextLeft, threshold) {
+  // null/undefined/'' مش صفر: معناها «مفيش قراءة سابقة»، مش «الوقت خلص».
+  const missing = (value) => value === null || value === undefined || value === '';
+  if (missing(previousLeft) || missing(nextLeft) || missing(threshold)) return false;
+  const previous = Number(previousLeft);
+  const next = Number(nextLeft);
+  const limit = Number(threshold);
+  if (!Number.isFinite(previous) || !Number.isFinite(next) || !Number.isFinite(limit)) return false;
+  return previous > limit && next <= limit && next >= 0;
+}
+
 export function formatClock(totalSeconds) {
   const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
   const hours = Math.floor(safe / 3600);
