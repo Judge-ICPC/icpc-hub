@@ -41,6 +41,7 @@ const Privacy = lazyWithRetry(() => import('./pages/Privacy'));
 const Security = lazyWithRetry(() => import('./pages/Security'));
 const SkillMap = lazyWithRetry(() => import('./pages/SkillMap'));
 const Numbers = lazyWithRetry(() => import('./pages/Numbers'));
+const Tools = lazyWithRetry(() => import('./pages/Tools'));
 
 /**
  * لو وصل رابط استعادة كلمة المرور على مسار غير `/reset-password` وفيه التوكنات
@@ -54,7 +55,7 @@ const Numbers = lazyWithRetry(() => import('./pages/Numbers'));
 const PUBLIC_PATHS = new Set([
   '/', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/terms', '/privacy',
   '/problems', '/contest', '/leaderboard', '/start', '/practice', '/security',
-  '/review', '/numbers', '/cf-postmortem',
+  '/review', '/numbers', '/cf-postmortem', '/tools',
 ]);
 
 function SessionExpiryRedirect() {
@@ -132,6 +133,7 @@ export default function App() {
       <Route path="/post-mortem" element={<PostMortem />} />
       <Route path="/skills" element={<SkillMap />} />
       <Route path="/numbers" element={<Numbers />} />
+      <Route path="/tools" element={<Tools />} />
       <Route path="/cf-postmortem" element={<CfPostMortem />} />
       <Route path="/team" element={<TeamTraining />} />
       <Route path="/team-mode" element={<TeamMode />} />

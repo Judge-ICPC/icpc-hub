@@ -10,6 +10,7 @@ export const OPEN_PALETTE_EVENT = 'icpc:open-palette';
 
 const PAGES = [
   { to: '/problems', label: 'بنك المسائل', keywords: 'problems bank practice' },
+  { to: '/tools', label: 'الأدوات', keywords: 'tools codeforces dna api studio mashup gym verify bookmarklet' },
   { to: '/contest', label: 'المحاكاة الحية', keywords: 'contest live scoreboard' },
   { to: '/cf-postmortem', label: 'تحليل Codeforces', keywords: 'codeforces postmortem cf analysis radar whatif' },
   { to: '/duel', label: 'تحدي 1 ضد 1', keywords: 'duel 1v1 challenge' },

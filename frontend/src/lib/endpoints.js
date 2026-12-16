@@ -427,3 +427,20 @@ export const forfeitDuel = (id) => api.post(`/api/duels/${encodeURIComponent(id)
 
 /** ترتيب المتصدرين — محسوب من التحديات المخلّصة على السيرفر. */
 export const duelLeaderboard = () => api.get('/api/duels/leaderboard');
+
+/* ============ أدوات Codeforces العميقة ============ */
+
+export const getCfDna = (handle) =>
+  api.get(`/api/cf/dna?handle=${encodeURIComponent(handle)}`, { auth: false });
+
+export const runCfAuthStudio = (payload) =>
+  api.post('/api/cf/auth-studio', payload, { auth: false });
+
+export const getCfVerifyStatus = () => api.get('/api/cf/verify/status');
+
+export const startCfVerify = (handle) => api.post('/api/cf/verify/start', { handle });
+
+export const completeCfVerify = (challengeToken) =>
+  api.post('/api/cf/verify/complete', { challengeToken });
+
+export const unlinkCfVerify = () => api.del('/api/cf/verify');

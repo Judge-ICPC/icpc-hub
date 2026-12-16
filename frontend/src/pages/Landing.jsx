@@ -33,7 +33,7 @@ import '../styles/landing.css';
 const NAV_LINKS = [
   { to: '/problems', label: 'بنك المسائل' },
   { to: '/contest', label: 'المسابقات' },
-  { to: '/cf-postmortem', label: 'تحليل Codeforces' },
+  { to: '/tools', label: 'الأدوات' },
   { to: '/coach', label: 'المدرب' },
 ];
 
@@ -596,8 +596,8 @@ export default function Landing() {
                     </span>
                   </Link>
                 </Magnetic>
-                <Link to="/cf-postmortem" className="lp-btn-glass">
-                  {t('جرّب تحليل Codeforces')}
+                <Link to="/tools" className="lp-btn-glass">
+                  {t('استكشف الأدوات')}
                 </Link>
                 <Link to="/problems" className="lp-btn-link">
                   {t('تصفح المسائل')}
@@ -729,6 +729,11 @@ export default function Landing() {
               </h2>
               <p className="lp-section__note">
                 {t('من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.')}
+                {' '}
+                <Link to="/tools" className="lp-feature__cta" style={{ marginTop: 8 }}>
+                  {t('كل الأدوات')}
+                  <IconArrow width={14} height={14} className="lp-icon-arrow" />
+                </Link>
               </p>
             </div>
 
@@ -953,6 +958,7 @@ export default function Landing() {
               <h3>{t('المنصة')}</h3>
               <Link to="/problems">{t('بنك المسائل')}</Link>
               <Link to="/contest">{t('المسابقات')}</Link>
+              <Link to="/tools">{t('الأدوات')}</Link>
               <Link to="/cf-postmortem">{t('تحليل Codeforces')}</Link>
               <Link to="/coach">{t('لوحة المدرب')}</Link>
             </nav>

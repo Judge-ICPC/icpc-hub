@@ -1,7 +1,7 @@
 /**
  * خريطة أيقونات روابط التنقّل: الاسم في lib/nav.js → مكوّن الأيقونة.
  */
-import { IconGrid, IconTrophy, IconUsers, IconUser, IconShield, IconSend, IconClock, IconBolt, IconTarget, IconRepeat } from './Icons';
+import { IconGrid, IconTrophy, IconUsers, IconUser, IconShield, IconSend, IconClock, IconBolt, IconTarget, IconRepeat, IconWrench } from './Icons';
 
 export const NAV_ICONS = {
   grid: IconGrid,
@@ -14,4 +14,5 @@ export const NAV_ICONS = {
   clock: IconClock,
   target: IconTarget,
   repeat: IconRepeat,
+  tools: IconWrench,
 };
