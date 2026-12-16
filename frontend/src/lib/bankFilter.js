@@ -38,9 +38,22 @@ export function matchesFilters(problem, filters = {}) {
   return haystack(problem).some((part) => part.includes(q));
 }
 
+/**
+ * مقارنة نسب الحل: المسائل اللي لسه محدش جرّبها (null) بتروح الآخر في
+ * الاتجاهين — مش «أسهل» ومش «أصعب»، هي ببساطة مش معروفة.
+ */
+function byRate(a, b, direction) {
+  const left = typeof a.solveRate === 'number' ? a.solveRate : null;
+  const right = typeof b.solveRate === 'number' ? b.solveRate : null;
+  if (left === null && right === null) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return direction * (left - right);
+}
+
 export function sortProblems(list, sort = 'default') {
-  if (sort === 'rate') return [...list].sort((a, b) => b.solveRate - a.solveRate);
-  if (sort === 'rate-asc') return [...list].sort((a, b) => a.solveRate - b.solveRate);
+  if (sort === 'rate') return [...list].sort((a, b) => byRate(a, b, -1));
+  if (sort === 'rate-asc') return [...list].sort((a, b) => byRate(a, b, 1));
   if (sort === 'hard') {
     return [...list].sort(
       (a, b) => (DIFF_ORDER[b.difficulty] ?? 0) - (DIFF_ORDER[a.difficulty] ?? 0),

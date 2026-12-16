@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom';
 import DifficultyBadge from './DifficultyBadge';
 import { IconCheck } from './Icons';
 import { useLanguage, useT } from '../i18n/index.js';
+import { solveRateView, solveRateBarClass } from '../lib/solveRate.js';
 
 export default function ProblemCard({ problem }) {
   const t = useT();
   const lang = useLanguage();
   const title = lang === 'en' && problem.title_en ? problem.title_en : problem.title;
-  const rate = problem.solveRate;
-  const fillClass = rate < 40 ? 'bar__fill bar__fill--hard' : rate < 70 ? 'bar__fill bar__fill--medium' : 'bar__fill';
+  // نسبة الحل: null معناها «لسه محدش جرّبها» — بتتعرض رمادي محايد مش أحمر ٠٪.
+  const rateView = solveRateView(problem.solveRate);
+  const fillClass = solveRateBarClass(problem.solveRate);
 
   return (
     <Link to={`/problem/${problem.slug || problem.id}`} className="problem-card">
@@ -43,10 +45,12 @@ export default function ProblemCard({ problem }) {
       <div className="problem-card__foot">
         <div className="problem-card__foot-row">
           <span>{t('نسبة الحل')}</span>
-          <span className="problem-card__rate">{rate}%</span>
+          <span className="problem-card__rate">
+            {rateView.known ? `${rateView.percent}%` : t(rateView.labelKey)}
+          </span>
         </div>
         <div className="bar">
-          <div className={fillClass} style={{ width: `${rate}%` }} />
+          <div className={fillClass} style={{ width: `${rateView.barWidth}%` }} />
         </div>
         <div className="problem-card__foot-row">
           <span>{t(problem.source)}</span>

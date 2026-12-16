@@ -91,3 +91,25 @@ test('matchesFilters بترفض العناصر الفاضية بدل ما تقع
   assert.equal(matchesFilters(null, {}), false);
   assert.equal(matchesFilters(undefined, { topic: 'DP' }), false);
 });
+
+// ---------------------------------------------------------------------------
+// المسائل اللي لسه محدش جرّبها (solveRate = null) بتروح الآخر في الاتجاهين،
+// مش «أسهل» ومش «أصعب» — قبل كده كانت بتتحول لـ٠ فكانت تتصدّر ترتيب «الأقل
+// حلًا» وكأنها أصعب مسائل البنك.
+// ---------------------------------------------------------------------------
+const withUnknown = [
+  { id: 'a', topic: 'DP', difficulty: 'Easy', solveRate: 60, solved: false, title: 'a' },
+  { id: 'b', topic: 'DP', difficulty: 'Easy', solveRate: null, solved: false, title: 'b' },
+  { id: 'c', topic: 'DP', difficulty: 'Easy', solveRate: 20, solved: false, title: 'c' },
+  { id: 'd', topic: 'DP', difficulty: 'Easy', solveRate: null, solved: false, title: 'd' },
+];
+
+test('ترتيب rate: المعروف الأول تنازلي، والمجهول في الآخر', () => {
+  const ids = sortProblems(withUnknown, 'rate').map((p) => p.id);
+  assert.deepEqual(ids, ['a', 'c', 'b', 'd']);
+});
+
+test('ترتيب rate-asc: المعروف الأول تصاعدي، والمجهول في الآخر برضه', () => {
+  const ids = sortProblems(withUnknown, 'rate-asc').map((p) => p.id);
+  assert.deepEqual(ids, ['c', 'a', 'b', 'd']);
+});
