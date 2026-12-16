@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
 import { getSession } from '../lib/session.js';
-import { contestFromApi, contestClock, minutesToClock } from '../lib/adapters.js';
+import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
@@ -105,6 +105,8 @@ export default function LiveContest() {
   const s = left % 60;
 
   const freezeMinutes = Math.max(0, Math.round(contest.durationMinutes - contest.freezeAfterMinutes));
+  // ساعة الحيط اللي التجميد بيبدأ عندها (مش المدة من بداية المسابقة).
+  const freezeAt = freezeClock({ endAt: contest.endAt, freezeMinutes });
   const startLabel = contestClock(contest.startAt);
   const myRow = contest.rows.find((r) => r.me);
   const first = Object.fromEntries(
@@ -241,8 +243,8 @@ export default function LiveContest() {
           <span className={`badge ${contest.frozen ? 'badge--warn' : 'badge--muted'}`} style={{ marginInlineStart: 'auto' }}>
             {contest.frozen
               ? t('مجمّد')
-              : freezeMinutes > 0
-                ? t('يتجمّد عند {time}', { time: minutesToClock(contest.freezeAfterMinutes) })
+              : freezeAt
+                ? t('يتجمّد عند {time}', { time: freezeAt })
                 : t('من غير تجميد')}
           </span>
         </div>
