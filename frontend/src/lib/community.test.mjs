@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canAnnounce, canManagePost, sortNewest, timeAgo, roleLabel } from './community.js';
 
-test('canAnnounce: مدرب وأدمن بس', () => {
+test('canAnnounce: الأدمن بس عشان منع تصعيد الصلاحيات', () => {
   assert.equal(canAnnounce('student'), false);
-  assert.equal(canAnnounce('coach'), true);
+  assert.equal(canAnnounce('coach'), false);
   assert.equal(canAnnounce('admin'), true);
   assert.equal(canAnnounce(undefined), false);
 });

@@ -168,6 +168,7 @@ export function profileSummary({ user, boardRows = [], recent = [] } = {}) {
       name: user?.name ?? user?.handle ?? 'طالب',
       university: user?.university ?? null,
       faculty: user?.faculty ?? null,
+      avatar_url: user?.avatar_url ?? null,
       joined_at: user?.created_at ?? null,
     },
     rank: mine?.rank ?? null,

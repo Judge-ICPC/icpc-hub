@@ -49,7 +49,7 @@ async function resolveUser(token) {
 
   const { data: profile, error: profileError } = await db
     .from('users')
-    .select('id, email, handle, name, role, university, faculty, created_at')
+    .select('id, email, handle, name, role, university, faculty, avatar_url, created_at')
     .eq('id', claims.id)
     .maybeSingle();
 
@@ -67,6 +67,7 @@ async function resolveUser(token) {
     role: profile.role,
     university: profile.university,
     faculty: profile.faculty,
+    avatar_url: profile.avatar_url ?? null,
     created_at: profile.created_at,
     token,
   };

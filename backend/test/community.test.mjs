@@ -16,9 +16,9 @@ const student = { id: 'u1', role: 'student' };
 const coach = { id: 'u2', role: 'coach' };
 const admin = { id: 'u3', role: 'admin' };
 
-test('canAnnounce: المدرب والأدمن بس', () => {
+test('canAnnounce: الأدمن بس عشان منع تصعيد الصلاحيات', () => {
   assert.equal(canAnnounce(student), false);
-  assert.equal(canAnnounce(coach), true);
+  assert.equal(canAnnounce(coach), false);
   assert.equal(canAnnounce(admin), true);
   assert.equal(canAnnounce(null), false);
 });

@@ -31,7 +31,16 @@ function useWindow(local, session) {
   globalThis.window = { localStorage: local, sessionStorage: session };
 }
 
-const { getSession, saveSession, clearSession, getAccessToken, currentUser } = await import('./session.js');
+const {
+  getSession,
+  saveSession,
+  updateSessionUser,
+  isRememberedSession,
+  clearSession,
+  getAccessToken,
+  currentUser,
+} = await import('./session.js');
+const { request, ApiUnavailable } = await import('./api.js');
 
 const sample = {
   access_token: 'tok-1',
@@ -114,4 +123,53 @@ test('تسجيل الخروج بيمسح الجلسة من كل الأماكن',
   assert.equal(getSession(), null);
   assert.equal(local.dump()['icpc.session'], undefined);
   assert.equal(session.dump()['icpc.session'], undefined);
+});
+
+test('updateSessionUser بيحدّث بيانات المستخدم ويحافظ على اختيار افتكرني والتوكنات', () => {
+  const local = fakeStore();
+  const session = fakeStore();
+  useWindow(local, session);
+
+  saveSession(sample, { remember: false });
+  assert.equal(isRememberedSession(), false);
+
+  updateSessionUser({ name: 'Renamed', role: 'coach', avatar_url: 'data:image/png;base64,AAA' });
+  assert.equal(currentUser().name, 'Renamed');
+  assert.equal(currentUser().role, 'coach');
+  assert.equal(local.dump()['icpc.session'], undefined, 'ما يرجعش يكتب في localStorage');
+  assert.equal(getSession().refresh_token, 'ref-1');
+});
+
+test('تجديد الجلسة مش بيمسح الجلسة لو السيرفر 503 أو الشبكة وقعت، بس بيمسحها في 401 الحقيقي', async () => {
+  const local = fakeStore();
+  const session = fakeStore();
+  useWindow(local, session);
+  saveSession({
+    ...sample,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+  });
+
+  const origFetch = globalThis.fetch;
+  try {
+    // 1) الطلب يرجع 401 وبعدها /refresh يرجع 503 مؤقت -> الجلسة تفضل محفوظة
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith('/api/auth/refresh')) {
+        return new Response(JSON.stringify({ error: { message: 'busy' } }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ error: { message: 'expired' } }), { status: 401 });
+    };
+
+    await assert.rejects(() => request('/api/auth/me'), (err) => err instanceof ApiUnavailable);
+    assert.ok(getSession()?.refresh_token === 'ref-1', 'الجلسة ما تتمسحش بسبب 503 مؤقت');
+
+    // 2) لما /refresh يرجع 401 حقيقي -> الجلسة تتمسح
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ error: { message: 'revoked' } }), { status: 401 });
+
+    await assert.rejects(() => request('/api/auth/me'));
+    assert.equal(getSession(), null, 'الجلسة تتمسح لما /refresh يترفض بـ 401');
+  } finally {
+    globalThis.fetch = origFetch;
+    clearSession();
+  }
 });

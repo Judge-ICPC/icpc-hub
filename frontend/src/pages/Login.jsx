@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Brand from '../components/Brand';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import RolePicker from '../components/RolePicker';
 import { IconCheck, IconBolt, IconEye, IconTarget, IconUsers } from '../components/Icons';
 import {
   adoptSession,
@@ -88,11 +89,10 @@ export default function Login() {
     };
   }, []);
   // الصفحة الرئيسية بتبعت `?mode=register&role=coach` على زرار "سجل كمدرب":
-  // النية دي بتظهر ملحوظة إن دور المدرب بيحتاج موافقة أدمن بعد التسجيل
-  // (الحساب بيبدأ student دايمًا — محدش يرقّي نفسه).
+  // الاختيار بيتحدد فورًا هنا وممكن تغييره في أي وقت من الملف الشخصي.
   const [searchParams] = useSearchParams();
   const [mode, setMode] = useState(() => (searchParams.get('mode') === 'register' ? 'register' : 'login'));
-  const coachIntent = searchParams.get('role') === 'coach';
+  const [accountRole, setAccountRole] = useState(() => (searchParams.get('role') === 'coach' ? 'coach' : 'student'));
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   // مفيش أي بيانات دخول مكتوبة في الكود: كل اللي بيوصل للمتصفح بيتشاف.
@@ -234,16 +234,13 @@ export default function Login() {
         name,
         handle: handle || undefined,
         university: university || undefined,
+        role: accountRole,
         remember,
       });
 
       // الـ API بيرد 202 من غير جلسة: الحساب اتعمل بس محتاج تأكيد الإيميل.
       if (result?.needsEmailConfirmation) {
-        setNotice(
-          coachIntent
-            ? `${result.message} ${t('لو ناوي تدرب فريق: بعد ما تأكد إيميلك وتدخل، اطلب دور المدرب من ملفك الشخصي والأدمن هيفعّله.')}`
-            : result.message,
-        );
+        setNotice(result.message);
         setMode('login');
         setPassword('');
         return;
@@ -342,13 +339,6 @@ export default function Login() {
             </p>
           </div>
 
-          {mode === 'register' && coachIntent && (
-            <div className="auth-note" role="status">
-              <span style={{ color: 'var(--accent)' }}>●</span>
-              <span>{t('حساب المدرب بيحتاج موافقة أدمن: اعمل حسابك عادي، وبعد تأكيد الإيميل اطلب دور المدرب من ملفك الشخصي والأدمن هيفعّله.')}</span>
-            </div>
-          )}
-
           <div className="auth-tabs" role="tablist" aria-label={t('الدخول أو إنشاء حساب')}>
             <button
               type="button"
@@ -379,6 +369,11 @@ export default function Login() {
 
           {mode === 'register' && (
             <>
+              <div className="field">
+                <span className="field__label">{t('نوع الحساب')}</span>
+                <RolePicker value={accountRole} onChange={setAccountRole} />
+              </div>
+
               <label className="field">
                 <span className="field__label">{t('الاسم بالكامل')}</span>
                 <input

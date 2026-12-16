@@ -26,9 +26,9 @@ test('التسجيل بيبدأ طالب دايمًا', () => {
   assert.equal(buildCreateUserPayload(body).user_metadata.role, 'student');
 });
 
-test('محاولة التسجيل كمدرب بتتجاهل: الحساب بيبدأ student', () => {
+test('التسجيل كمدرب مسموح مباشرة، وطالب افتراضيًا', () => {
   const body = parse(registerSchema, { ...base, role: 'coach' });
-  assert.equal(buildCreateUserPayload(body).user_metadata.role, 'student');
+  assert.equal(buildCreateUserPayload(body).user_metadata.role, 'coach');
 });
 
 test('التسجيل كطالب صريح بيفضل student', () => {
@@ -36,7 +36,7 @@ test('التسجيل كطالب صريح بيفضل student', () => {
   assert.equal(buildCreateUserPayload(body).user_metadata.role, 'student');
 });
 
-test('admin من التسجيل مستحيل: أي دور جاي من العميل بيتجاهل', () => {
+test('admin من التسجيل مستحيل: أي دور غير student/coach بيتحول student', () => {
   for (const role of ['admin', 'teacher', 'ADMIN', 'root', '', 1, null]) {
     const payload = buildCreateUserPayload(parse(registerSchema, { ...base, role }));
     assert.equal(payload.user_metadata.role, 'student', `role=${JSON.stringify(role)} لازم يبقى student`);
@@ -61,7 +61,7 @@ test('الحقول الغريبة في الـ body مش بتوصل لـ Supabase
   const body = parse(registerSchema, { ...base, role: 'coach', email_confirm: true, points: 500, is_admin: true });
   const payload = buildCreateUserPayload(body);
   assert.equal(payload.email_confirm, true);
-  assert.equal(payload.user_metadata.role, 'student');
+  assert.equal(payload.user_metadata.role, 'coach');
   assert.equal(payload.user_metadata.points, undefined);
   assert.equal(payload.user_metadata.is_admin, undefined);
   assert.equal(payload.points, undefined);

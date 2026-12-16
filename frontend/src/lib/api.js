@@ -8,7 +8,14 @@
  *     "الـ API مش متاح" وبتحوّل لوضع الديمو بدل ما تعرض شاشة فاضية.
  */
 
-import { getAccessToken, getRefreshToken, saveSession, clearSession, getSession } from './session.js';
+import {
+  getAccessToken,
+  getRefreshToken,
+  saveSession,
+  clearSession,
+  getSession,
+  isRememberedSession,
+} from './session.js';
 
 const ENV = import.meta.env ?? {};
 
@@ -83,11 +90,13 @@ async function parseBody(res) {
   }
 }
 
-async function once(path, { method = 'GET', body, auth = true, timeout = DEFAULT_TIMEOUT_MS }) {
+async function once(path, { method = 'GET', body, auth = true, token, timeout = DEFAULT_TIMEOUT_MS }) {
   const headers = { 'content-type': 'application/json' };
-  if (auth) {
-    const token = getAccessToken();
-    if (token) headers.authorization = `Bearer ${token}`;
+  if (token) {
+    headers.authorization = `Bearer ${token}`;
+  } else if (auth) {
+    const stored = getAccessToken();
+    if (stored) headers.authorization = `Bearer ${stored}`;
   }
 
   const { signal, done } = timeoutSignal(timeout);
@@ -128,20 +137,27 @@ async function once(path, { method = 'GET', body, auth = true, timeout = DEFAULT
 
 let refreshing = null;
 
-async function refreshSession() {
-  const refreshToken = getRefreshToken();
+async function refreshSession(failedAccessToken = null) {
+  const latest = getSession();
+  if (latest?.access_token && failedAccessToken && latest.access_token !== failedAccessToken) {
+    return latest;
+  }
+
+  const refreshToken = latest?.refresh_token ?? getRefreshToken();
   if (!refreshToken) throw new ApiError('محتاج تسجيل دخول', { status: 401, code: 'unauthorized' });
 
   if (!refreshing) {
     refreshing = (async () => {
+      const remember = isRememberedSession();
       const data = await once('/api/auth/refresh', {
         method: 'POST',
         body: { refresh_token: refreshToken },
         auth: false,
       });
-      const session = getSession() ?? {};
-      saveSession({ ...session, ...data.session });
-      return data.session;
+      const current = getSession() ?? {};
+      const next = { ...current, ...data.session };
+      saveSession(next, { remember });
+      return next;
     })().finally(() => {
       refreshing = null;
     });
@@ -151,9 +167,9 @@ async function refreshSession() {
 
 /**
  * request: الطبقة اللي كل النداءات بتستعملها.
- * لو رجع 401 بنجدد الجلسة مرة واحدة ونعيد الطلب.
+ * لو رجع 401 بنجدد الجلسة مرة واحدة ونعيد الطلب، ومن غير مسح الجلسة في أعطال الشبكة المؤقتة.
  */
-// انتهاء الجلسة النهائي (التجديد فشل): بنبلّغ التطبيق مرة واحدة عشان
+// انتهاء الجلسة النهائي (التجديد فشل بـ 401/403): بنبلّغ التطبيق مرة واحدة عشان
 // يحوّل لصفحة الدخول برسالة واضحة بدل ما الصفحات تعرض أخطاء توكن مبهمة.
 function notifySessionExpired(hadSession) {
   if (!hadSession) return;
@@ -165,21 +181,45 @@ function notifySessionExpired(hadSession) {
 }
 
 export async function request(path, options = {}) {
+  if (options.auth !== false && !options.token) {
+    const current = getSession();
+    if (
+      current?.refresh_token &&
+      Number.isFinite(current?.expires_at) &&
+      current.expires_at * 1000 - Date.now() < 5 * 60 * 1000
+    ) {
+      try {
+        await refreshSession(current.access_token);
+      } catch (refreshErr) {
+        if (refreshErr instanceof ApiError && (refreshErr.status === 401 || refreshErr.status === 403)) {
+          const hadSession = Boolean(getRefreshToken() || getAccessToken());
+          clearSession();
+          notifySessionExpired(hadSession);
+          throw refreshErr;
+        }
+      }
+    }
+  }
+
+  const sentToken = options.token ?? getAccessToken();
   try {
     return await once(path, options);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401 && options.auth !== false && getRefreshToken()) {
-      try {
-        await refreshSession();
-        return await once(path, options);
-      } catch {
-        const hadSession = Boolean(getRefreshToken());
-        clearSession();
-        notifySessionExpired(hadSession);
-        throw err;
+    if (err instanceof ApiError && err.status === 401 && options.auth !== false && !options.token) {
+      const refreshToken = getRefreshToken();
+      if (refreshToken) {
+        try {
+          await refreshSession(sentToken);
+          return await once(path, options);
+        } catch (refreshErr) {
+          if (refreshErr instanceof ApiError && (refreshErr.status === 401 || refreshErr.status === 403)) {
+            const hadSession = Boolean(getRefreshToken() || getAccessToken());
+            clearSession();
+            notifySessionExpired(hadSession);
+          }
+          throw refreshErr instanceof ApiUnavailable ? refreshErr : err;
+        }
       }
-    }
-    if (err instanceof ApiError && err.status === 401 && options.auth !== false) {
       const hadSession = Boolean(getRefreshToken() || getAccessToken());
       clearSession();
       notifySessionExpired(hadSession);

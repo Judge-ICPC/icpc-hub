@@ -576,12 +576,15 @@ export function profileFromApi({ profile, mine, list, board, team }) {
   return {
     user: {
       name: profile?.name ?? 'مستخدم',
+      handle: profile?.handle || '',
       initials: initials(profile?.name),
+      avatarUrl: profile?.avatar_url || null,
       university: profile?.university || '—',
       faculty: profile?.faculty || '',
       team: team?.team?.name || 'من غير فريق',
       joined: profile?.created_at ? whenLabel(profile.created_at) : '—',
-      role: profile?.role === 'coach' ? 'مدرب' : 'طالب',
+      rawRole: profile?.role || 'student',
+      role: profile?.role === 'admin' ? 'أدمن' : profile?.role === 'coach' ? 'مدرب' : 'طالب',
     },
     stats: {
       solved: stats.solved,

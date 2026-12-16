@@ -15,7 +15,13 @@ export const getLearningPath = () => api.get('/api/graph/path');
  */
 
 import { api, API_BASE } from './api.js';
-import { saveSession, clearSession, getSession } from './session.js';
+import {
+  saveSession,
+  clearSession,
+  getSession,
+  getRefreshToken,
+  updateSessionUser,
+} from './session.js';
 
 /* ============ المصادقة ============ */
 
@@ -34,7 +40,7 @@ export const resendConfirmation = (email) =>
 
 export async function login({ email, password, remember = true }) {
   const data = await api.post('/api/auth/login', { email, password }, { auth: false });
-  const profile = await withToken(data.session.access_token, () => api.get('/api/auth/me'));
+  const profile = await api.get('/api/auth/me', { token: data.session.access_token });
   const session = { ...data.session, user: profile.user };
   saveSession(session, { remember });
   clearProblemsCache();
@@ -49,12 +55,10 @@ export async function login({ email, password, remember = true }) {
  * بدل جلسة، والواجهة بتوري الرسالة وتحوّل لوضع الدخول.
  * لو البيئة رجعت جلسة مع الرد، بترجع `{ needsEmailConfirmation: false, session, user }`.
  *
- * مفيش `role` في الـ body: الحساب بيبدأ student دايمًا، والترقية لـ coach
- * أو admin بأدمن بس من لوحة الإدارة (طلب المدرب بيتم من الملف الشخصي
- * بعد التأكيد — شوف requestCoachRole تحت).
+ * الدور مسموح student أو coach بس — أي قيمة تانية بترجع student، والأدمن بأدمن بس.
  */
-export async function register({ email, password, name, handle, university, remember = true }) {
-  const body = { email, password, name };
+export async function register({ email, password, name, handle, university, role = 'student', remember = true }) {
+  const body = { email, password, name, role: role === 'coach' ? 'coach' : 'student' };
   if (handle) body.handle = handle;
   if (university) body.university = university;
 
@@ -69,7 +73,7 @@ export async function register({ email, password, name, handle, university, reme
     };
   }
 
-  const profile = await withToken(data.session.access_token, () => api.get('/api/auth/me'));
+  const profile = await api.get('/api/auth/me', { token: data.session.access_token });
   const session = { ...data.session, user: profile.user };
   saveSession(session, { remember });
   clearProblemsCache();
@@ -83,22 +87,11 @@ export const confirmEmail = (token) =>
 /** طلب تفعيل دور مدرب: بيتسجل طلب عند السيرفر، والأدمن هو اللي يوافق. */
 export const requestCoachRole = () => api.post('/api/auth/coach-request', {});
 
-/** نداء بتوكن لسه مش متسجل في التخزين (بعد التسجيل/الدخول مباشرة). */
-async function withToken(token, fn) {
-  const previous = getSession();
-  saveSession({ access_token: token });
-  try {
-    return await fn();
-  } finally {
-    if (previous) saveSession(previous);
-  }
-}
-
 /**
  * تبنّي جلسة جاهزة جاية من رابط تأكيد الإيميل.
  */
 export async function adoptSession({ access_token, refresh_token, expires_at }) {
-  const profile = await withToken(access_token, () => api.get('/api/auth/me'));
+  const profile = await api.get('/api/auth/me', { token: access_token });
   const session = {
     access_token,
     refresh_token: refresh_token ?? null,
@@ -127,7 +120,7 @@ export function exchangeOAuthCode(code, { remember = true } = {}) {
 
   const run = (async () => {
     const data = await api.post('/api/auth/oauth/exchange', { code: key }, { auth: false });
-    const profile = await withToken(data.session.access_token, () => api.get('/api/auth/me'));
+    const profile = await api.get('/api/auth/me', { token: data.session.access_token });
     const session = { ...data.session, user: profile.user };
     saveSession(session, { remember });
     clearProblemsCache();
@@ -150,7 +143,8 @@ export const resetPassword = ({ access_token, refresh_token, password }) =>
 
 export async function logout() {
   try {
-    await api.post('/api/auth/logout', undefined);
+    const refreshToken = getRefreshToken();
+    await api.post('/api/auth/logout', refreshToken ? { refresh_token: refreshToken } : {});
   } catch {
     // حتى لو السيرفر مش متاح، الجلسة المحلية بتتمسح
   }
@@ -158,7 +152,18 @@ export async function logout() {
   clearProblemsCache();
 }
 
-export const me = () => api.get('/api/auth/me');
+export async function me() {
+  const res = await api.get('/api/auth/me');
+  if (res?.user) updateSessionUser(res.user);
+  return res;
+}
+
+/** تعديل بيانات الحساب والصورة ونوع الحساب وتحديث الجلسة فورًا. */
+export async function updateProfile(patch) {
+  const res = await api.patch('/api/auth/me', patch);
+  if (res?.user) updateSessionUser(res.user);
+  return res;
+}
 
 /* ============ بنك المسائل ============ */
 

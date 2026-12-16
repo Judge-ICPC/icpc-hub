@@ -7,6 +7,7 @@ import {
   submissionSchema,
   reviewSchema,
   registerSchema,
+  profileUpdateSchema,
   paginationSchema,
   problemFilterSchema,
 } from '../src/lib/validate.js';
@@ -68,13 +69,29 @@ test('الباسورد الضعيف بيترفض', () => {
   assert.equal(ok.email, 'a@b.co');
 });
 
-test('الدور مش من العميل: أي role في طلب التسجيل بيتجاهل وبيتشال', () => {
+test('الدور في التسجيل يقبل طالب ومدرب فقط — أي دور تاني بيتحوّل لـ student', () => {
   const base = { name: 'معتز', email: 'a@b.co', password: 'longenough1' };
-  for (const role of ['student', 'coach', 'admin', 'root', '']) {
-    const body = parse(registerSchema, { ...base, role });
-    assert.equal('role' in body, false, `role=${JSON.stringify(role)} لازم يتشال من الفاليديشن`);
+  assert.equal(parse(registerSchema, base).role, 'student');
+  assert.equal(parse(registerSchema, { ...base, role: 'student' }).role, 'student');
+  assert.equal(parse(registerSchema, { ...base, role: 'coach' }).role, 'coach');
+  for (const role of ['admin', 'root', '', null, 123]) {
+    assert.equal(parse(registerSchema, { ...base, role }).role, 'student');
   }
-  assert.equal('role' in parse(registerSchema, base), false, 'من غير دور برضه مفيش حقل');
+});
+
+test('تعديل البروفايل: يقبل الحقول المسموحة ويرفض admin والحقول الغريبة', () => {
+  const ok = parse(profileUpdateSchema, {
+    name: 'معتز',
+    handle: 'moataz_1',
+    university: 'عين شمس',
+    faculty: null,
+    avatar_url: null,
+    role: 'coach',
+  });
+  assert.equal(ok.role, 'coach');
+  assert.throws(() => parse(profileUpdateSchema, { role: 'admin' }));
+  assert.throws(() => parse(profileUpdateSchema, { id: '123' }));
+  assert.throws(() => parse(profileUpdateSchema, { email: 'x@y.z', points: 999 }));
 });
 
 test('الـ handle بصيغة محددة', () => {

@@ -28,8 +28,8 @@ export function buildCreateUserPayload(body) {
     user_metadata: {
       name: cleanText(body.name, { max: 80, multiline: false }),
       handle: body.handle ?? null,
-      // student دايمًا: أي دور جاي من العميل بيتجاهل (شوف الترويسة)
-      role: 'student',
+      // مسموح student أو coach بس — admin مستحيل من التسجيل.
+      role: body.role === 'coach' ? 'coach' : 'student',
       university: body.university ? cleanText(body.university, { max: 120, multiline: false }) : null,
     },
   };

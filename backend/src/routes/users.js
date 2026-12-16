@@ -63,7 +63,7 @@ usersRouter.get('/:handle', async (req, res, next) => {
     // طابق مش بنضرب maybeSingle() بـ500.
     const { data: matches, error: userError } = await db
       .from('users')
-      .select('id, handle, name, university, faculty, created_at')
+      .select('id, handle, name, university, faculty, avatar_url, created_at')
       .ilike('handle', handle)
       .limit(5);
     if (userError) throw userError;

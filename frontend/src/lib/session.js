@@ -19,9 +19,21 @@
 
 const SESSION_KEY = 'icpc.session';
 const PROBE_KEY = '__icpc_probe__';
+export const SESSION_CHANGED_EVENT = 'icpc:session-changed';
 
 // نسخة في الذاكرة: مصدر الحقيقة في التاب الحالي، وبديل لما التخزين مقفول.
 let memory = null;
+
+function emitSessionChanged() {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') {
+    return;
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(SESSION_CHANGED_EVENT));
+  } catch {
+    /* ignore */
+  }
+}
 
 function availableStores() {
   const list = [];
@@ -92,6 +104,27 @@ export function saveSession(session, { remember = true } = {}) {
       /* ignore */
     }
   }
+  emitSessionChanged();
+}
+
+export function isRememberedSession() {
+  if (typeof window === 'undefined') return true;
+  try {
+    const hasLocal = Boolean(window.localStorage?.getItem(SESSION_KEY));
+    const hasSession = Boolean(window.sessionStorage?.getItem(SESSION_KEY));
+    if (!hasLocal && hasSession) return false;
+  } catch {
+    return true;
+  }
+  return true;
+}
+
+export function updateSessionUser(userPatch) {
+  const current = getSession();
+  if (!current || !userPatch) return current ?? null;
+  const next = { ...current, user: { ...(current.user ?? {}), ...userPatch } };
+  saveSession(next, { remember: isRememberedSession() });
+  return next;
 }
 
 export function clearSession() {
@@ -103,6 +136,25 @@ export function clearSession() {
       /* ignore */
     }
   }
+  emitSessionChanged();
+}
+
+export function subscribeSession(listener) {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => {};
+  }
+  const onLocal = () => listener(getSession());
+  const onStorage = (e) => {
+    if (e.key !== null && e.key !== SESSION_KEY) return;
+    memory = null;
+    listener(getSession());
+  };
+  window.addEventListener(SESSION_CHANGED_EVENT, onLocal);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(SESSION_CHANGED_EVENT, onLocal);
+    window.removeEventListener('storage', onStorage);
+  };
 }
 
 export function getAccessToken() {

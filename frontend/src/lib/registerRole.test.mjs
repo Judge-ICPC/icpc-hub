@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { register } from './endpoints.js';
 
 /**
- * عقد التسجيل الجديد: الحساب بيبدأ student دايمًا. الواجهة مابتبعتش
- * حقل role أصلًا (حتى لو المتصل عدّاه)، ودور المدرب بيتم بطلب من
- * الملف الشخصي وموافقة الأدمن — محدش يرقّي نفسه من التسجيل.
+ * عقد التسجيل الجديد: الدور مسموح student أو coach بس من الواجهة، وأي
+ * محاولة لتمرير admin بتتحوّل لـ student (محدش يرقّي نفسه لأدمن).
  */
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -28,10 +27,10 @@ function stubFetch(handler) {
 
 const accepted = () => json(202, { message: 'اتعمل حسابك وهيوصلك إيميل تأكيد' });
 
-test('التسجيل مابيتبعتش حقل role أبدًا — حتى لو المتصل عدّاه', async () => {
+test('التسجيل كمدرب يبعت role: coach مباشرة، وadmin يتحوّل لـ student', async () => {
   const stub = stubFetch(accepted);
   try {
-    const result = await register({
+    const coachRes = await register({
       email: 'coach@uni.edu.eg',
       password: 'a-long-password',
       name: 'مدرب',
@@ -40,19 +39,28 @@ test('التسجيل مابيتبعتش حقل role أبدًا — حتى لو �
     });
     assert.equal(stub.calls.length, 1);
     assert.match(stub.calls[0].url, /\/api\/auth\/register$/);
-    assert.equal('role' in stub.calls[0].body, false);
-    assert.equal(result.needsEmailConfirmation, true);
+    assert.equal(stub.calls[0].body.role, 'coach');
+    assert.equal(coachRes.needsEmailConfirmation, true);
+
+    await register({
+      email: 'fake@uni.edu.eg',
+      password: 'a-long-password',
+      name: 'مزيف',
+      role: 'admin',
+      remember: false,
+    });
+    assert.equal(stub.calls[1].body.role, 'student');
   } finally {
     stub.restore();
   }
 });
 
-test('تسجيل طالب عادي كمان من غير role', async () => {
+test('تسجيل طالب افتراضيًا بيبعت role: student', async () => {
   const stub = stubFetch(accepted);
   try {
     await register({ email: 'student@uni.edu.eg', password: 'a-long-password', name: 'طالب' });
     assert.equal(stub.calls.length, 1);
-    assert.equal('role' in stub.calls[0].body, false);
+    assert.equal(stub.calls[0].body.role, 'student');
   } finally {
     stub.restore();
   }

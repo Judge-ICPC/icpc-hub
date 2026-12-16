@@ -22,7 +22,8 @@ import {
   refreshSession, revokeAllSessions, revokeRefreshToken, verifyPassword,
 } from '../lib/authService.js';
 import { createMailer } from '../lib/mailer.js';
-import { forgotPasswordSchema, loginSchema, parse, refreshSchema, registerSchema, resetPasswordSchema } from '../lib/validate.js';
+import { forgotPasswordSchema, loginSchema, parse, profileUpdateSchema, refreshSchema, registerSchema, resetPasswordSchema } from '../lib/validate.js';
+import { validateAvatarInput } from '../lib/avatar.js';
 import { badRequest, conflict, tooMany, unauthorized, unavailable } from '../lib/errors.js';
 import { cleanText, clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
@@ -91,7 +92,7 @@ authRouter.post('/register', registerLimiter, async (req, res, next) => {
       password_hash: await hashPassword(body.password),
       handle: handle ?? `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`.slice(0, 32),
       name: cleanText(body.name, { max: 80, multiline: false }),
-      role: 'student',
+      role: body.role,
       university: body.university ? cleanText(body.university, { max: 120, multiline: false }) : null,
       email_confirmed_at: mailerConfigured ? null : new Date().toISOString(),
     }).select('id').single();
@@ -102,7 +103,7 @@ authRouter.post('/register', registerLimiter, async (req, res, next) => {
       return res.status(202).json(registerResponseBody());
     }
 
-    await audit('auth.registered', { userId: created.id, ip, meta: { role: 'student' } });
+    await audit('auth.registered', { userId: created.id, ip, meta: { role: body.role } });
     log.info('auth.registered', { user_id: created.id });
 
     if (mailerConfigured) {
@@ -331,19 +332,99 @@ authRouter.post('/coach-request', requireAuth, teamActionLimiter, async (req, re
   }
 });
 
+function publicMeUser(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    handle: user.handle,
+    name: user.name,
+    role: user.role,
+    university: user.university,
+    faculty: user.faculty,
+    avatar_url: user.avatar_url ?? null,
+    created_at: user.created_at,
+  };
+}
+
 authRouter.get('/me', requireAuth, (req, res) => {
-  res.json({
-    user: {
-      id: req.user.id,
-      email: req.user.email,
-      handle: req.user.handle,
-      name: req.user.name,
-      role: req.user.role,
-      university: req.user.university,
-      faculty: req.user.faculty,
-      created_at: req.user.created_at,
-    },
-  });
+  res.json({ user: publicMeUser(req.user) });
+});
+
+authRouter.patch('/me', requireAuth, teamActionLimiter, async (req, res, next) => {
+  try {
+    const body = parse(profileUpdateSchema, req.body);
+    const updates = {};
+
+    if (body.name !== undefined) {
+      const cleaned = cleanText(body.name, { max: 80, multiline: false });
+      if (!cleaned) throw badRequest('الاسم مطلوب');
+      updates.name = cleaned;
+    }
+
+    if (body.handle !== undefined) {
+      const existingHandle = await db.query(
+        'select id from public.users where lower(handle) = lower($1) and id <> $2 limit 1',
+        [body.handle, req.user.id],
+      );
+      if (existingHandle.rows?.length) {
+        throw conflict('اسم المستخدم ده محجوز، اختار اسم تاني');
+      }
+      updates.handle = body.handle;
+    }
+
+    if (body.university !== undefined) {
+      updates.university = body.university
+        ? cleanText(body.university, { max: 120, multiline: false }) || null
+        : null;
+    }
+
+    if (body.faculty !== undefined) {
+      updates.faculty = body.faculty
+        ? cleanText(body.faculty, { max: 120, multiline: false }) || null
+        : null;
+    }
+
+    if (body.avatar_url !== undefined) {
+      const check = validateAvatarInput(body.avatar_url);
+      if (!check.ok) throw badRequest(check.message);
+      updates.avatar_url = check.value;
+    }
+
+    if (body.role !== undefined) {
+      if (req.user.role === 'admin') {
+        throw badRequest('تغيير دور الأدمن بيتم من لوحة الإدارة بس');
+      }
+      updates.role = body.role;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.json({ user: publicMeUser(req.user) });
+    }
+
+    const { data: updated, error } = await db
+      .from('users')
+      .update(updates)
+      .eq('id', req.user.id)
+      .select('id, email, handle, name, role, university, faculty, avatar_url, created_at')
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        throw conflict('اسم المستخدم ده محجوز، اختار اسم تاني');
+      }
+      throw error;
+    }
+
+    await audit('profile.updated', {
+      userId: req.user.id,
+      ip: clientIp(req),
+      meta: { fields: Object.keys(updates) },
+    });
+
+    res.json({ user: updated });
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**

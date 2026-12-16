@@ -20,10 +20,19 @@ export const registerSchema = z.object({
     .refine((v) => !/[\s]/.test(v), 'الباسورد مينفعش فيه مسافات'),
   name: z.string().trim().min(1).max(80),
   handle: handle.optional(),
-  // الدور مش بييجي من العميل خالص: أي حقل role في الطلب بيتشال بالفاليديشن،
-  // والحساب بيبدأ student دايمًا. الترقية لـ coach أو admin بأدمن بس
-  // (PATCH /api/admin/users/:id/role) وبتتسجل في audit_log — محدش يرقّي نفسه.
+  // الدور المسموح من التسجيل طالب أو مدرب بس — أي قيمة تانية (بما فيها admin أو undefined) بترجع student.
+  role: z.unknown().optional().transform((v) => (v === 'coach' ? 'coach' : 'student')),
   university: z.string().trim().max(120).optional(),
+});
+
+/** تعديل الملف الشخصي للمستخدم نفسه — حقول معروفة بس. */
+export const profileUpdateSchema = z.strictObject({
+  name: z.string().trim().min(1, 'الاسم مطلوب').max(80).optional(),
+  handle: handle.optional(),
+  university: z.string().trim().max(120).nullable().optional(),
+  faculty: z.string().trim().max(120).nullable().optional(),
+  avatar_url: z.string().max(68000).nullable().optional(),
+  role: z.enum(['student', 'coach'], 'الدور لازم يكون student أو coach').optional(),
 });
 
 /** تغيير دور مستخدم — أدمن بس (الراوتر بيفرضه). */

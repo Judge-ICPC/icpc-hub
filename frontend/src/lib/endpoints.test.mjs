@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { register } from './endpoints.js';
+import { register, updateProfile } from './endpoints.js';
+import { getSession, saveSession, clearSession } from './session.js';
 
 /** يستبدل fetch طول الاختبار ويرجّعه زي ما كان. */
 function stubFetch(handler) {
@@ -18,7 +19,7 @@ const jsonResponse = (status, payload) => ({
   text: async () => JSON.stringify(payload),
 });
 
-test('register: رد 202 من غير جلسة = محتاج تأكيد إيميل، ومفيش دور في الـ body', async () => {
+test('register: رد 202 يبعت role = coach أو student حسب الاختيار، ومن غير admin', async () => {
   let sent = null;
   const restore = stubFetch(async (url, options) => {
     sent = { url, body: JSON.parse(options.body) };
@@ -31,7 +32,7 @@ test('register: رد 202 من غير جلسة = محتاج تأكيد إيميل
     const result = await register({
       email: 'student@cis.asu.edu.eg',
       password: '1234567890',
-      name: 'طالب',
+      name: 'مدرب',
       role: 'coach',
     });
 
@@ -40,11 +41,52 @@ test('register: رد 202 من غير جلسة = محتاج تأكيد إيميل
     assert.equal('session' in result, false);
     assert.equal('user' in result, false);
     assert.equal(sent.url.endsWith('/api/auth/register'), true);
-    // عقد التسجيل الحالي: الحساب بيبدأ student دايمًا والسيرفر بيفرض ده —
-    // الواجهة مابتبعتش role أصلًا حتى لو المتصل عدّاه (شوف registerRole.test.mjs).
-    assert.equal('role' in sent.body, false, 'مفيش حقل دور في طلب التسجيل');
-    assert.deepEqual(Object.keys(sent.body).sort(), ['email', 'name', 'password']);
+    assert.equal(sent.body.role, 'coach');
+    assert.deepEqual(Object.keys(sent.body).sort(), ['email', 'name', 'password', 'role']);
   } finally {
+    restore();
+  }
+});
+
+test('updateProfile: يبعت PATCH /api/auth/me ويحدّث بيانات الجلسة فورًا', async () => {
+  const store = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+    sessionStorage: {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+    },
+  };
+  saveSession({
+    access_token: 'tok-1',
+    refresh_token: 'ref-1',
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: 'u1', name: 'قديم', role: 'student' },
+  });
+
+  let sent = null;
+  const restore = stubFetch(async (url, options) => {
+    sent = { url, method: options.method, body: JSON.parse(options.body) };
+    return jsonResponse(200, {
+      user: { id: 'u1', name: 'جديد', role: 'coach', handle: 'moataz', avatar_url: null },
+    });
+  });
+
+  try {
+    const res = await updateProfile({ name: 'جديد', role: 'coach' });
+    assert.equal(sent.method, 'PATCH');
+    assert.equal(sent.url.endsWith('/api/auth/me'), true);
+    assert.deepEqual(sent.body, { name: 'جديد', role: 'coach' });
+    assert.equal(res.user.role, 'coach');
+    assert.equal(getSession().user.name, 'جديد');
+    assert.equal(getSession().user.role, 'coach');
+  } finally {
+    clearSession();
     restore();
   }
 });

@@ -6,7 +6,7 @@
  */
 
 export function canAnnounce(role) {
-  return role === 'coach' || role === 'admin';
+  return role === 'admin';
 }
 
 export function canManagePost({ userId, role, post } = {}) {

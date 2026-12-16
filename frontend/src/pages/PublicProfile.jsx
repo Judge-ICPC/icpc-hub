@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
+import UserAvatar from '../components/UserAvatar';
 import DifficultyBadge from '../components/DifficultyBadge';
 import { IconTrophy, IconStar, IconCheck, IconTarget } from '../components/Icons';
 import { publicUser } from '../lib/endpoints.js';
@@ -13,15 +14,6 @@ import '../styles/leaderboard.css';
  * مفيش فيه أي حاجة خاصة: الاسم، الجامعة، النقاط، المركز، عدد المسائل
  * المحلولة وتوزيعها على الصعوبات، وآخر المسائل اللي حلها.
  */
-
-const initialsOf = (name) =>
-  String(name || '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase() || '؟';
 
 export default function PublicProfile() {
   const t = useT();
@@ -49,7 +41,7 @@ export default function PublicProfile() {
   return (
     <AppShell title={t('ملف الطالب')} crumb={user.name}>
       <div className="profile-head">
-        <span className="avatar avatar--lg">{initialsOf(user.name)}</span>
+        <UserAvatar src={user.avatar_url} name={user.name} size="lg" />
         <div>
           <h1 className="profile-head__name">{user.name}</h1>
           <div className="profile-head__meta">

@@ -64,6 +64,29 @@ export default {
   'طلب دور المدرب اتبعت قبل كده — الأدمن بيراجعه من لوحة الإدارة': 'A coach request was already sent — an admin reviews it in the admin panel',
   'حسابك دوره مش طالب — دور المدرب مفعّل عندك بالفعل أو أعلى': 'Your role is not student — coach access is already active (or higher)',
 
+  // تعديل الملف الشخصي ورفع الصورة
+  'تعديل البيانات': 'Edit profile',
+  'تعديل البيانات والصورة': 'Edit profile & photo',
+  'بياناتك وصورتك بتتحدّث فورًا في المنصة والترتيب العام.': 'Your details and photo update live across the platform and leaderboard.',
+  'رفع صورة': 'Upload photo',
+  'إزالة الصورة': 'Remove photo',
+  'PNG أو JPEG أو WebP — بتتقص وتنضغط تلقائيًا': 'PNG, JPEG, or WebP — cropped and compressed automatically',
+  'الكلية': 'Faculty',
+  'اختيار «مدرب» يفتح لك لوحة المدرب وإدارة الفرق فورًا.': 'Choosing "Coach" opens team management and the coach dashboard right away.',
+  'حفظ التعديلات': 'Save changes',
+  'بيتحفظ…': 'Saving…',
+  'تم حفظ التعديلات بنجاح': 'Profile updated successfully',
+  'تعذر حفظ التعديلات': 'Could not save changes',
+  'اختار صورة PNG أو JPEG أو WebP': 'Choose a PNG, JPEG, or WebP image',
+  'حجم الصورة كبير جدًا (الحد الأقصى 8 ميجا)': 'Image is too large (8 MB max)',
+  'تعذر معالجة الصورة، جرّب صورة تانية': 'Could not process that image — try another one',
+  'اسم المستخدم ده محجوز، اختار اسم تاني': 'That username is already taken — choose another one',
+  'الصورة غير صالحة أو حجمها كبير جدًا': 'Invalid image or file is too large',
+  'الصورة غير صالحة': 'Invalid image',
+  'رابط الصورة غير مدعوم': 'Image URL host is not supported',
+  'الاسم مطلوب': 'Name is required',
+  'تغيير دور الأدمن بيتم من لوحة الإدارة بس': 'Admin role changes can only be done from the admin panel',
+
   // حذف الحساب (DeleteAccount) + رسالة السيرفر
   'حذف الحساب': 'Delete account',
   'بيشيل حسابك وكل تسليماتك وعضويتك في الفرق. الخطوة دي نهائية ومش ممكن ترجع.':

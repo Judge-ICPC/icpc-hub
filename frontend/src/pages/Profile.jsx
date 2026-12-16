@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
+import UserAvatar from '../components/UserAvatar';
+import RolePicker from '../components/RolePicker';
 import DifficultyBadge from '../components/DifficultyBadge';
 import DeleteAccount from '../components/DeleteAccount';
 import { verdictStyle } from '../lib/uiMaps.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
+import { compressAvatarFile } from '../lib/avatar.js';
 import {
   me,
   mySubmissions,
@@ -14,10 +17,9 @@ import {
   myTeam,
   communityAnnouncements,
   listContests,
-  requestCoachRole,
+  updateProfile,
   resendConfirmation,
 } from '../lib/endpoints.js';
-import { markCoachPending } from '../lib/coachPending.js';
 import { currentUser } from '../lib/session.js';
 
 import { useResource } from '../lib/hooks.js';
@@ -72,8 +74,11 @@ async function loadProfile() {
 
 export default function Profile() {
   const t = useT();
-  const { data, loading, error } = useResource(loadProfile);
-  const [coachReq, setCoachReq] = useState({ busy: false, done: false, error: null });
+  const { data, loading, error, reload } = useResource(loadProfile);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [saveState, setSaveState] = useState({ busy: false, note: '', error: '' });
+  const fileRef = useRef(null);
   // حالة تأكيد الإيميل: الحساب شغال عادي، والتأكيد بيظهر كبادج بس.
   const [emailState, setEmailState] = useState({ busy: false, note: '', error: '', cooldown: 0 });
   // العدّاد التنازلي لزرار إعادة الإرسال (60 ثانية).
@@ -126,16 +131,52 @@ export default function Profile() {
     }
   };
 
-  const submitCoachRequest = async () => {
-    if (coachReq.busy || coachReq.done) return;
-    setCoachReq({ busy: true, done: false, error: null });
+  const openEditor = () => {
+    setDraft({
+      name: data?.user?.name || '',
+      handle: data?.user?.handle || '',
+      university: data?.user?.university === '—' ? '' : data?.user?.university || '',
+      faculty: data?.user?.faculty || '',
+      avatar_url: data?.user?.avatarUrl || null,
+      role: data?.user?.rawRole === 'coach' ? 'coach' : 'student',
+    });
+    setSaveState({ busy: false, note: '', error: '' });
+    setEditing(true);
+  };
+
+  const onPickAvatar = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
     try {
-      await requestCoachRole();
-      // التنبيه في التنقّل يظهر فورًا بدل ما الطالب يستنى إعادة تحميل.
-      markCoachPending(true);
-      setCoachReq({ busy: false, done: true, error: null });
+      const dataUrl = await compressAvatarFile(file);
+      setDraft((prev) => ({ ...prev, avatar_url: dataUrl }));
+      setSaveState((prev) => ({ ...prev, note: '', error: '' }));
     } catch (err) {
-      setCoachReq({ busy: false, done: false, error: err?.message || t('مش قادر أبعت الطلب دلوقتي') });
+      setSaveState((prev) => ({ ...prev, note: '', error: err?.message || 'تعذر معالجة الصورة، جرّب صورة تانية' }));
+    }
+  };
+
+  const saveProfileForm = async (e) => {
+    e.preventDefault();
+    if (saveState.busy || !draft) return;
+    setSaveState({ busy: true, note: '', error: '' });
+    try {
+      const payload = {
+        name: draft.name.trim(),
+        handle: draft.handle.trim().toLowerCase(),
+        university: draft.university.trim() || null,
+        faculty: draft.faculty.trim() || null,
+        avatar_url: draft.avatar_url ?? null,
+      };
+      if (data?.user?.rawRole !== 'admin') {
+        payload.role = draft.role === 'coach' ? 'coach' : 'student';
+      }
+      await updateProfile(payload);
+      await reload();
+      setSaveState({ busy: false, note: 'تم حفظ التعديلات بنجاح', error: '' });
+    } catch (err) {
+      setSaveState({ busy: false, note: '', error: err?.message || 'تعذر حفظ التعديلات' });
     }
   };
 
@@ -167,11 +208,23 @@ export default function Profile() {
   return (
     <AppShell title={t('ملفي الشخصي')} crumb="ملفي الشخصي">
       <div className="profile-head">
-        <span className="avatar avatar--lg">{user.initials}</span>
+        <UserAvatar src={user.avatarUrl} name={user.name} size="lg" />
         <div>
           <div className="row" style={{ gap: 10 }}>
             <h1 className="profile-head__name">{user.name}</h1>
             <span className="badge badge--live">{t(user.role)}</span>
+            {user.handle && (
+              <span className="num muted" dir="ltr" style={{ fontSize: 13 }}>
+                @{user.handle}
+              </span>
+            )}
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => (editing ? setEditing(false) : openEditor())}
+            >
+              {editing ? t('إغلاق') : t('تعديل البيانات')}
+            </button>
           </div>
           <div className="profile-head__meta">
             <span>{t(user.university)}</span>
@@ -206,6 +259,131 @@ export default function Profile() {
           </div>
         </div>
       </div>
+
+      {editing && draft && (
+        <form className="card profile-edit" onSubmit={saveProfileForm}>
+          <div className="card__head">
+            <div>
+              <div className="card__title">{t('تعديل البيانات والصورة')}</div>
+              <div className="card__hint">{t('بياناتك وصورتك بتتحدّث فورًا في المنصة والترتيب العام.')}</div>
+            </div>
+          </div>
+          <div className="card__body">
+            <div className="profile-edit__avatar">
+              <UserAvatar src={draft.avatar_url} name={draft.name || user.name} size="lg" />
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                onChange={onPickAvatar}
+              />
+              <div className="profile-edit__avatar-actions">
+                <div className="row" style={{ gap: 8 }}>
+                  <button type="button" className="btn btn--secondary btn--sm" onClick={() => fileRef.current?.click()}>
+                    {t('رفع صورة')}
+                  </button>
+                  {draft.avatar_url && (
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => setDraft((prev) => ({ ...prev, avatar_url: null }))}
+                    >
+                      {t('إزالة الصورة')}
+                    </button>
+                  )}
+                </div>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  {t('PNG أو JPEG أو WebP — بتتقص وتنضغط تلقائيًا')}
+                </span>
+              </div>
+            </div>
+
+            <div className="profile-edit__grid">
+              <label className="field">
+                <span className="field__label">{t('الاسم بالكامل')}</span>
+                <input
+                  className="input"
+                  type="text"
+                  value={draft.name}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
+                  maxLength={80}
+                  required
+                />
+              </label>
+
+              <label className="field">
+                <span className="field__label">{t('اسم المستخدم (handle)')}</span>
+                <input
+                  className="input"
+                  type="text"
+                  dir="ltr"
+                  value={draft.handle}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, handle: e.target.value.toLowerCase() }))}
+                  pattern="[a-z0-9_]{3,32}"
+                  title={t('حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف)')}
+                  required
+                />
+              </label>
+
+              <label className="field">
+                <span className="field__label">{t('الجامعة')}</span>
+                <input
+                  className="input"
+                  type="text"
+                  value={draft.university}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, university: e.target.value }))}
+                  maxLength={120}
+                />
+              </label>
+
+              <label className="field">
+                <span className="field__label">{t('الكلية')}</span>
+                <input
+                  className="input"
+                  type="text"
+                  value={draft.faculty}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, faculty: e.target.value }))}
+                  maxLength={120}
+                />
+              </label>
+            </div>
+
+            {user.rawRole !== 'admin' && (
+              <div className="field" style={{ marginTop: 14 }}>
+                <span className="field__label">{t('نوع الحساب')}</span>
+                <RolePicker
+                  value={draft.role}
+                  onChange={(nextRole) => setDraft((prev) => ({ ...prev, role: nextRole }))}
+                />
+                <span className="muted" style={{ fontSize: 12 }}>
+                  {t('اختيار «مدرب» يفتح لك لوحة المدرب وإدارة الفرق فورًا.')}
+                </span>
+              </div>
+            )}
+
+            <div className="profile-edit__foot">
+              <button type="submit" className="btn btn--primary btn--sm" disabled={saveState.busy}>
+                <IconCheck width={14} height={14} />
+                {saveState.busy ? t('بيتحفظ…') : t('حفظ التعديلات')}
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(false)}>
+                {t('إغلاق')}
+              </button>
+              {saveState.note && (
+                <span role="status" className="profile-edit__msg" style={{ color: 'var(--accent)' }}>
+                  {t(saveState.note)}
+                </span>
+              )}
+              {saveState.error && (
+                <span role="alert" className="profile-edit__msg" style={{ color: 'var(--hard)' }}>
+                  {t(saveState.error)}
+                </span>
+              )}
+            </div>
+          </div>
+        </form>
+      )}
 
       <div className="stat-row">
         <Stat
@@ -332,36 +510,6 @@ export default function Profile() {
           )}
         </div>
       </div>
-
-      {sessionUser?.role === 'student' && (
-        <div className="card">
-          <div className="card__head">
-            <div>
-              <div className="card__title">{t('دور المدرب')}</div>
-              <div className="card__hint">{t('لو بتدرب فريق، اطلب تفعيل دور المدرب والأدمن هيوافق عليه من لوحة الإدارة.')}</div>
-            </div>
-          </div>
-          <div className="card__body">
-            {coachReq.done ? (
-              <p role="status" style={{ margin: 0, color: 'var(--accent)', fontWeight: 600 }}>
-                {t('الطلب اتبعت. أول ما الأدمن يفعّل دور المدرب هتلاقي لوحة المدرب ظاهرة في التنقّل.')}
-              </p>
-            ) : (
-              <>
-                <button type="button" className="btn btn--secondary btn--sm" onClick={submitCoachRequest} disabled={coachReq.busy}>
-                  <IconUsers width={14} height={14} />
-                  {coachReq.busy ? t('بيتبعت…') : t('اطلب دور مدرب')}
-                </button>
-                {coachReq.error && (
-                  <p role="alert" style={{ margin: '10px 0 0', color: 'var(--hard)', fontSize: 13 }}>
-                    {t(coachReq.error)}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      )}
 
       <div className="two-col">
         <div className="stack">

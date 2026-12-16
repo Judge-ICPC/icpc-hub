@@ -1,12 +1,13 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import Brand from './Brand';
+import UserAvatar from './UserAvatar';
 import { IconUser, IconLogout } from './Icons';
 import { groupNavLinks, isNavActive, navLinksFor } from '../lib/nav.js';
 import { useCoachPending } from '../lib/coachPending.js';
 import { NAV_ICONS } from './navIcons.js';
-import { currentUser as sessionUser, initialsOf, clearSession } from '../lib/session.js';
+import { currentUser as sessionUser, subscribeSession, clearSession } from '../lib/session.js';
 import { roleLabel } from '../lib/roles.js';
 import { logout } from '../lib/endpoints.js';
 import { useT } from '../i18n/index.js';
@@ -17,17 +18,19 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const t = useT();
   const reduceMotion = useReducedMotion();
+  const [, setSessionTick] = useState(0);
+
+  useEffect(() => subscribeSession(() => setSessionTick((n) => n + 1)), []);
 
   // الاسم من الجلسة الحقيقية؛ ولو مفيش جلسة (وضع ديمو) من البيانات التجريبية
   const session = sessionUser();
   const user = session
     ? {
         name: session.name || session.handle || t('مستخدم'),
-        initials: initialsOf(session.name || session.handle),
         role: t(roleLabel(session.role)),
         team: '',
       }
-    : { name: t('مستخدم'), initials: '', role: '', team: '' };
+    : { name: t('مستخدم'), role: '', team: '' };
 
   // نفس روابط قائمة الموبايل — مصدرها lib/nav.js، وروابط الأدمن بتزيد للأدمن بس
   const coachPending = useCoachPending(Boolean(session?.role));
@@ -98,7 +101,7 @@ export default function Sidebar() {
       <div className="sidebar__foot">
         {session && (
           <div className="user-chip">
-            <span className="avatar">{user.initials}</span>
+            <UserAvatar src={session.avatar_url} name={user.name} />
             <div style={{ minWidth: 0 }}>
               <div className="user-chip__name">{user.name}</div>
               <div className="user-chip__role">

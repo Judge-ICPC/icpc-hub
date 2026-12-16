@@ -763,3 +763,113 @@
     animation: none;
   }
 }
+
+/* الصورة الشخصية + اختيار نوع الحساب + تعديل الملف الشخصي */
+.avatar--photo {
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface-2);
+}
+
+.avatar__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.role-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.role-picker__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.025);
+  color: var(--text-dim);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.role-picker__opt:hover {
+  border-color: var(--border-strong);
+  background: rgba(var(--tint), 0.05);
+}
+
+.role-picker__opt--active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.role-picker__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.role-picker__text strong {
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.role-picker__opt--active .role-picker__text strong {
+  color: var(--accent);
+}
+
+.role-picker__text small {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.profile-edit__avatar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-edit__avatar-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.profile-edit__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.profile-edit__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-edit__msg {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .role-picker,
+  .profile-edit__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

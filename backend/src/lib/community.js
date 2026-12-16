@@ -11,9 +11,9 @@
 export const POST_BODY_MAX = 4000;
 export const ANNOUNCEMENT_TITLE_MAX = 140;
 
-const ROLES_THAT_ANNOUNCE = new Set(['coach', 'admin']);
+const ROLES_THAT_ANNOUNCE = new Set(['admin']);
 
-/** الإعلانات: مدرب أو أدمن بس. */
+/** الإعلانات العامة للمنصة: الأدمن بس عشان منع تصعيد الصلاحيات. */
 export function canAnnounce(user) {
   return ROLES_THAT_ANNOUNCE.has(user?.role);
 }
