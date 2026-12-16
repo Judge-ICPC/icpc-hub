@@ -4381,3 +4381,54 @@ html[data-vt='lang']::view-transition-new(root) {
 @media (max-width: 640px) {
   .editorial__toggle { margin-inline-start: 0; width: 100%; justify-content: center; }
 }
+
+/* شاشة الخطأ (ErrorBoundary): آخر خط دفاع بدل الصفحة البيضا لو الرندر وقع. */
+.crash {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg, #0b0f14);
+}
+.crash__card {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 18px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  background: var(--surface, rgba(255, 255, 255, 0.04));
+  text-align: start;
+}
+.crash__badge {
+  margin: 0;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--warn, #f0b429);
+  background: color-mix(in srgb, var(--warn, #f0b429) 14%, transparent);
+}
+.crash__title { margin: 0; font-size: 21px; line-height: 1.4; }
+.crash__text { margin: 0; font-size: 13.5px; line-height: 1.9; color: var(--muted); }
+.crash__ref {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.crash__ref code {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+}
+.crash__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
