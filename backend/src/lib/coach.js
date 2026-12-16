@@ -106,13 +106,13 @@ export function createCoach({
 
     const isGemini = provider === 'gemini';
     const url = isGemini
-      ? `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:generateContent?key=${apiKey}`
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.0-flash'}:generateContent`
       : 'https://api.groq.com/openai/v1/chat/completions';
     const body = isGemini
       ? { contents: [{ parts: [{ text: prompt }] }] }
       : { model: model || 'llama-3.1-8b-instant', messages: [{ role: 'user', content: prompt }] };
     const headers = isGemini
-      ? { 'Content-Type': 'application/json' }
+      ? { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
       : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
 
     const controller = new AbortController();

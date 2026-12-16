@@ -7,6 +7,7 @@
  */
 import { Router } from 'express';
 import { config } from '../config.js';
+import { resourcesLimiter } from '../lib/rateLimit.js';
 import { createLinkChecker, verifyItems } from '../lib/linkCheck.js';
 import {
   createCallBudget,
@@ -26,7 +27,7 @@ const linkChecker = createLinkChecker({
   baseUrl: config.BROWSERLESS_URL || undefined,
 });
 
-resourcesRouter.get('/', async (req, res) => {
+resourcesRouter.get('/', resourcesLimiter, async (req, res) => {
   const topic = String(req.query.topic ?? '').trim();
   const lang = normalizeLang(req.query.lang);
   if (!topic) {

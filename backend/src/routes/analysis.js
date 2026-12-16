@@ -43,7 +43,7 @@ analysisRouter.get('/contests/:slug/analysis', requireAuth, async (req, res, nex
   try {
     const { data: contest, error } = await db
       .from('contests')
-      .select('id, slug, name, start_time, end_time, freeze_minutes, is_public, created_by')
+      .select('id, slug, name, start_time, end_time, freeze_minutes, is_public, created_by, team_id')
       .eq('slug', req.params.slug)
       .maybeSingle();
     if (error) throw error;

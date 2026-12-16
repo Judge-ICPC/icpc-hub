@@ -94,6 +94,36 @@ export const recheckLimiter = rateLimit({
   handler: handlerFactory('recheck'),
 });
 
+/** المدرب الذكي: طلب مكلف خارجيًا، فله حصة مستقلة لكل مستخدم. */
+export const coachLimiter = rateLimit({
+  ...shared,
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  store: storeFor('coach'),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  handler: handlerFactory('coach'),
+});
+
+/** مصادر المذاكرة: بحث وفحص روابط خارجي لكل IP. */
+export const resourcesLimiter = rateLimit({
+  ...shared,
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  store: storeFor('resources'),
+  keyGenerator: (req) => `ip:${clientIp(req)}`,
+  handler: handlerFactory('resources'),
+});
+
+/** Codeforces proxy: كل الطلبات عامة ومحددة بالـ IP، والعداد مشترك بين النسخ. */
+export const cfLimiter = rateLimit({
+  ...shared,
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  store: storeFor('cf-proxy'),
+  keyGenerator: (req) => `ip:${clientIp(req)}`,
+  handler: handlerFactory('cf-proxy'),
+});
+
 export const loginIpLimiter = rateLimit({
   ...shared,
   windowMs: config.LOGIN_WINDOW_MS,

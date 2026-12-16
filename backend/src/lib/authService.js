@@ -81,25 +81,23 @@ export async function issueSession(user) {
 
 /** تجديد الجلسة مع rotation: التوكن القديم بيتلغي فورًا. */
 export async function refreshSession(refreshToken) {
-  const { data: row, error } = await db
-    .from('refresh_tokens')
-    .select('id, user_id, expires_at, revoked_at')
-    .eq('token_hash', sha256(refreshToken))
-    .maybeSingle();
-  if (error) throw error;
-  if (!row || row.revoked_at || new Date(row.expires_at) < new Date()) return null;
+  const { rows } = await db.query(
+    `UPDATE public.refresh_tokens
+     SET revoked_at = now()
+     WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
+     RETURNING id, user_id`,
+    [sha256(refreshToken)],
+  );
+  if (rows.length === 0) return null;
 
   const { data: user, error: userError } = await db
     .from('users')
     .select('id, email')
-    .eq('id', row.user_id)
+    .eq('id', rows[0].user_id)
     .maybeSingle();
   if (userError) throw userError;
   if (!user) return null;
 
-  await db.from('refresh_tokens')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('id', row.id);
   return { user, session: await issueSession(user) };
 }
 

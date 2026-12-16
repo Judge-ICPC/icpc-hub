@@ -15,9 +15,7 @@ const { Pool } = pg;
 
 export const pool = new Pool({
   connectionString: config.DATABASE_URL,
-  ssl: /sslmode=require|neon\.tech/.test(config.DATABASE_URL)
-    ? { rejectUnauthorized: false }
-    : undefined,
+  ssl: /sslmode=require|neon\.tech/.test(config.DATABASE_URL) ? { rejectUnauthorized: true } : undefined,
   max: 5,
   idleTimeoutMillis: 10000,
   connectionTimeoutMillis: 10000,
@@ -169,7 +167,11 @@ class QueryBuilder {
       const [, column, op, raw] = match;
       const col = colRef(column, defaultTbl);
       if (op === 'is') {
-        parts.push(`${col} IS ${raw === 'null' ? 'NULL' : raw.toUpperCase()}`);
+        const value = raw.toLowerCase();
+        if (!['null', 'true', 'false'].includes(value)) {
+          throw new Error(`unsupported or() is value: ${raw}`);
+        }
+        parts.push(`${col} IS ${value.toUpperCase()}`);
         continue;
       }
       const sqlOp = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', ilike: 'ILIKE', like: 'LIKE' }[op];

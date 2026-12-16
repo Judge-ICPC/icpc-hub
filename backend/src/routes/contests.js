@@ -54,7 +54,7 @@ contestsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
 
     const { data: links, error } = await db
       .from('contest_problems')
-      .select('code, ordinal, problem:problems(id, slug, title, topic, difficulty, points)')
+      .select('code, ordinal, problem:problems(id, slug, title, title_en, topic, difficulty, points)')
       .eq('contest_id', contest.id)
       .order('ordinal');
     if (error) throw error;

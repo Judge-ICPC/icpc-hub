@@ -17,7 +17,7 @@ import { db } from '../lib/db.js';
 import { parse, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
-import { submissionLimiter, recheckLimiter } from '../lib/rateLimit.js';
+import { submissionLimiter, recheckLimiter, coachLimiter } from '../lib/rateLimit.js';
 import { clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
 import { enqueueSubmission, judgeNow, queueHasRoom } from '../judge/worker.js';
@@ -376,7 +376,7 @@ submissionsRouter.post('/:id/review', requireAuth, async (req, res, next) => {
  * المدخلات أعداد مجمّعة (عدّى كام من كام) والموضوع واللغة بس.
  * الصلاحية: صاحب التسليم أو أدمن — 404 لو مش بتاعه (نفس منطق الـIDOR).
  */
-submissionsRouter.get('/:id/coach', requireAuth, async (req, res, next) => {
+submissionsRouter.get('/:id/coach', requireAuth, coachLimiter, async (req, res, next) => {
   try {
     const { data: submission, error } = await db
       .from('submissions')

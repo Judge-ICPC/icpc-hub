@@ -54,7 +54,7 @@ const Numbers = lazyWithRetry(() => import('./pages/Numbers'));
 const PUBLIC_PATHS = new Set([
   '/', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/terms', '/privacy',
   '/problems', '/contest', '/leaderboard', '/start', '/practice', '/security',
-  '/review', '/numbers',
+  '/review', '/numbers', '/cf-postmortem',
 ]);
 
 function SessionExpiryRedirect() {

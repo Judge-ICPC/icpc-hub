@@ -54,6 +54,31 @@ test('LLM ناجح: بيستخدم النص بتاعه وبيقول المصدر
   assert.ok(out.why_ar); // القواعد موجودة كضمان
 });
 
+test('Gemini بيبعت المفتاح في header مش في query string', async () => {
+  let requestUrl;
+  let requestOptions;
+  const coach = createCoach({
+    provider: 'gemini',
+    apiKey: 'secret-gemini-key',
+    model: 'gemini-test',
+    fetchImpl: async (url, options) => {
+      requestUrl = url;
+      requestOptions = options;
+      return {
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'شرح من الموديل' }] } }] }),
+      };
+    },
+  });
+
+  await coach.coach(INPUT);
+
+  assert.equal(requestUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent');
+  assert.equal(requestOptions.headers['x-goog-api-key'], 'secret-gemini-key');
+  assert.doesNotMatch(requestUrl, /[?&]key=/);
+  assert.doesNotMatch(requestUrl, /secret-gemini-key/);
+});
+
 test('LLM فشل: بيرجع للقواعد بهدوء', async () => {
   const coach = createCoach({
     provider: 'groq',
