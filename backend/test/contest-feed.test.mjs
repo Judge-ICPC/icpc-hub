@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFeedItems } from '../src/lib/contestFeed.js';
+import { buildFeedItems, feedFrozen } from '../src/lib/contestFeed.js';
 import { freezeCutoff } from '../src/lib/scoreboard.js';
 
 const contest = {
@@ -94,4 +94,35 @@ test('الأدمن بيشوف الـ feed كامل أثناء الـ freeze', ()
     now: new Date('2026-12-01T12:50:00Z'),
   });
   assert.equal(items.length, 3);
+});
+
+// ---------------------------------------------------------------------------
+// علم `frozen` في الرد — الباج اللي اتصلح بعد ما بان على نشر المنظمة:
+// الـ API كان بيرد frozen: true طول المسابقة لأي حد مش أدمن، فالواجهة كانت
+// تقول «النتايج متجمّدة» في مسابقة شغالة عادي وآخرها بعد ٤ أيام.
+// ---------------------------------------------------------------------------
+test('feedFrozen: مش متجمّد في وسط المسابقة قبل نافذة الـ freeze', () => {
+  assert.equal(feedFrozen({ contest, now: new Date('2026-12-01T10:05:00Z') }), false);
+  assert.equal(feedFrozen({ contest, now: new Date('2026-12-01T11:59:00Z') }), false);
+});
+
+test('feedFrozen: متجمّد جوه آخر freeze_minutes بس', () => {
+  assert.equal(feedFrozen({ contest, now: new Date('2026-12-01T12:00:00Z') }), true);
+  assert.equal(feedFrozen({ contest, now: new Date('2026-12-01T12:59:00Z') }), true);
+});
+
+test('feedFrozen: بعد نهاية المسابقة الكل بيشوف، والأدمن مش متجمّد أبدًا', () => {
+  assert.equal(feedFrozen({ contest, now: new Date('2026-12-01T13:00:01Z') }), false);
+  assert.equal(feedFrozen({ contest, isAdmin: true, now: new Date('2026-12-01T12:30:00Z') }), false);
+});
+
+test('feedFrozen: مسابقة من غير freeze_minutes عمرها ما تتجمّد', () => {
+  const noFreeze = { ...contest, freeze_minutes: 0 };
+  assert.equal(feedFrozen({ contest: noFreeze, now: new Date('2026-12-01T12:30:00Z') }), false);
+});
+
+test('feedFrozen: مسابقة طويلة شغالة دلوقتي مش متجمّدة (الحالة اللي بانت على المنصة)', () => {
+  const live = { start_time: '2026-12-15T20:00:00Z', end_time: '2026-12-20T22:00:00Z', freeze_minutes: 60 };
+  assert.equal(feedFrozen({ contest: live, now: new Date('2026-12-16T20:00:00Z') }), false);
+  assert.equal(feedFrozen({ contest: live, now: new Date('2026-12-20T21:30:00Z') }), true);
 });

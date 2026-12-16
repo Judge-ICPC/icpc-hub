@@ -31,9 +31,11 @@ import { loginEmailThrottle, loginIpLimiter, loginThrottle, refreshLimiter, regi
 import { registerResponseBody } from '../lib/registration.js';
 import { validateDeleteRequest, teamBlockMessage } from '../lib/accountDeletion.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
-import { config } from '../config.js';
+import { config, emailProviderReady } from '../config.js';
 
-const mailerConfigured = Boolean(config.RESEND_API_KEY && config.EMAIL_FROM);
+// مصدر واحد للحقيقة: provider=resend + مفتاح + from. نفس الدالة اللي
+// /api/features بيستخدمها، فالواجهة بتقول للمستخدم الحقيقة بالظبط.
+const mailerConfigured = emailProviderReady();
 const mailer = createMailer({
   provider: mailerConfigured ? 'resend' : 'none',
   apiKey: config.RESEND_API_KEY ?? '',

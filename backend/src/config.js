@@ -237,3 +237,18 @@ if (!parsed.success) {
 
 export const config = Object.freeze(parsed.data);
 export const isProd = config.NODE_ENV === 'production';
+
+/**
+ * مزوّد الإيميل جاهز للإرسال الحقيقي؟
+ *
+ * لازم التلاتة مع بعض: EMAIL_PROVIDER=resend + RESEND_API_KEY + EMAIL_FROM.
+ *
+ * ليه دالة مركزية: قبل كده كل ملف كان بيحسبها بطريقته — routes/auth.js بصّ
+ * على المفتاح والـ from بس، وroutes/internal.js بصّ على EMAIL_PROVIDER.
+ * يعني سيرفر عليه EMAIL_PROVIDER=none ومفتاح قديم متسيّب في env كان بيبعت
+ * رسائل تأكيد حقيقية، وفي نفس الوقت إيميلات المسابقات على نفس السيرفر
+ * بتفضل dry run. مصدر واحد للحقيقة أحسن.
+ */
+export function emailProviderReady(cfg = config) {
+  return cfg.EMAIL_PROVIDER === 'resend' && Boolean(cfg.RESEND_API_KEY && cfg.EMAIL_FROM);
+}

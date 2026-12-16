@@ -5,7 +5,7 @@
  * لو الميزة مقفولة. مفيش أي سر هنا: أعلام تشغيل بس.
  */
 import { Router } from 'express';
-import { config } from '../config.js';
+import { config, emailProviderReady } from '../config.js';
 import { judgingEnabled } from '../judge/policy.js';
 
 export const featuresRouter = Router();
@@ -19,6 +19,10 @@ featuresRouter.get('/', (_req, res) => {
     judging_enabled: judgingEnabled(config.JUDGE_BACKEND),
     similarity: config.SIMILARITY_ENABLED,
     hints: 'authored',
+    // هل السيرفر ده بيبعت رسائل تأكيد الإيميل فعلًا؟ الواجهة بتستخدم العلم ده
+    // عشان ما تقولش للمستخدم «بعتنا لك رسالة» على سيرفر مفيهوش مزوّد إيميل
+    // (وده اللي كان بيحصل: النص ثابت والرسالة عمرها ما بتيجي).
+    email_confirmation: emailProviderReady(),
     // أسماء اللغات اللي POST /api/submissions بيقبلها بالحرف. الواجهة بتبعت
     // 'cpp' مش 'cpp17' — أي اسم تاني بيرجع 400 validation_error.
     languages: ['cpp', 'python', 'java'],

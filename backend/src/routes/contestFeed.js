@@ -16,7 +16,7 @@ import { db } from '../lib/db.js';
 import { notFound } from '../lib/errors.js';
 import { optionalAuth, isAdmin } from '../lib/auth.js';
 import { canAccessContest } from '../lib/contestAccess.js';
-import { buildFeedItems, feedCutoffIso } from '../lib/contestFeed.js';
+import { buildFeedItems, feedCutoffIso, feedFrozen } from '../lib/contestFeed.js';
 
 export const contestFeedRouter = Router();
 
@@ -66,7 +66,7 @@ contestFeedRouter.get('/:slug/feed', optionalAuth, async (req, res, next) => {
       isAdmin: isAdmin(req.user),
     });
 
-    res.json({ items, frozen: !isAdmin(req.user) && new Date() < new Date(contest.end_time) });
+    res.json({ items, frozen: feedFrozen({ contest, isAdmin: isAdmin(req.user) }) });
   } catch (err) {
     next(err);
   }

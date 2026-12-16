@@ -13,6 +13,7 @@ import {
   resendConfirmation,
 } from '../lib/endpoints.js';
 import { request } from '../lib/api.js';
+import { registerIntro, registerNotice, showResendConfirmation } from '../lib/registerCopy.js';
 import { useT } from '../i18n/index.js';
 import { landingPathFor } from '../lib/roles.js';
 import { safeNextPath } from '../lib/safeNext.js';
@@ -78,11 +79,19 @@ export default function Login() {
   // أرقام المنصة بتتقرأ من الـ API وقت فتح الصفحة — مفيش رقم مكتوب في الكود،
   // وبتبقى «—» لو الـ API مش متاح بدل ما تعرض رقم قديم.
   const [stats, setStats] = useState(null);
+  // إعدادات السيرفر: أهمها هل بيبعت رسائل تأكيد الإيميل فعلًا ولا لأ،
+  // عشان نصوص التسجيل ماتوعدش المستخدم بحاجة مش جاية.
+  const [flags, setFlags] = useState(null);
   useEffect(() => {
     let alive = true;
     request('/api/stats', { auth: false })
       .then((data) => {
         if (alive && data && Number.isFinite(data.problems)) setStats(data);
+      })
+      .catch(() => {});
+    request('/api/features', { auth: false })
+      .then((data) => {
+        if (alive && data) setFlags(data);
       })
       .catch(() => {});
     return () => {
@@ -240,9 +249,18 @@ export default function Login() {
         remember,
       });
 
-      // الـ API بيرد 202 من غير جلسة: الحساب اتعمل بس محتاج تأكيد الإيميل.
+      // الـ API بيرد 202 من غير جلسة: الحساب اتعمل. هل محتاج تأكيد إيميل؟
+      // ده بيتحدد من إعداد السيرفر (flags.email_confirmation) — على سيرفر
+      // مفيهوش مزوّد إيميل الحساب شغال فورًا ومفيش رسالة جاية.
       if (result?.needsEmailConfirmation) {
-        setNotice(result.message);
+        setNotice(
+          registerNotice({
+            needsEmailConfirmation: true,
+            emailConfirmation: flags?.email_confirmation,
+            message: result.message,
+          }),
+        );
+        setNeedsConfirm(showResendConfirmation({ emailConfirmation: flags?.email_confirmation }));
         setMode('login');
         setPassword('');
         return;
@@ -337,7 +355,7 @@ export default function Login() {
             <p className="auth-card__sub">
               {mode === 'login'
                 ? t('سجّل دخولك وكمّل من المكان اللي وقفت عنده.')
-                : t('الحساب مجاني بالكامل، ومحتاج بس بريدك الجامعي — وهيوصلك إيميل تأكيد قبل ما تقدر تدخل.')}
+                : t(registerIntro({ emailConfirmation: flags?.email_confirmation }))}
             </p>
           </div>
 
