@@ -1,5 +1,6 @@
 // لوحة المدرب
 export default {
+  'فريقي': 'My team',
   'نشط': 'Active',
   'نشاط ضعيف': 'Low activity',
   'متوقف': 'Stopped',

@@ -4,6 +4,7 @@ import { listAllProblems } from '../lib/endpoints.js';
 import { useT, useLanguage, toggleLanguage } from '../i18n/index.js';
 import { toggleTheme } from '../theme/index.js';
 import { IconSearch } from './Icons';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 export const OPEN_PALETTE_EVENT = 'icpc:open-palette';
 
@@ -22,6 +23,12 @@ const PAGES = [
 ];
 
 const MAX_RESULTS = 40;
+const FILTERS = [
+  { key: 'all', label: 'الكل' },
+  { key: 'page', label: 'صفحات' },
+  { key: 'problem', label: 'مسائل' },
+  { key: 'action', label: 'إجراءات' },
+];
 
 const norm = (s) => String(s ?? '').toLowerCase();
 
@@ -38,8 +45,10 @@ export default function CommandPalette() {
   const t = useT();
   const lang = useLanguage();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
   const [active, setActive] = useState(0);
   const [problems, setProblems] = useState(null);
   const inputRef = useRef(null);
@@ -49,6 +58,7 @@ export default function CommandPalette() {
   const close = useCallback(() => {
     setOpen(false);
     setQuery('');
+    setCategory('all');
     setActive(0);
     const el = returnFocus.current;
     if (el && typeof el.focus === 'function') el.focus();
@@ -117,45 +127,48 @@ export default function CommandPalette() {
     const words = norm(query).split(/\s+/).filter(Boolean);
     const pageItems = PAGES.map((p) => ({
       id: `page:${p.to}`,
+      kind: 'page',
       group: 'صفحات',
       label: t(p.label),
       hint: p.to,
       haystack: norm(`${p.label} ${t(p.label)} ${p.keywords} ${p.to}`),
       run: () => navigate(p.to),
     }));
-    const actionItems = actions.map((a) => ({ ...a, haystack: norm(`${a.label} ${a.hint}`) }));
+    const actionItems = actions.map((a) => ({ ...a, kind: 'action', haystack: norm(`${a.label} ${a.hint}`) }));
     const nav = [...pageItems, ...actionItems].filter((x) => matches(x.haystack, words));
+
+    const toProblemItem = (p) => ({
+      id: `p:${p.slug}`,
+      kind: 'problem',
+      group: 'مسائل',
+      label: (lang === 'en' && p.title_en) || p.title || p.title_en || p.slug,
+      meta: [p.topic, p.difficulty, p.points != null ? `${p.points} pts` : null].filter(Boolean).join(' · '),
+      run: () => navigate(`/problem/${p.slug}`),
+    });
 
     let found = [];
     if (problems && words.length) {
       for (const p of problems) {
         const hay = norm(`${p.title_en ?? ''} ${p.title ?? ''} ${p.slug} ${p.topic} ${p.difficulty} ${p.points} ${p.code ?? ''}`);
         if (matches(hay, words)) {
-          found.push({
-            id: `p:${p.slug}`,
-            group: 'مسائل',
-            label: (lang === 'en' && p.title_en) || p.title || p.title_en || p.slug,
-            meta: [p.topic, p.difficulty, p.points != null ? `${p.points} pts` : null].filter(Boolean).join(' · '),
-            run: () => navigate(`/problem/${p.slug}`),
-          });
+          found.push(toProblemItem(p));
           if (found.length >= MAX_RESULTS) break;
         }
       }
-    } else if (problems && !words.length) {
-      found = [];
+    } else if (problems && !words.length && category === 'problem') {
+      found = problems.slice(0, MAX_RESULTS).map(toProblemItem);
     }
-    return [...nav, ...found];
-  }, [query, problems, actions, navigate, t, lang]);
+    const allItems = [...nav, ...found];
+    return category === 'all' ? allItems : allItems.filter((item) => item.kind === category);
+  }, [query, category, problems, actions, navigate, t, lang]);
 
   useEffect(() => {
     setActive(0);
-  }, [query]);
+  }, [query, category]);
 
   useEffect(() => {
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active, items]);
-
-  if (!open) return null;
 
   const choose = (item) => {
     close();
@@ -180,8 +193,28 @@ export default function CommandPalette() {
 
   let lastGroup = null;
   return (
-    <div className="cmdk" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="cmdk__panel" role="dialog" aria-modal="true" aria-label={t('بحث')} onKeyDown={onKeyDown}>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="cmdk"
+          role="presentation"
+          onMouseDown={(e) => e.target === e.currentTarget && close()}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.16 }}
+        >
+          <motion.div
+            className="cmdk__panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('بحث')}
+            onKeyDown={onKeyDown}
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+          >
         <div className="cmdk__input-row">
           <IconSearch width={17} height={17} />
           <input
@@ -200,10 +233,24 @@ export default function CommandPalette() {
           />
           <kbd className="kbd">Esc</kbd>
         </div>
+        <div className="cmdk__filters" role="tablist" aria-label={t('فلتر نتايج البحث')}>
+          {FILTERS.map((filter) => (
+            <button
+              key={filter.key}
+              type="button"
+              role="tab"
+              aria-selected={category === filter.key}
+              className={`cmdk__filter${category === filter.key ? ' cmdk__filter--active' : ''}`}
+              onClick={() => setCategory(filter.key)}
+            >
+              {t(filter.label)}
+            </button>
+          ))}
+        </div>
         <div className="cmdk__list" id="cmdk-list" role="listbox" ref={listRef}>
           {items.length === 0 && (
             <div className="cmdk__empty">
-              {problems === null && query ? t('بيحمّل المسائل…') : t('مفيش نتايج')}
+              {problems === null && (query || category === 'problem') ? t('بيحمّل المسائل…') : t('مفيش نتايج')}
             </div>
           )}
           {items.map((item, index) => {
@@ -222,6 +269,14 @@ export default function CommandPalette() {
                   onMouseMove={() => setActive(index)}
                   onClick={() => choose(item)}
                 >
+                  {index === active && (
+                    <motion.span
+                      className="cmdk__highlight"
+                      layoutId="cmdk-active-row"
+                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="cmdk__label" dir="auto">{item.label}</span>
                   {item.meta && <span className="cmdk__meta">{item.meta}</span>}
                 </button>
@@ -237,7 +292,9 @@ export default function CommandPalette() {
           <span><kbd className="kbd">↵</kbd> {t('للفتح')}</span>
           <span><kbd className="kbd">Esc</kbd> {t('للإغلاق')}</span>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

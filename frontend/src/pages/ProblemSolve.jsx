@@ -39,6 +39,7 @@ import { isOnline } from '../lib/pwa.js';
 import { recordAttempt } from '../lib/reviewQueue.js';
 import { useT, useLanguage, setLanguage as setUiLanguage } from '../i18n/index.js';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { IcpcBalloonBurst } from '../components/MotionKit';
 
 const STORAGE = typeof window === 'undefined' ? null : window.localStorage;
 
@@ -723,6 +724,7 @@ export default function ProblemSolve() {
             {/* النتيجة بتوصل بعد التصحيح من غير أي تفاعل — aria-live بيخلي
                 قارئ الشاشة يعلنها بدل ما المستخدم يفضل مستني في السكات. */}
             <div className="console__body" role="status" aria-live="polite" hidden={consoleTab !== 'verdict'}>
+              <IcpcBalloonBurst triggerKey={verdict?.status === 'accepted' ? (verdict.id ?? verdict.at ?? 'accepted') : null} />
               {judging && (
                 <div className="console__verdict" style={{ color: 'var(--muted)' }}>
                   <span className="spinner" />

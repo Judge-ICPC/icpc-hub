@@ -11,6 +11,8 @@ import { IconAlert, IconUsers, IconCheck, IconClock, IconTarget } from '../compo
 import { useT } from '../i18n/index.js';
 import { currentUser, getSession } from '../lib/session.js';
 import '../styles/coach-analytics.css';
+import { motion, useReducedMotion } from 'motion/react';
+import { OdometerDigits, SemiGauge } from '../components/MotionKit';
 
 const statusBadge = {
   active: { cls: 'badge--live', label: 'نشط' },
@@ -194,6 +196,83 @@ function InviteCodeChip({ code }) {
   );
 }
 
+function activityDaysFor(members, weeklyActivity) {
+  const byDate = new Map();
+  for (const member of members) {
+    for (const day of member.timeline ?? []) {
+      if (!day.date) continue;
+      const current = byDate.get(day.date) ?? { date: day.date, day: day.day, attempts: 0, accepted: 0, solved: 0 };
+      current.attempts += Number(day.attempts) || 0;
+      current.accepted += Number(day.accepted) || 0;
+      current.day = day.day || current.day;
+      byDate.set(day.date, current);
+    }
+  }
+  if (byDate.size) {
+    return [...byDate.values()]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-7)
+      .map((day) => ({
+        ...day,
+        solved: weeklyActivity.find((item) => item.date === day.date)?.solved ?? day.accepted,
+      }));
+  }
+  return weeklyActivity.map((day) => ({ ...day, attempts: null, accepted: null }));
+}
+
+function ActivityPillChart({ days }) {
+  const t = useT();
+  const reduceMotion = useReducedMotion();
+  const [active, setActive] = useState(null);
+  const maxCount = Math.max(1, ...days.map((day) => day.attempts ?? day.solved ?? 0));
+
+  return (
+    <div className="activity-pills">
+      {days.map((day, index) => {
+        const count = day.attempts ?? day.solved ?? 0;
+        return (
+          <div
+            className="activity-pill"
+            key={day.date ?? `${day.day}-${index}`}
+            onMouseEnter={() => setActive(index)}
+            onMouseLeave={() => setActive(null)}
+            onFocus={() => setActive(index)}
+            onBlur={() => setActive(null)}
+          >
+            <button
+              type="button"
+              className="activity-pill__button"
+              aria-label={`${t(day.day)} · ${count}`}
+              onClick={() => setActive((current) => (current === index ? null : index))}
+            >
+              <span className="activity-pill__track" aria-hidden="true">
+                <motion.span
+                  className="activity-pill__bar"
+                  initial={reduceMotion ? false : { scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={{ duration: 0.5, delay: index * 0.045, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ height: `${Math.max(count > 0 ? 10 : 3, (count / maxCount) * 100)}%` }}
+                />
+              </span>
+              <span className="activity-pill__label">{t(day.day)}</span>
+            </button>
+            {active === index && (
+              <div className="activity-pill__tooltip" role="tooltip">
+                <strong>{t(day.day)}</strong>
+                {day.attempts == null ? (
+                  <span><b className="num">{day.solved}</b> {t('محلولة')}</span>
+                ) : (
+                  <span>{t('محاولات: {n} · مقبول: {a}', { n: day.attempts, a: day.accepted })}</span>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function CoachDashboard() {
   const t = useT();
   const { data, loading, error, reload } = useResource(loadTeam);
@@ -254,7 +333,13 @@ export default function CoachDashboard() {
     { attempts: 0, accepted: 0 },
   );
   const weakTopics = topicStats.slice(0, 5);
-  const maxDay = Math.max(1, ...weeklyActivity.map((d) => d.solved));
+  const averageAcceptance = members.length
+    ? Math.round(members.reduce((sum, member) => sum + (Number(member.acceptance) || 0), 0) / members.length)
+    : 0;
+  const activeRatio = members.length
+    ? Math.round((members.filter((member) => member.status === 'active').length / members.length) * 100)
+    : 0;
+  const activityDays = activityDaysFor(members, weeklyActivity);
   const weakestTopic = topics
     .map((topic) => ({
       topic,
@@ -305,6 +390,8 @@ export default function CoachDashboard() {
           value={t('{a} من {b}', { a: stats.active, b: members.length })}
           hint={<span>{t('{n} أعضاء محتاجين متابعة', { n: members.length - stats.active })}</span>}
           icon={<IconUsers width={14} height={14} />}
+          hero
+          to="/cf-postmortem"
         />
         <Stat
           label={t('مسائل الفريق')}
@@ -335,6 +422,24 @@ export default function CoachDashboard() {
           icon={<IconAlert width={14} height={14} />}
         />
       </div>
+
+      {members.length > 0 && (
+        <div className="card coach-gauge-card">
+          <div className="card__head">
+            <div>
+              <div className="card__title">{t('متوسط نسبة القبول')}</div>
+              <div className="card__hint">{t('أعضاء نشطين ومتوسط نسبة قبول الفريق')}</div>
+            </div>
+          </div>
+          <div className="card__body">
+            <SemiGauge
+              value={averageAcceptance}
+              label={t('متوسط نسبة القبول')}
+              sublabel={`${activeRatio}% ${t('أعضاء نشطين')}`}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="two-col">
         <div className="card">
@@ -476,24 +581,11 @@ export default function CoachDashboard() {
               <div className="card__hint">{t('عدد المسائل المحلولة يوميًا')}</div>
             </div>
             <span className="badge badge--live" style={{ marginInlineStart: 'auto' }}>
-              +{stats.weekTotal}
+              +<OdometerDigits value={stats.weekTotal} />
             </span>
           </div>
           <div className="card__body">
-            <div className="chart">
-              {weeklyActivity.map((d) => (
-                <div className="chart__col" key={d.day}>
-                  <span className="num" style={{ fontSize: 11, color: 'var(--muted-2)' }}>
-                    {d.solved}
-                  </span>
-                  <div
-                    className={`chart__bar ${d.solved < maxDay * 0.6 ? 'chart__bar--dim' : ''}`}
-                    style={{ height: `${(d.solved / maxDay) * 100}%` }}
-                  />
-                  <span className="chart__label">{t(d.day)}</span>
-                </div>
-              ))}
-            </div>
+            <ActivityPillChart days={activityDays} />
             <div className="hints__foot" style={{ paddingTop: 12 }}>
               <IconClock width={13} height={13} />
               {t('محسوب من تسليمات أعضاء الفريق في آخر 7 أيام.')}

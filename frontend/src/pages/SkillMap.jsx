@@ -8,6 +8,8 @@ import { difficultyAr } from '../lib/uiMaps.js';
 import { IconTarget, IconAlert, IconArrow, IconBolt, IconCheck } from '../components/Icons';
 import { useT } from '../i18n/index.js';
 import '../styles/skillmap.css';
+import { motion, useReducedMotion } from 'motion/react';
+import { NumberTicker } from '../components/MotionKit';
 
 /**
  * خريطة المهارات + خطة التعلّم.
@@ -33,29 +35,52 @@ function masteryTone(mastery) {
   return 'weak';
 }
 
-/** شريط مهارة واحد: محلول من إجمالي + نسبة الإتقان. */
-function SkillBar({ row, t }) {
-  const width = Math.max(3, Math.min(100, row.mastery));
+/** حلقة مهارة: النسبة والأعداد كلها من صف skill_map الحقيقي. */
+function SkillRing({ row, t, weakest, index }) {
+  const reduceMotion = useReducedMotion();
+  const score = Math.max(0, Math.min(100, Number(row.mastery) || 0));
+
+  function moveSpotlight(event) {
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
+    card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
+  }
+
   return (
-    <div className="sk-bar" key={row.topic}>
-      <div className="sk-bar__head">
-        <span className="sk-bar__topic">{row.topic}</span>
-        <span className="sk-bar__nums" dir="ltr">
-          {row.solved}/{row.attempted}
-        </span>
+    <motion.article
+      className={`sk-ring problem-grid__item${weakest ? ' sk-ring--weakest' : ''}`}
+      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: index * 0.045 }}
+      onPointerMove={moveSpotlight}
+    >
+      {weakest && <span className="sk-ring__beacon" aria-hidden="true" />}
+      <div className="sk-ring__dial">
+        <svg viewBox="0 0 112 112" role="img" aria-label={`${row.topic}: ${score}%`}>
+          <circle className={`sk-ring__track sk-ring__track--${masteryTone(score)}`} cx="56" cy="56" r="43" />
+          <motion.circle
+            className={`sk-ring__progress sk-ring__progress--${masteryTone(score)}`}
+            cx="56"
+            cy="56"
+            r="43"
+            transform="rotate(-90 56 56)"
+            initial={reduceMotion ? false : { pathLength: 0 }}
+            animate={{ pathLength: score / 100 }}
+            transition={{ duration: reduceMotion ? 0 : 0.9, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </svg>
+        <div className="sk-ring__score">
+          <strong className="num"><NumberTicker value={score} />%</strong>
+          <span>{t('إتقان')}</span>
+        </div>
       </div>
-      <div className="sk-bar__track" role="img" aria-label={`${row.topic}: ${row.mastery}%`}>
-        <span className={`sk-bar__fill sk-bar__fill--${masteryTone(row.mastery)}`} style={{ width: `${width}%` }} />
+      <h3 className="sk-ring__topic">{row.topic}</h3>
+      <div className="sk-ring__meta">
+        <span className="num" dir="ltr">{row.solved}/{row.attempted}</span>
+        <span>{t('محاولات غلط')} <b className="num">{row.wrong}</b></span>
       </div>
-      <div className="sk-bar__foot">
-        <span>
-          {t('إتقان')} <span className="num" dir="ltr">{row.mastery}%</span>
-        </span>
-        <span>
-          {t('محاولات غلط')} <span className="num" dir="ltr">{row.wrong}</span>
-        </span>
-      </div>
-    </div>
+    </motion.article>
   );
 }
 
@@ -110,13 +135,13 @@ function AnalysisBody({ skillMap, weak, strong, plan, totals, t }) {
       {totals && (
         <div className="sk-totals">
           <span>
-            <IconCheck width={14} height={14} /> {t('محلولة')} <b className="num" dir="ltr">{totals.solved}</b>
+            <IconCheck width={14} height={14} /> {t('محلولة')} <b className="num" dir="ltr"><NumberTicker value={totals.solved} /></b>
           </span>
           <span>
-            <IconBolt width={14} height={14} /> {t('محاولات')} <b className="num" dir="ltr">{totals.submissions}</b>
+            <IconBolt width={14} height={14} /> {t('محاولات')} <b className="num" dir="ltr"><NumberTicker value={totals.submissions} /></b>
           </span>
           <span>
-            <IconTarget width={14} height={14} /> {t('مواضيع')} <b className="num" dir="ltr">{skillMap.length}</b>
+            <IconTarget width={14} height={14} /> {t('مواضيع')} <b className="num" dir="ltr"><NumberTicker value={skillMap.length} /></b>
           </span>
         </div>
       )}
@@ -127,9 +152,9 @@ function AnalysisBody({ skillMap, weak, strong, plan, totals, t }) {
           <p className="sk-card__sub">
             {t('الإتقان = مسائل مختلفة حليتها ÷ مسائل مختلفة حاولتها. المحاولات الغلط مش بتنقص الإتقان، بس بتوريك فين بتتعثر.')}
           </p>
-          <div className="sk-bars">
-            {skillMap.map((row) => (
-              <SkillBar key={row.topic} row={row} t={t} />
+          <div className="sk-rings">
+            {skillMap.map((row, index) => (
+              <SkillRing key={row.topic} row={row} t={t} index={index} weakest={row.topic === weak[0]?.topic} />
             ))}
           </div>
         </div>

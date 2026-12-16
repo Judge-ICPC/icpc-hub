@@ -37,6 +37,7 @@ export default {
   'بحث': 'Search',
   'بحث…': 'Search…',
   'ابحث عن مسألة أو صفحة أو إجراء…': 'Search problems, pages and actions…',
+  'فلتر نتايج البحث': 'Filter search results',
   'صفحات': 'Pages',
   'مسائل': 'Problems',
   'إجراءات': 'Actions',

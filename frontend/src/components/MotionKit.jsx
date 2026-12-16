@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import {
+  AnimatePresence,
   animate,
   motion,
   useInView,
@@ -429,6 +430,53 @@ export function SemiGauge({ value = 0, secondary = 0, label = '', sublabel = '',
         {label && <span>{label}</span>}
         {sublabel && <small>{sublabel}</small>}
       </div>
+    </div>
+  );
+}
+
+const BALLOON_PRESETS = [
+  { x: -70, drift: -22, color: '#22d3ae', size: 31, rotate: -8 },
+  { x: -36, drift: 14, color: '#60a5fa', size: 35, rotate: 5 },
+  { x: 0, drift: -5, color: '#f4bf4f', size: 38, rotate: -2 },
+  { x: 38, drift: 22, color: '#f472b6', size: 34, rotate: 7 },
+  { x: 72, drift: 30, color: '#a78bfa', size: 30, rotate: 10 },
+];
+
+/** خمس بالونات خفيفة للاحتفال بالقبول، بمدة 1.8 ثانية ومن غير أي layout shift. */
+export function IcpcBalloonBurst({ triggerKey }) {
+  const reduceMotion = useReducedMotion();
+  if (reduceMotion || triggerKey === null || triggerKey === undefined) return null;
+
+  return (
+    <div className="mk-balloon-burst" aria-hidden="true">
+      <AnimatePresence>
+        {BALLOON_PRESETS.map((balloon, index) => (
+          <motion.svg
+            key={`${triggerKey}-${index}`}
+            className="mk-balloon"
+            viewBox="0 0 36 66"
+            style={{ left: `calc(50% + ${balloon.x}px)`, width: balloon.size }}
+            initial={{ opacity: 0, y: 12, x: 0, scale: 0.68, rotate: 0 }}
+            animate={{
+              opacity: [0, 1, 1, 0],
+              y: -155,
+              x: balloon.drift,
+              scale: [0.68, 1, 1, 0.94],
+              rotate: [0, balloon.rotate, balloon.rotate * -0.45, balloon.rotate * 0.3],
+            }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.8, times: [0, 0.18, 0.72, 1], ease: [0.22, 1, 0.36, 1] }}
+          >
+            <path
+              d="M18 2C8.6 2 3 10.2 3 20.2 3 31.8 10.5 42 18 42s15-10.2 15-21.8C33 10.2 27.4 2 18 2Z"
+              fill={balloon.color}
+            />
+            <ellipse cx="11.5" cy="13" rx="3.8" ry="7" fill="rgba(255,255,255,0.56)" transform="rotate(24 11.5 13)" />
+            <path d="m15 41 3 5 3-5" fill={balloon.color} />
+            <path d="M18 46c-5 7 6 8 1 17" fill="none" stroke="var(--muted-2)" strokeWidth="1.2" strokeLinecap="round" />
+          </motion.svg>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }
