@@ -5,7 +5,7 @@ import {
   publicBoardRows,
   rankRows,
   profileSummary,
-} from '../../server/src/lib/ranking.js';
+} from '../../../backend/src/lib/ranking.js';
 
 /**
  * الترتيب العام — المقياس لازم يبقى مفهوم وثابت:

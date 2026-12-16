@@ -40,6 +40,9 @@ jobs:
     name: Deploy to Vercel (production)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +52,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       # The newest deployment can be blocked or rolled back. Check the exact
       # deployment serving the canonical alias, with the original GitHub SHA.
@@ -58,7 +62,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           PRODUCTION_HOST: icpc-hub.vercel.app
         run: |
-          bash .github/scripts/vercel-production-guard.sh
+          bash ../.github/scripts/vercel-production-guard.sh
 
       # Vercel checks whether the author belongs to the team. Only rewrite the
       # temporary runner checkout, never the repository or the source SHA tag.

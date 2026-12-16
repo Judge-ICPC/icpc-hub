@@ -26,7 +26,7 @@
 **إزاي تتأكد:**
 
 ```bash
-cd judge && sudo -u icpc-judge ./smoke-test.sh
+cd security && sudo -u icpc-judge ./smoke-test.sh
 ```
 
 لازم تشوف `time_limit` للحلقة اللانهائية، و`runtime_error` لمحاولة الاتصال
@@ -42,7 +42,7 @@ cd judge && sudo -u icpc-judge ./smoke-test.sh
 
 | التهديد | الحماية | المكان |
 | --- | --- | --- |
-| نظام تسجيل دخول مكتوب بالغلط | Supabase Auth هو مصدر الهوية الوحيد | `server/src/lib/auth.js` |
+| نظام تسجيل دخول مكتوب بالغلط | Supabase Auth هو مصدر الهوية الوحيد | `backend/src/lib/auth.js` |
 | توكن مسروق/ملغي يفضل شغال | كل طلب بيتحقق عند Supabase (`getUser`) مش بفك JWT محلي | `auth.js` |
 | مستخدم يرفع دوره | صلاحية على مستوى العمود: `role` مش قابل للتعديل | `0002_rls.sql` |
 | مستخدم يشوف بيانات غيره | RLS على 13 جدول + فحص في الـ API | `0002_rls.sql` + كل route |
@@ -61,8 +61,8 @@ cd judge && sudo -u icpc-judge ./smoke-test.sh
 
 | التهديد | الحماية | المكان |
 | --- | --- | --- |
-| SQL Injection | مفيش SQL نصي أصلًا — كل الاستعلامات عبر supabase-js (parameterized) | `server/src/**` |
-| XSS | React بيعمل escape + CSP `default-src 'none'` + `frame-ancestors none` | `server/src/app.js` + `vercel.json` |
+| SQL Injection | مفيش SQL نصي أصلًا — كل الاستعلامات عبر supabase-js (parameterized) | `backend/src/**` |
+| XSS | React بيعمل escape + CSP `default-src 'none'` + `frame-ancestors none` | `backend/src/app.js` + `vercel.json` |
 | Command Injection | مفيش أي `exec` بمدخل مستخدم؛ `spawn` بيتنادى بأراي ثابتة (docker + args) | `judge/server.mjs` |
 | كود خبيث | بيتنفذ جوه الحاوية بس | البند 1 |
 | رفع ملفات | مفيش رفع ملفات في الـ API خالص | — |
@@ -86,7 +86,7 @@ cd judge && sudo -u icpc-judge ./smoke-test.sh
 **إزاي تتأكد:**
 
 ```bash
-cd server && npm run pentest -- --base http://localhost:8787 --token <TOKEN> --problem <UUID>
+cd backend && npm run pentest -- --base http://localhost:8787 --token <TOKEN> --problem <UUID>
 ```
 
 ---
@@ -125,7 +125,7 @@ git log -p --all -S 'service_role' | head    # للتأكد إن مفيش مفت
 ## 7) سلسلة التوريد
 
 ```bash
-cd server && npm audit        # 0 vulnerabilities
+cd backend && npm audit        # 0 vulnerabilities
 cd supabase/tests && npm audit
 ```
 
@@ -167,7 +167,7 @@ cd supabase/tests && npm audit
 
 ## 10) كشف الغش والتشابه
 
-`server/src/similarity/` — بصمات k-gram (Winnowing) على التوكنز الحرفية
+`backend/src/similarity/` — بصمات k-gram (Winnowing) على التوكنز الحرفية
 والمطبَّعة + شكل الأقواس + منحنى العمق. النتيجة صف في `submission_similarity`
 بيتقري للأدمن/مدرب صاحب التسليم بس.
 
@@ -179,7 +179,7 @@ cd supabase/tests && npm audit
 
 1. متجيبش سيرة إنك مش عارف — قول "إحنا عارفين، وده الإصلاح".
 2. أوقف الـ endpoint المتأثر (`JUDGE_BACKEND=piston` + تعطيل المسار لو لازم).
-3. وثّق في `docs/security.md` (القسم ده) بنفس التنسيق: التاريخ، الثغرة، الإصلاح، الاختبار اللي بيمنع رجوعها.
+3. وثّق في `security/security.md` (القسم ده) بنفس التنسيق: التاريخ، الثغرة، الإصلاح، الاختبار اللي بيمنع رجوعها.
 
 **مسار الإيقاف السريع:**
 
@@ -245,10 +245,10 @@ systemctl stop icpc-judge
 **إزاي تعيد التجربة:**
 
 ```bash
-cd server && npm test                      # 244 اختبار
+cd backend && npm test                      # 244 اختبار
 cd supabase/tests && npm test              # 43 اختبار RLS
 cd supabase/tests && node poc-rls-escalation.mjs
-cd judge/poc && python3 poc-judge-forgery.py
+cd security/poc && python3 poc-judge-forgery.py
 ```
 
 ---
@@ -287,7 +287,7 @@ cd judge/poc && python3 poc-judge-forgery.py
    لو عايز فصل مستخدمين كامل، ده يحتاج `SETUID` تاني ويرجّع الحاوية لـ root.
 4. **حدود المعدل بقت في قاعدة البيانات** — جدول `rate_limit_hits` ودوال
    `rate_limit_hit` / `rate_limit_peek` / `rate_limit_clear`، والمخزن متوصّل
-   بـ express-rate-limit (`server/src/lib/rateLimit.js`). الافتراضي
+   بـ express-rate-limit (`backend/src/lib/rateLimit.js`). الافتراضي
    `RATE_LIMIT_STORE=db`؛ لو الداتابيز وقعت بيرجع للذاكرة، يعني الحد بيخف
    والموقع بيفضل شغال (fail open للحد مش للخدمة).
 5. **الكومبايلر مش محدود بـ RLIMIT_AS** — قوالب C++ تقيلة تقدر تطلع
@@ -310,7 +310,7 @@ cd judge/poc && python3 poc-judge-forgery.py
 **إزاي تتأكد:**
 
 ```bash
-cd server && npm test                    # 231 اختبار
+cd backend && npm test                    # 231 اختبار
 curl -s -o - -w '\n%{http_code}\n' -X POST -H 'content-type: application/json' -d '{' https://icpc-hub-api.vercel.app/api/auth/login
 # لازم: 400 {"error":{"code":"invalid_json",...}}
 ```
@@ -329,7 +329,7 @@ curl -s -o - -w '\n%{http_code}\n' -X POST -H 'content-type: application/json' -
 **إزاي تتأكد:**
 
 ```bash
-cd server && npm test
+cd backend && npm test
 curl -sI -X POST -H 'content-type: application/json' -d '{"email":"a@b.c","password":"x"}' \
   https://icpc-hub-api.vercel.app/api/auth/login | grep -i cache-control
 # لازم: cache-control: no-store, no-cache, must-revalidate, private

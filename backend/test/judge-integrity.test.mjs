@@ -13,10 +13,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { envelope, verifyReply, signBody } from '../../judge/verify.mjs';
+import { envelope, verifyReply, signBody } from '../../security/verify.mjs';
 import { pistonAllowedFor } from '../src/judge/index.js';
 
-const RUNNER = fileURLToPath(new URL('../../judge/runner.py', import.meta.url));
+const RUNNER = fileURLToPath(new URL('../../security/runner.py', import.meta.url));
 
 function runRunner(code, { expected = '', timeLimitMs = 2000, key = randomBytes(32).toString('hex') } = {}) {
   const job = {

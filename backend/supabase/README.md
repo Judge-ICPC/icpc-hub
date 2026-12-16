@@ -99,7 +99,7 @@ update public.users set role = 'admin' where id = '<USER_UUID>';
 ## بيانات الديمو
 
 1. استورد بنك المسائل الأول (20 مسألة · 256 تست · 60 تلميح):
-   `cd server && npm run content:merge && npm run import:problems -- --file ../content/problems.json`
+   `cd backend && npm run content:merge && npm run import:problems -- --file ../content/problems.json`
 2. بعدين نفّذ `seed/0002_demo_contest.sql` — بيعمل مسابقة `demo-round-3` بدأت
    من ساعتين وهتقفل بعد 3 ساعات، وفيها 5 مسائل من البنك. من غير السطر ده
    صفحة المحاكاة هتفتح على وضع الديمو لأن مفيش مسابقة شغالة.

@@ -15,7 +15,7 @@
 import { createRequire } from 'node:module';
 
 // بنحمّل العميل من node_modules بتاع السيرفر عشان السكربت يشتغل من جذر الريبو.
-const requireFromServer = createRequire(new URL('../../server/', import.meta.url));
+const requireFromServer = createRequire(new URL('../../', import.meta.url));
 const { createClient } = requireFromServer('@supabase/supabase-js');
 
 const PRODUCTION_PROJECT_REF = 'steyqdnnwnbgrfixvzcx';

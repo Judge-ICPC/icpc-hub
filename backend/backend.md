@@ -12,17 +12,17 @@
 ```bash
 # 1) قاعدة البيانات
 cd supabase/tests && npm install && npm test     # يتأكد إن الـ migrations سليمة
-#    بعدين على Supabase: supabase db push  (شوف supabase/README.md)
+#    بعدين على Supabase: supabase db push  (شوف backend/supabase/README.md)
 
 # 2) الـ API
-cd server
+cd backend
 cp .env.example .env        # املأ SUPABASE_URL و المفاتيح
 npm install
 npm run dev                 # http://localhost:8787
 curl localhost:8787/healthz
 
 # 3) الـ judge (على الـ VPS)
-#    الخطوات كاملة في judge/README.md
+#    الخطوات كاملة في security/README.md
 ```
 
 بدون الـ judge، التسليم بيرجع `internal_error` واضح. Piston (خدمة عامة) مقفول
@@ -110,13 +110,13 @@ GET /api/submissions/<id>
 
 الطابور في الذاكرة دلوقتي (مناسب لنسخة واحدة). لو المنصة اتوسّعت، البديل
 جاهز: `pg-boss` أو جدول `jobs` في Postgres — الواجهة بين الطابور والمحرك
-موجودة في `server/src/judge/worker.js`.
+موجودة في `backend/src/judge/worker.js`.
 
 ## محرك التصحيح
 
 | الوضع | متى | إيه اللي بيحصل |
 | --- | --- | --- |
-| `docker` (الأساسي) | الـ VPS شغال | حاوية معزولة لكل تسليم، `judge/README.md` |
+| `docker` (الأساسي) | الـ VPS شغال | حاوية معزولة لكل تسليم، `security/README.md` |
 | `piston` (fallback) | `JUDGE_FALLBACK_TO_PISTON=1` أو `JUDGE_BACKEND=piston` — **مقفول افتراضيًا** | Piston العام، طلب لكل تست، بميزانية `PISTON_MAX_CALLS`/`PISTON_WINDOW_MS` |
 
 الاختيار في `JUDGE_BACKEND` (`auto` / `docker` / `piston`). في `auto` الـ API
@@ -148,7 +148,7 @@ GET /api/submissions/<id>
 التقرير للمراجعة البشرية:
 
 ```bash
-cd server
+cd backend
 npm run similarity:report -- --problem power-grid
 ```
 
@@ -161,7 +161,7 @@ npm run similarity:report -- --problem power-grid
 سكريبت الدمج بيحوّلها لملف واحد بالشكل اللي الاستيراد بيفهمه، وبيتحقق منه بنفس السكيما:
 
 ```bash
-cd server
+cd backend
 
 # 1) دمج + تحقق (بياخد data/problems/*.json ويكتب content/problems.json)
 npm run content:merge -- --dir ../data/problems --out ../content/problems.json
@@ -199,14 +199,14 @@ npm run import:problems -- --file ../content/problems.json
 التحليل ساكن (شكل الحلقات، الفرز، البحث الثنائي، الاستدعاء الذاتي، الـ memo) —
 مفيش أي نداء شبكة ولا مفتاح API، والتقدير مكتوب صراحة إنه تقديري. لو حبيت
 تحط موديل لغوي مكانه، نقطة الاستبدال واحدة: `generateReview` في
-`server/src/lib/codereview.js`، والمسار والصلاحيات ما بيتغيّرش.
+`backend/src/lib/codereview.js`، والمسار والصلاحيات ما بيتغيّرش.
 
 ## الاختبارات
 
 ```bash
-cd server && npm test          # 244 اختبار: مخرجات، تصنيف، scoreboard، فاليديشن، أخطاء HTTP
+cd backend && npm test          # 244 اختبار: مخرجات، تصنيف، scoreboard، فاليديشن، أخطاء HTTP
 cd supabase/tests && npm test  # 43 اختبار RLS على Postgres حقيقي
-cd judge && python3 runner.py < job.json   # اختبار الـ runner مباشرة
+cd security && python3 runner.py < job.json   # اختبار الـ runner مباشرة
 ```
 
 ## حدود معروفة (بصراحة)

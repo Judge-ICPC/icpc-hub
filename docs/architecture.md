@@ -184,6 +184,6 @@ sequenceDiagram
 - [`backend.md`](backend.md): الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل.
 - [`frontend.md`](frontend.md): كل صفحة بتقرا من أنهي endpoint، وإزاي وضع الديمو بيشتغل.
 - [`security.md`](security.md): كل بند أمني ومكانه في الكود.
-- [`../supabase/README.md`](../supabase/README.md): الجداول وسياسات RLS.
-- [`../judge/README.md`](../judge/README.md): تنصيب خدمة التصحيح على VPS.
+- [`../backend/supabase/README.md`](../backend/supabase/README.md): الجداول وسياسات RLS.
+- [`../security/README.md`](../security/README.md): تنصيب خدمة التصحيح على VPS.
 - [`demo-script.md`](demo-script.md) · [`submission-checklist.md`](submission-checklist.md)

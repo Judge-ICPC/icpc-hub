@@ -3,13 +3,13 @@
 set -euo pipefail
 
 echo "==> الواجهة"
-npm ci
+(cd frontend && npm ci)
 
 echo "==> الـ API"
-(cd server && npm ci)
+(cd backend && npm ci)
 
 echo "==> اختبارات الداتابيز (Postgres مؤقت)"
-(cd supabase/tests && npm ci)
+(cd backend/supabase/tests && npm ci)
 
 echo "==> Supabase CLI"
 if ! command -v supabase >/dev/null 2>&1; then
@@ -37,26 +37,26 @@ else
   api_url="http://localhost:8787"
 fi
 
-if [ ! -f .env ]; then
-  cp .env.example .env
-  sed -i "s|^VITE_API_URL=.*|VITE_API_URL=${api_url}|" .env
+if [ ! -f frontend/.env ]; then
+  cp frontend/.env.example frontend/.env
+  sed -i "s|^VITE_API_URL=.*|VITE_API_URL=${api_url}|" frontend/.env
 fi
 
-if [ ! -f server/.env ]; then
-  cp server/.env.example server/.env
-  sed -i "s|^ALLOWED_ORIGINS=.*|ALLOWED_ORIGINS=${web_origin}|" server/.env
+if [ ! -f backend/.env ]; then
+  cp backend/.env.example backend/.env
+  sed -i "s|^ALLOWED_ORIGINS=.*|ALLOWED_ORIGINS=${web_origin}|" backend/.env
   # Codespaces ورا proxy واحد.
-  sed -i "s|^TRUST_PROXY=.*|TRUST_PROXY=1|" server/.env
+  sed -i "s|^TRUST_PROXY=.*|TRUST_PROXY=1|" backend/.env
 fi
 
 cat <<MSG
 
 جاهز.
-  الواجهة:      npm run dev            (المنفذ 5199)
-  الاختبارات:   npm test               (الواجهة)
-                (cd server && npm test)
-                (cd supabase/tests && npm test)
-  الـ API:       املا SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY في server/.env
-                (من Codespaces secrets أو يدويًا)، وبعدين: (cd server && npm run dev)
-  محرك التصحيح: مش متاح هنا (محتاج Docker على VPS). شوف judge/README.md.
+  الواجهة:      (cd frontend && npm run dev)  (المنفذ 5199)
+  الاختبارات:   (cd frontend && npm test)      (الواجهة)
+                (cd backend && npm test)
+                (cd backend/supabase/tests && npm test)
+  الـ API:       املا SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY في backend/.env
+                (من Codespaces secrets أو يدويًا)، وبعدين: (cd backend && npm run dev)
+  محرك التصحيح: مش متاح هنا (محتاج Docker على VPS). شوف security/README.md.
 MSG

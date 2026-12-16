@@ -99,7 +99,7 @@ GET /api/submissions/:id        // polling كل 1.2 ثانية، لحد 120 ثا
 ## تحميل المحرر (lazy) — 9 ديسمبر 2026
 
 `CodeEditor` (CodeMirror + حزم اللغات) بيتحمّل بـ `React.lazy` من صفحة حل المسألة،
-وأسماء اللغات اللي بتتعرض في القايمة بقت في `src/lib/languages.js` لوحدها عشان
+وأسماء اللغات اللي بتتعرض في القايمة بقت في `frontend/src/lib/languages.js` لوحدها عشان
 أي استيراد للأسماء ما يسحبش المحرر معاه.
 
 قبل: حزمة `ProblemSolve` = 650KB (gzip 221KB) والمحرر جواها.
