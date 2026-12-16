@@ -22,13 +22,13 @@ import {
   bilingualIssues,
   hasAnyEnglish,
   isBilingual,
-} from '../../tools/bank/bilingual.mjs';
+} from '../tools/bank/bilingual.mjs';
 
 // fileURLToPath مش pathname: pathname متشفّر على ويندوز وبيبوّظ المسار.
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
-const BATCH_DIR = path.join(ROOT, 'tools/bank/batches');
-const FLOOR_FILE = path.join(ROOT, 'tools/bank/bilingual-coverage.json');
+const BATCH_DIR = path.join(HERE, '../tools/bank/batches');
+const FLOOR_FILE = path.join(HERE, '../tools/bank/bilingual-coverage.json');
 const ARABIC = /[\u0600-\u06FF]/;
 
 /** تشغيل الحل المرجعي للمسألة على مدخل، زي ما خط الإنتاج بيعمل. */

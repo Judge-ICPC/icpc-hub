@@ -33,10 +33,10 @@ test('كل اسم نتيجة ليه ترجمة في القاموس الإنجل�
 });
 
 test('السيرفر بيرجّع نفس أسماء النتائج اللي الواجهة بتعرفها', () => {
-  const verdictSource = readFileSync(new URL('../../server/src/judge/verdict.js', import.meta.url), 'utf8');
+  const verdictSource = readFileSync(new URL('../../../backend/src/judge/verdict.js', import.meta.url), 'utf8');
   for (const verdict of SERVER_VERDICTS.filter((v) => v !== 'pending')) {
     assert.ok(verdictSource.includes(verdict), 'السيرفر مش بيرجّع ' + verdict);
   }
-  const routeSource = readFileSync(new URL('../../server/src/routes/submissions.js', import.meta.url), 'utf8');
+  const routeSource = readFileSync(new URL('../../../backend/src/routes/submissions.js', import.meta.url), 'utf8');
   assert.ok(routeSource.includes("'pending'"), 'حالة pending مش موجودة في مسار التسليم');
 });
