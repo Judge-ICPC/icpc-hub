@@ -64,4 +64,10 @@ export default {
   'زمردي': 'Forest',
   'أزرق': 'Ocean',
   'كهرماني': 'Ember',
+  'خطأ غير متوقع': 'Unexpected error',
+  'الصفحة وقعت قبل ما تكمّل التحميل': 'This page crashed before it finished loading',
+  'حصل خطأ في المتصفح مش من حاجة عملتها انت. الكود اللي كتبته محفوظ، وكل اللي محتاج تعمله إنك تعيد تحميل الصفحة.':
+    'Something broke in the browser, not something you did. The code you wrote is still saved; reloading the page is all it takes.',
+  'رقم الحالة': 'Case number',
+  'إعادة تحميل الصفحة': 'Reload page',
 };

@@ -66,3 +66,18 @@ export function initMonitoring(env = import.meta.env ?? {}) {
     return false;
   }
 }
+
+/**
+ * خطأ واجهة وصل لشاشة الخطأ: بيتسجل بمرجع الحالة نفسه اللي المستخدم شايفه،
+ * فلو حد بعت المرجع في الشكوى نلاقي الحادثة على طول.
+ */
+export function captureCrash(error, reference, info) {
+  try {
+    Sentry.captureException(error, {
+      tags: { crash_ref: reference },
+      contexts: { react: { componentStack: info?.componentStack ?? '' } },
+    });
+  } catch {
+    /* الرصد ميزة مش شرط: الشاشة البديلة بتعرض عادي لو الإرسال وقع */
+  }
+}
