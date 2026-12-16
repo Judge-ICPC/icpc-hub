@@ -80,4 +80,8 @@ export default {
   'فحص النزاهة': 'Integrity check',
   'توزيع البالونات': 'Balloon handout',
   'متابعة الفريق': 'Team live',
+  'أضف للتقويم': 'Add to calendar',
+  'ينزّل ملف تقويم بيفكّرك قبل البداية بربع ساعة': 'Downloads a calendar file that reminds you 15 minutes before the start',
+  'مسابقة {name} على ICPC Hub — {n} مسائل، {m} دقيقة.':
+    'Contest {name} on ICPC Hub — {n} problems, {m} minutes.',
 };
