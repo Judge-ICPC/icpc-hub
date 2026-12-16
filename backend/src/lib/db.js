@@ -162,7 +162,7 @@ class QueryBuilder {
     const parts = [];
     const defaultTbl = this.#defaultTable();
     for (const chunk of String(expression).split(',')) {
-      const match = chunk.trim().match(/^([a-z_][a-z0-9_.]*)\.(eq|neq|gt|gte|lt|lte|ilike|like|is)\.(.+)$/i);
+      const match = chunk.trim().match(/^([a-z_][a-z0-9_.]*)\.(eq|neq|gt|gte|lt|lte|ilike|like|is|anyilike)\.(.+)$/i);
       if (!match) throw new Error(`unsupported or() fragment: ${chunk}`);
       const [, column, op, raw] = match;
       const col = colRef(column, defaultTbl);
@@ -172,6 +172,14 @@ class QueryBuilder {
           throw new Error(`unsupported or() is value: ${raw}`);
         }
         parts.push(`${col} IS ${value.toUpperCase()}`);
+        continue;
+      }
+      // امتداد داخلي (مش جزء من PostgREST): بحث جزئي جوه عمود مصفوفة نصية،
+      // زي tags. `ILIKE` مباشر على text[] بيفشل في Postgres، فالترجمة
+      // لـEXISTS على unnest.
+      if (op === 'anyilike') {
+        const pattern = this.#bind(raw);
+        parts.push(`EXISTS (SELECT 1 FROM unnest(${col}) AS _tag WHERE _tag ILIKE ${pattern})`);
         continue;
       }
       const sqlOp = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', ilike: 'ILIKE', like: 'LIKE' }[op];

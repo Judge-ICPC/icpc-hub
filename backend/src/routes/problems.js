@@ -9,7 +9,8 @@ import { parse, problemFilterSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound } from '../lib/errors.js';
 import { optionalAuth, requireAuth, isAdmin } from '../lib/auth.js';
 import { submissionLimiter } from '../lib/rateLimit.js';
-import { clientIp, searchTerm } from '../lib/sanitize.js';
+import { clientIp } from '../lib/sanitize.js';
+import { problemSearchOr } from '../lib/problemSearch.js';
 import { SEALED_MESSAGE, loadRunningContestProblemIds, loadSealedProblemIds, problemSealDecision } from '../lib/contestSeal.js';
 import { log } from '../lib/logger.js';
 import { remember } from '../lib/microCache.js';
@@ -63,10 +64,11 @@ problemsRouter.get('/', optionalAuth, async (req, res, next) => {
 
     if (query.topic) builder = builder.eq('topic', query.topic);
     if (query.difficulty) builder = builder.eq('difficulty', query.difficulty);
-    // البحث بيغطي العنوان العربي والإنجليزي — الفريق الإنجليزي بيدوّر بالإنجليزي.
+    // البحث بيغطي العنوان العربي والإنجليزي والوسوم — مربّع البحث في الواجهة
+    // بيوعد بإنه بيدوّر بالعنوان **أو الوسم**، وكان بيغطي العناوين بس.
     if (query.q) {
-      const term = searchTerm(query.q);
-      if (term) builder = builder.or(`title.ilike.%${term}%,title_en.ilike.%${term}%`);
+      const expression = problemSearchOr(query.q);
+      if (expression) builder = builder.or(expression);
     }
 
     const { data, error, count } = await builder;
