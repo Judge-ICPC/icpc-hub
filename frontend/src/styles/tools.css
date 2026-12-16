@@ -12,13 +12,30 @@
 .tools-hero {
   position: relative;
   overflow: hidden;
-  padding: 26px 28px;
+  padding: 28px 30px;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border);
   background:
     radial-gradient(640px 260px at 90% -15%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
     linear-gradient(160deg, var(--surface) 0%, var(--surface-2) 100%);
   box-shadow: var(--shadow-card);
+}
+
+.tools-hero__canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  z-index: 0;
+}
+
+:root[data-theme='light'] .tools-hero__canvas {
+  opacity: 0.35;
+}
+
+.tools-hero > :not(.tools-hero__canvas) {
+  position: relative;
+  z-index: 1;
 }
 
 .tools-hero__eyebrow {

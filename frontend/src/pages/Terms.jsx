@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import AppShell from '../components/AppShell';
+import PublicShell from '../components/PublicShell';
 import { useT } from '../i18n/index.js';
 import '../styles/legal.css';
 
@@ -34,7 +34,7 @@ const SECTIONS = [
 export default function Terms() {
   const t = useT();
   return (
-    <AppShell title={t('شروط الاستخدام')} crumb="شروط الاستخدام">
+    <PublicShell>
       <div className="page-head">
         <div className="page-head__text">
           <h1 className="page-title">{t('شروط الاستخدام')}</h1>
@@ -53,6 +53,6 @@ export default function Terms() {
           {t('بياناتك بتتعامل إزاي؟ ده مشروح في')} <Link to="/privacy">{t('سياسة الخصوصية')}</Link>.
         </p>
       </div>
-    </AppShell>
+    </PublicShell>
   );
 }

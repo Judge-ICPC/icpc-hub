@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import AdminRoute from './components/AdminRoute';
+import RequireAuth from './components/RequireAuth';
 import { useT } from './i18n/index.js';
 import { lazyWithRetry } from './lib/lazyChunk.js';
 import CommandPalette from './components/CommandPalette';
@@ -54,8 +55,8 @@ const Tools = lazyWithRetry(() => import('./pages/Tools'));
  */
 const PUBLIC_PATHS = new Set([
   '/', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/terms', '/privacy',
-  '/problems', '/contest', '/leaderboard', '/start', '/practice', '/security',
-  '/review', '/numbers', '/cf-postmortem', '/tools',
+  '/problems', '/contest', '/leaderboard', '/start', '/security',
+  '/numbers', '/cf-postmortem', '/tools',
 ]);
 
 function SessionExpiryRedirect() {
@@ -121,31 +122,31 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
       <Route path="/start" element={<Start />} />
-      <Route path="/path" element={<LearningPath />} />
+      <Route path="/path" element={<RequireAuth><LearningPath /></RequireAuth>} />
       <Route path="/problems" element={<ProblemBank />} />
       <Route path="/problem/:id" element={<ProblemSolve />} />
-      <Route path="/coach" element={<CoachDashboard />} />
+      <Route path="/coach" element={<RequireAuth><CoachDashboard /></RequireAuth>} />
       <Route path="/contest" element={<LiveContest />} />
-      <Route path="/duel" element={<Duel />} />
-      <Route path="/duel/:id" element={<DuelRoom />} />
-      <Route path="/practice" element={<Practice />} />
-      <Route path="/review" element={<Review />} />
-      <Route path="/post-mortem" element={<PostMortem />} />
-      <Route path="/skills" element={<SkillMap />} />
+      <Route path="/duel" element={<RequireAuth><Duel /></RequireAuth>} />
+      <Route path="/duel/:id" element={<RequireAuth><DuelRoom /></RequireAuth>} />
+      <Route path="/practice" element={<RequireAuth><Practice /></RequireAuth>} />
+      <Route path="/review" element={<RequireAuth><Review /></RequireAuth>} />
+      <Route path="/post-mortem" element={<RequireAuth><PostMortem /></RequireAuth>} />
+      <Route path="/skills" element={<RequireAuth><SkillMap /></RequireAuth>} />
       <Route path="/numbers" element={<Numbers />} />
       <Route path="/tools" element={<Tools />} />
       <Route path="/cf-postmortem" element={<CfPostMortem />} />
-      <Route path="/team" element={<TeamTraining />} />
-      <Route path="/team-mode" element={<TeamMode />} />
-      <Route path="/profile" element={<Profile />} />
+      <Route path="/team" element={<RequireAuth><TeamTraining /></RequireAuth>} />
+      <Route path="/team-mode" element={<RequireAuth><TeamMode /></RequireAuth>} />
+      <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/u/:handle" element={<PublicProfile />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/security" element={<Security />} />
-      <Route path="/community" element={<Community />} />
-      <Route path="/submissions" element={<Submissions />} />
-      <Route path="/submissions/:id" element={<SubmissionReview />} />
+      <Route path="/community" element={<RequireAuth><Community /></RequireAuth>} />
+      <Route path="/submissions" element={<RequireAuth><Submissions /></RequireAuth>} />
+      <Route path="/submissions/:id" element={<RequireAuth><SubmissionReview /></RequireAuth>} />
       <Route
         path="/admin"
         element={
@@ -170,7 +171,7 @@ export default function App() {
           </AdminRoute>
         }
       />
-      <Route path="/team/live" element={<TeamLive />} />
+      <Route path="/team/live" element={<RequireAuth><TeamLive /></RequireAuth>} />
       <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import AppShell from '../components/AppShell';
+import PublicShell from '../components/PublicShell';
 import { useLanguage } from '../i18n/index.js';
 import { SECURITY_CONTENT } from '../lib/securityContent.js';
 import '../styles/security.css';
@@ -17,7 +17,7 @@ export default function Security() {
   const c = SECURITY_CONTENT[lang] ?? SECURITY_CONTENT.ar;
 
   return (
-    <AppShell title={c.title} crumb={c.title}>
+    <PublicShell>
       <header className="sec-hero">
         <span className="sec-hero__badge">{c.badge}</span>
         <h1 className="sec-hero__title">{c.title}</h1>
@@ -126,6 +126,6 @@ export default function Security() {
         {' · '}
         <Link to="/privacy">{lang === 'en' ? 'Privacy' : 'سياسة الخصوصية'}</Link>
       </p>
-    </AppShell>
+    </PublicShell>
   );
 }

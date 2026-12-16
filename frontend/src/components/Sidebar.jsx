@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import Brand from './Brand';
 import UserAvatar from './UserAvatar';
-import { IconUser, IconLogout } from './Icons';
+import { IconLogout } from './Icons';
 import { groupNavLinks, isNavActive, navLinksFor } from '../lib/nav.js';
 import { useCoachPending } from '../lib/coachPending.js';
 import { NAV_ICONS } from './navIcons.js';
@@ -111,7 +111,7 @@ export default function Sidebar() {
             </div>
           </div>
         )}
-        {session ? (
+        {session && (
           <button
             type="button"
             className="nav-item"
@@ -132,17 +132,6 @@ export default function Sidebar() {
             </span>
             <span>{t('تسجيل الخروج')}</span>
           </button>
-        ) : (
-          <NavLink
-            to="/login"
-            className="nav-item"
-            style={{ marginTop: 6, fontSize: 12.5, color: 'var(--muted-2)' }}
-          >
-            <span className="nav-item__icon">
-              <IconUser />
-            </span>
-            <span>{t('تسجيل الدخول')}</span>
-          </NavLink>
         )}
       </div>
     </aside>

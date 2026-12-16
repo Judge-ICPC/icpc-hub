@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import Brand from '../components/Brand';
 import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
+import { PublicFooter, PublicNavbar } from '../components/PublicShell';
 import IntroSequence, { shouldPlayIntro } from '../components/IntroSequence';
 import {
   BlurText,
@@ -15,8 +15,6 @@ import {
   IconCheck,
   IconClock,
   IconCode,
-  IconMenu,
-  IconClose,
   IconUsers,
 } from '../components/Icons';
 import {
@@ -25,17 +23,8 @@ import {
   ContestPreview,
 } from '../components/ProductPreview';
 import { useT } from '../i18n/index.js';
-import LanguageSwitch from '../components/LanguageSwitch';
-import ThemeSwitch from '../components/ThemeSwitch';
 import { request } from '../lib/api.js';
 import '../styles/landing.css';
-
-const NAV_LINKS = [
-  { to: '/problems', label: 'بنك المسائل' },
-  { to: '/contest', label: 'المسابقات' },
-  { to: '/tools', label: 'الأدوات' },
-  { to: '/coach', label: 'المدرب' },
-];
 
 const FAQ_ITEMS = [
   {
@@ -403,10 +392,7 @@ export default function Landing() {
   const [problems, setProblems] = useState([]);
   const [problemsLoading, setProblemsLoading] = useState(true);
   const [problemsFailed, setProblemsFailed] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [introActive, setIntroActive] = useState(shouldPlayIntro);
-  const menuButtonRef = useRef(null);
-  const menuPanelRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -438,35 +424,6 @@ export default function Landing() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    menuPanelRef.current?.querySelector('a')?.focus();
-
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-        menuButtonRef.current?.focus();
-      }
-    };
-    const onPointerDown = (e) => {
-      if (menuPanelRef.current?.contains(e.target) || menuButtonRef.current?.contains(e.target)) return;
-      setMenuOpen(false);
-    };
-    const desktop = window.matchMedia('(min-width: 960px)');
-    const onBreakpoint = (e) => {
-      if (e.matches) setMenuOpen(false);
-    };
-
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointerDown);
-    desktop.addEventListener('change', onBreakpoint);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointerDown);
-      desktop.removeEventListener('change', onBreakpoint);
-    };
-  }, [menuOpen]);
-
   const judgingOn = flags ? flags.judging_enabled !== false : null;
   const problemsCount = formatNumber(stats?.problems);
   const testsCount = formatNumber(stats?.tests);
@@ -478,67 +435,7 @@ export default function Landing() {
       <a className="lp__skip" href="#lp-main">{t('تخطي للمحتوى')}</a>
       {!reduceMotion && <ScrollProgress />}
 
-      {/* شريط عائم كبسولة زجاجي */}
-      <div className="lp-nav-wrap" inert={introActive}>
-        <header className="lp-nav">
-          <div className="lp-nav__inner">
-            <Link to="/" className="lp-nav__brand" aria-label="ICPC Hub">
-              <Brand variant="lockup" />
-            </Link>
-
-            <nav className="lp-nav__links" aria-label={t('روابط الصفحة')}>
-              {NAV_LINKS.map((link) => (
-                <Link key={link.to} to={link.to}>{t(link.label)}</Link>
-              ))}
-              <a href="#sponsors" className="lp-nav__hack">
-                <span className="lp-nav__hack-dot" aria-hidden="true" />
-                JudgeCraft 2026
-              </a>
-            </nav>
-
-            <div className="lp-nav__actions">
-              <ThemeSwitch iconOnly />
-              <LanguageSwitch />
-              <Link to="/login" className="lp-nav__signin">{t('دخول')}</Link>
-              <Link to="/login?mode=register&role=student" className="lp-btn-white lp-btn-white--sm lp-nav__cta">
-                {t('ابدأ دلوقتي')}
-              </Link>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm lp-nav__menu"
-                ref={menuButtonRef}
-                aria-expanded={menuOpen}
-                aria-controls="lp-mobile-menu"
-                aria-label={t('القائمة')}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                {menuOpen ? <IconClose width={17} height={17} /> : <IconMenu width={17} height={17} />}
-              </button>
-            </div>
-          </div>
-
-          <nav
-            id="lp-mobile-menu"
-            ref={menuPanelRef}
-            className="lp-nav__panel"
-            aria-label={t('روابط الصفحة')}
-            hidden={!menuOpen}
-          >
-            <div className="lp-nav__panel-inner">
-              {NAV_LINKS.map((link) => (
-                <Link key={link.to} to={link.to} onClick={() => setMenuOpen(false)}>{t(link.label)}</Link>
-              ))}
-              <a href="#sponsors" className="lp-nav__hack" onClick={() => setMenuOpen(false)}>
-                <span className="lp-nav__hack-dot" aria-hidden="true" />
-                JudgeCraft 2026
-              </a>
-              <span className="lp-nav__panel-sep" aria-hidden="true" />
-              <Link to="/login" onClick={() => setMenuOpen(false)}>{t('دخول')}</Link>
-              <Link to="/login?mode=register&role=student" onClick={() => setMenuOpen(false)}>{t('ابدأ دلوقتي')}</Link>
-            </div>
-          </nav>
-        </header>
-      </div>
+      <PublicNavbar isLanding inert={introActive} />
 
       <main id="lp-main" inert={introActive}>
         {/* ============ Band 1: الهيرو التحريري المتمركز + مسرح العرض السينمائي ============ */}
@@ -946,44 +843,7 @@ export default function Landing() {
         </RevealSection>
       </main>
 
-      <footer className="lp-footer">
-        <div className="lp__container">
-          <div className="lp-footer__top">
-            <div className="lp-footer__brand">
-              <Brand variant="lockup" />
-              <p>{t('منصة تدريب ومسابقات ICPC — من أول مسألة لحد لوحة النتائج.')}</p>
-            </div>
-
-            <nav className="lp-footer__col" aria-label={t('المنصة')}>
-              <h3>{t('المنصة')}</h3>
-              <Link to="/problems">{t('بنك المسائل')}</Link>
-              <Link to="/contest">{t('المسابقات')}</Link>
-              <Link to="/tools">{t('الأدوات')}</Link>
-              <Link to="/cf-postmortem">{t('تحليل Codeforces')}</Link>
-              <Link to="/coach">{t('لوحة المدرب')}</Link>
-            </nav>
-
-            <nav className="lp-footer__col" aria-label={t('الحساب')}>
-              <h3>{t('الحساب')}</h3>
-              <Link to="/login">{t('تسجيل الدخول')}</Link>
-              <Link to="/login?mode=register&role=student">{t('سجل كطالب')}</Link>
-              <Link to="/login?mode=register&role=coach">{t('سجل كمدرب')}</Link>
-              <Link to="/submissions">{t('سجل التسليمات')}</Link>
-            </nav>
-
-            <nav className="lp-footer__col" aria-label={t('قانوني')}>
-              <h3>{t('قانوني')}</h3>
-              <Link to="/terms">{t('الشروط')}</Link>
-              <Link to="/privacy">{t('الخصوصية')}</Link>
-              <Link to="/security">{t('الأمان')}</Link>
-            </nav>
-          </div>
-
-          <div className="lp-footer__meta">
-            <span>{t('ICPC Hub · مشروع تقديم هاكاثون Judge Hackathon 2026 · مجتمع BATU ICPC')}</span>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

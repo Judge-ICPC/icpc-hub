@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import AppShell from '../components/AppShell';
+import PublicShell from '../components/PublicShell';
 import { difficultyAr } from '../lib/uiMaps.js';
 import { listProblems } from '../lib/endpoints.js';
 import { problemListFromApi } from '../lib/adapters.js';
@@ -39,7 +39,7 @@ export default function Start() {
   const current = LEVELS.find((item) => item.key === level) ?? LEVELS[0];
 
   return (
-    <AppShell title={t('ابدأ من هنا')} crumb="ابدأ من هنا">
+    <PublicShell>
       <div className="page-head">
         <div className="page-head__text">
           <h1 className="page-title">{t('ابدأ من هنا')}</h1>
@@ -151,6 +151,6 @@ export default function Start() {
           </Link>
         </div>
       </section>
-    </AppShell>
+    </PublicShell>
   );
 }

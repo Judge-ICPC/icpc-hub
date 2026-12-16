@@ -1,10 +1,24 @@
+import { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import OfflineBanner from './OfflineBanner';
+import PublicShell from './PublicShell';
+import { currentUser, subscribeSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
 
+/**
+ * غلاف الـ Workspace الداخلي للمستخدم المسجّل (Sidebar + Topbar).
+ * للزائر غير المسجّل: بيعرض المحتوى داخل PublicShell النظيف بدون Sidebar أو زرار دخول أسفل الشريط.
+ */
 export default function AppShell({ title, crumb, children }) {
   const t = useT();
+  const [user, setUser] = useState(() => currentUser());
+
+  useEffect(() => subscribeSession(() => setUser(currentUser())), []);
+
+  if (!user) {
+    return <PublicShell wide>{children}</PublicShell>;
+  }
 
   return (
     <div className="shell">

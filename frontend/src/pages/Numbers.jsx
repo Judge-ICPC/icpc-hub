@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import AppShell from '../components/AppShell';
+import PublicShell from '../components/PublicShell';
 import { IconGrid, IconCheck, IconTrophy, IconBolt, IconClock, IconUsers, IconTarget } from '../components/Icons';
 import { platformNumbers } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
@@ -100,7 +100,7 @@ export default function Numbers() {
   }, [data, t]);
 
   return (
-    <AppShell title={t('أرقام المنصة')} crumb="أرقام المنصة">
+    <PublicShell>
       <div className="page-head">
         <div className="page-head__text">
           <h1 className="page-title">{t('أرقام المنصة')}</h1>
@@ -160,6 +160,6 @@ export default function Numbers() {
           )}
         </>
       )}
-    </AppShell>
+    </PublicShell>
   );
 }

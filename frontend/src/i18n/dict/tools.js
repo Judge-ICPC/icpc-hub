@@ -1,5 +1,7 @@
 /** قاموس صفحة الأدوات وتكامل Codeforces — المفتاح هو النص العربي. */
 export default {
+  'لوحة التحكم': 'Dashboard',
+  'يوم': 'day',
   'الأدوات': 'Tools',
   'استكشف الأدوات': 'Explore Tools',
   'كل الأدوات': 'All tools',
@@ -28,7 +30,6 @@ export default {
   'من آخر 250 تسليم': 'From latest 250 submissions',
   'متوسط صعوبة الحل': 'Avg solved difficulty',
   'سلسلة النشاط': 'Active streak',
-  'يوم': 'days',
   'مسابقة مصنفة': 'rated contests',
   'تشخيص أسباب الرفض': 'Verdict pathology',
   'أغلب الأخطاء Wrong Answer — جرّب كتابة اختبارات حدّية (n=1، قيم سالبة، overflow) قبل التسليم.':

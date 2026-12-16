@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import AppShell from '../components/AppShell';
+import PublicShell from '../components/PublicShell';
 import {
   IconArrow,
   IconBolt,
@@ -17,7 +17,7 @@ import {
   IconTrophy,
   IconWrench,
 } from '../components/Icons';
-import { NumberTicker } from '../components/MotionKit';
+import { ConstellationCanvas, NumberTicker } from '../components/MotionKit';
 import {
   completeCfVerify,
   getCfDna,
@@ -380,9 +380,10 @@ export default function Tools() {
     && verifiedLink.cf_handle.toLowerCase() === dna.user.handle.toLowerCase();
 
   return (
-    <AppShell title={t('الأدوات')} crumb={t('مركز الأدوات وتكامل Codeforces')}>
+    <PublicShell>
       <div className="tools-page">
         <header className="tools-hero">
+          <ConstellationCanvas className="tools-hero__canvas" />
           <span className="tools-hero__eyebrow" dir="ltr">
             <IconWrench width={14} height={14} />
             ICPC HUB · TOOLS SUITE
@@ -584,8 +585,9 @@ export default function Tools() {
                       </div>
                       <div className="tools-kpi">
                         <div className="tools-kpi__label">{t('سلسلة النشاط')}</div>
-                        <div className="tools-kpi__val num" dir="ltr">
-                          {dna.stats.activeStreakDays} {t('يوم')}
+                        <div className="tools-kpi__val num">
+                          <span dir="ltr">{dna.stats.activeStreakDays}</span>{' '}
+                          {dna.stats.activeStreakDays === 1 ? t('يوم') : t('أيام')}
                         </div>
                         <div className="tools-kpi__meta">
                           <span className="num">{dna.stats.contestsCount}</span> {t('مسابقة مصنفة')}
@@ -1216,6 +1218,6 @@ export default function Tools() {
           </div>
         </section>
       </div>
-    </AppShell>
+    </PublicShell>
   );
 }
