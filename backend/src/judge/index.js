@@ -17,6 +17,7 @@ import { runOnJudgeService, judgeServiceHealthy } from './judgeService.js';
 import { runOnPiston } from './piston.js';
 import { runOnJudge0 } from './judge0.js';
 import { planBackends, createCallBudget, pistonAllowed, judge0Allowed } from './policy.js';
+import { createDurableJudge0Budget } from '../lib/judge0Budget.js';
 
 let healthCache = { at: 0, ok: false };
 const HEALTH_TTL_MS = 30 * 1000;
@@ -27,7 +28,7 @@ const pistonBudget = createCallBudget({
 });
 
 // كل تسليم = دفعة واحدة عند Judge0 مهما كان عدد تستاته (الدفعة بتاخد 20 تست).
-const judge0Budget = createCallBudget({
+const judge0Budget = createDurableJudge0Budget({
   maxCalls: config.JUDGE0_MAX_CALLS,
   windowMs: config.JUDGE0_WINDOW_MS,
 });
@@ -71,14 +72,14 @@ export function pistonBudgetStatus() {
 }
 
 /** حالة ميزانية Judge0 — نفس الشكل. */
-export function judge0BudgetStatus() {
+export async function judge0BudgetStatus() {
   return {
     enabled: judge0Enabled,
     url: config.JUDGE0_URL,
     hidden_tests_allowed: config.JUDGE0_ALLOW_HIDDEN_TESTS,
     budget_calls: judge0Budget.limit,
     budget_window_ms: judge0Budget.windowMs,
-    budget_left: judge0Budget.remaining(),
+    budget_left: await judge0Budget.remaining(),
   };
 }
 
@@ -148,7 +149,7 @@ export async function executePlan(usable, job, deps = {}) {
   let lastError;
   for (const backend of usable) {
     const callBudget = budgetFor(backend);
-    if (callBudget && !callBudget.tryConsume()) {
+    if (callBudget && !(await callBudget.tryConsume())) {
       // الميزانية خلصت: مش بنبعت حاجة برّه، وبنكمّل على المحرك التالي لو موجود.
       onBudgetExhausted({
         backend,
@@ -173,8 +174,8 @@ export async function executePlan(usable, job, deps = {}) {
           backend,
           first_choice: usable[0],
           tests: job.tests?.length ?? 0,
-          piston_budget_left: budget.remaining(),
-          judge0_budget_left: j0Budget.remaining(),
+          piston_budget_left: await budget.remaining(),
+          judge0_budget_left: await j0Budget.remaining(),
         });
       }
       return result;

@@ -272,7 +272,7 @@ export async function judgeStatus() {
     fallback_to_piston: config.JUDGE_FALLBACK_TO_PISTON,
     fallback_to_judge0: config.JUDGE_FALLBACK_TO_JUDGE0,
     piston: pistonBudgetStatus(),
-    judge0: judge0BudgetStatus(),
+    judge0: await judge0BudgetStatus(),
     queue: { ...stats },
   };
 }

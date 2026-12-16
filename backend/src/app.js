@@ -32,6 +32,7 @@ import { metricsMiddleware } from './lib/metricsMiddleware.js';
 import { adminRouter } from './routes/admin.js';
 import { internalRouter } from './routes/internal.js';
 import { analysisRouter } from './routes/analysis.js';
+import { codeforcesRouter } from './routes/codeforces.js';
 
 /**
  * الميثودز المسموحة في CORS. لازم تشمل كل ميثود بيستخدمها العميل فعلاً،
@@ -177,6 +178,7 @@ export function createApp() {
   app.use('/api/features', featuresRouter);
   app.use('/api/stats', statsRouter);
   app.use('/api/resources', resourcesRouter);
+  app.use('/api/cf', codeforcesRouter);
   app.use('/api/graph', graphRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/problems', problemsRouter);
