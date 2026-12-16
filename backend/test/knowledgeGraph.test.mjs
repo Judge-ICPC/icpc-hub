@@ -89,3 +89,45 @@ test('graph cache: بيرجّع نفس الجراف جوه الـttl وبينت�
   assert.equal(cache.get(500), g);
   assert.equal(cache.get(5000), null);
 });
+
+// ---------------------------------------------------------------------------
+// العنوان الإنجليزي لازم يوصل للرد النهائي.
+//
+// الباج اللي بانت على المنصة: صفحة المسألة في وضع en كانت بتعرض «Try next»
+// و«قبلها» بعناوين عربية، لأن /api/graph/next بيرجّع title_en: null. الكود
+// هنا بيمر على buildGraph → nextProblems/prerequisitesOf → publicNode، فأي
+// حلقة في السلسلة تفقد العمود هتطلع عنوان عربي في الواجهة الإنجليزية.
+// ---------------------------------------------------------------------------
+const bilingual = [
+  { id: 'p1', slug: 'sum', title: 'مجموع', title_en: 'Sum', topic: 'Math', difficulty: 'Easy', tags: [] },
+  { id: 'p2', slug: 'max', title: 'الأكبر', title_en: 'Maximum', topic: 'Math', difficulty: 'Medium', tags: [] },
+  { id: 'p3', slug: 'no-en', title: 'بدون إنجليزي', topic: 'Math', difficulty: 'Hard', tags: [] },
+];
+
+test('buildGraph: بيحفظ title_en والمسألة اللي من غيره بتبقى null مش undefined', () => {
+  const graph = buildGraph(bilingual, []);
+  assert.equal(graph.nodes.get('p1').title_en, 'Sum');
+  assert.equal(graph.nodes.get('p3').title_en, null);
+});
+
+test('nextProblems/prerequisitesOf: العنوان الإنجليزي بيوصل للرد', () => {
+  const graph = buildGraph(bilingual, []);
+  const next = nextProblems(graph, 'p1', { limit: 3 });
+  const pre = prerequisitesOf(graph, 'p3', { limit: 3 });
+
+  assert.ok(next.length > 0, 'المفروض فيه اقتراحات بعد p1');
+  for (const item of next) assert.ok('title_en' in item, `next[${item.slug}] مفيهوش title_en`);
+  assert.equal(next.find((n) => n.id === 'p2')?.title_en, 'Maximum');
+
+  assert.ok(pre.length > 0, 'المفروض فيه متطلبات قبل p3');
+  for (const item of pre) assert.ok('title_en' in item, `pre[${item.slug}] مفيهوش title_en`);
+});
+
+test('publicNode: title_en غايب بيطلع null (الواجهة بتقع على العربي)', () => {
+  const graph = buildGraph(bilingual, []);
+  const pre = prerequisitesOf(graph, 'p3', { limit: 5 });
+  const missing = pre.find((n) => n.slug === 'no-en');
+  if (missing) assert.equal(missing.title_en, null);
+  const withEn = pre.find((n) => n.slug === 'sum');
+  assert.equal(withEn?.title_en, 'Sum');
+});
