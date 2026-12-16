@@ -2,27 +2,22 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { EN_DICT } from './dict/index.js';
 import PATTERNS from './dict/patterns.js';
 
-// Arabic is the source language; English is looked up by the Arabic text.
-// If a string has no English entry, the Arabic text is shown as-is.
-//
-// The chosen language lives in sessionStorage, not localStorage: Arabic is the
-// default on every fresh visit (and on every new tab), and a manual switch only
-// lasts for that tab's visit. A stored `en` can no longer make the whole
-// platform open in English for whoever uses that browser next.
+// Arabic is the source key; English is the default interface language.
+// Users can switch to Arabic at any time and the choice persists in localStorage.
 export const LANG_KEY = 'icpc.lang';
-export const LANGS = ['ar', 'en'];
+export const LANGS = ['en', 'ar'];
 
 const TITLES = {
   ar: 'ICPC Hub — منصة تدريب وإدارة مسابقات ICPC',
-  en: 'ICPC Hub — ICPC training and contest management',
+  en: 'ICPC Hub — Competitive Programming Training & Contests',
 };
 
 function readStored() {
   try {
-    const v = globalThis.sessionStorage?.getItem(LANG_KEY);
-    return v === 'en' ? 'en' : 'ar';
+    const v = globalThis.localStorage?.getItem(LANG_KEY);
+    return v === 'ar' ? 'ar' : 'en';
   } catch {
-    return 'ar';
+    return 'en';
   }
 }
 
@@ -44,11 +39,11 @@ export function getLanguage() {
 }
 
 export function setLanguage(next) {
-  const lang = next === 'en' ? 'en' : 'ar';
+  const lang = next === 'ar' ? 'ar' : 'en';
   if (lang === current) return;
   current = lang;
   try {
-    globalThis.sessionStorage?.setItem(LANG_KEY, lang);
+    globalThis.localStorage?.setItem(LANG_KEY, lang);
   } catch {
     /* storage may be blocked; the switch still works for this visit */
   }
@@ -57,7 +52,7 @@ export function setLanguage(next) {
 }
 
 export function toggleLanguage() {
-  setLanguage(current === 'ar' ? 'en' : 'ar');
+  setLanguage(current === 'en' ? 'ar' : 'en');
 }
 
 function subscribe(fn) {

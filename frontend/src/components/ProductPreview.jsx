@@ -16,12 +16,11 @@ import { starterCode } from '../lib/uiMaps.js';
 const COACH_TOPICS = ['DP', 'Graphs', 'Greedy', 'Strings', 'Math', 'DS'];
 const CONTEST_COLUMNS = ['A', 'B', 'C', 'D', 'E'];
 
-function WindowBar({ route, title, end }) {
+function WindowBar({ title, end }) {
   return (
     <div className="pv-bar">
-      <span className="pv-bar__route" dir="ltr">{route}</span>
       <span className="pv-bar__title">{title}</span>
-      <span className="pv-bar__end">{end}</span>
+      {end && <span className="pv-bar__end">{end}</span>}
     </div>
   );
 }
@@ -37,7 +36,6 @@ export function ProblemBankPreview({ problems = [], loading = false, failed = fa
   return (
     <div className="pv-window">
       <WindowBar
-        route="/problems"
         title={t('بنك المسائل')}
         end={
           <span className="pv-bar__meta">
@@ -77,12 +75,12 @@ export function ProblemBankPreview({ problems = [], loading = false, failed = fa
           </div>
         )}
 
-        {!loading && rows.map((p) => {
+        {!loading && rows.map((p, idx) => {
           const rate = p.acceptance_rate;
           const fillClass = rate == null || rate < 40 ? 'bar__fill bar__fill--hard' : rate < 70 ? 'bar__fill bar__fill--medium' : 'bar__fill';
           return (
             <Link key={p.id ?? p.slug} to={`/problem/${p.slug || p.id}`} className="pv-row">
-              <span className="pv-row__code num" dir="ltr">{p.code}</span>
+              <span className="pv-row__code num" dir="ltr">{String(idx + 1).padStart(2, '0')}</span>
               <span className="pv-row__main">
                 <span className="pv-row__title" dir="auto">
                   {lang === 'en' && p.title_en ? p.title_en : p.title}
@@ -98,13 +96,11 @@ export function ProblemBankPreview({ problems = [], loading = false, failed = fa
                 {Number.isFinite(p.points) && (
                   <span className="pv-row__points num" dir="ltr">{p.points} pts</span>
                 )}
-                {rate != null ? (
+                {rate != null && (
                   <span className="pv-row__rate">
                     <span className="bar"><span className={fillClass} style={{ width: `${rate}%` }} /></span>
                     <span className="num" dir="ltr">{rate}%</span>
                   </span>
-                ) : (
-                  <span className="pv-row__none">{t('لسه مفيش محاولات')}</span>
                 )}
               </span>
             </Link>
@@ -144,7 +140,7 @@ export function SolvePreview({ judgingOn = null }) {
   const lines = starterCode.cpp.split('\n').slice(0, 11);
   return (
     <div className="pv-window">
-      <WindowBar route="/problem/:slug" title={t('حل مسألة')} />
+      <WindowBar title={t('حل مسألة')} />
       {/* شريط المحرر بنفس تركيب editor-bar الحقيقي: لغة، حفظ تلقائي، تشغيل، تسليم.
           عناصر غير تفاعلية (spans) جوه aria-hidden — المعاينة مش بتتفاعل. */}
       <div className="editor-bar" aria-hidden="true">
@@ -210,7 +206,7 @@ export function CoachPreview() {
   ];
   return (
     <div className="pv-window">
-      <WindowBar route="/coach" title={t('لوحة المدرب')} end={<span className="pv-bar__live"><span className="dot" />{t('شغال')}</span>} />
+      <WindowBar title={t('لوحة المدرب')} />
       <div className="pv-kpis">
         {kpis.map((label) => (
           <div className="pv-kpi" key={label}>
@@ -270,11 +266,7 @@ export function ContestPreview() {
   const t = useT();
   return (
     <div className="pv-window">
-      <WindowBar
-        route="/contest"
-        title={t('المحاكاة الحية')}
-        end={<span className="pv-bar__live"><span className="dot dot--live" />{t('شغال')}</span>}
-      />
+      <WindowBar title={t('المحاكاة الحية')} />
       <div className="pv-contest-head">
         <div className="pv-contest-meta">
           <span className="badge badge--muted">{t('جزاء')} · +20</span>
@@ -318,7 +310,7 @@ export function CommunityPreview() {
   const t = useT();
   return (
     <div className="pv-window pv-window--community">
-      <WindowBar route="/community" title={t('المجتمع')} end={<span className="pv-bar__live"><span className="dot" />{t('شغال')}</span>} />
+      <WindowBar title={t('المجتمع')} />
       <ul className="pv-community">
         <li>
           <span className="pv-community__title">{t('إعلانات المدربين والأدمن')}</span>

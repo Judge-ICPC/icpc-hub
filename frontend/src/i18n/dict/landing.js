@@ -65,7 +65,7 @@ export default {
   'شغّل محاكاة': 'Run a simulation',
   'اختار مسائل من البنك واعمل مسابقة بوقت ولوحة نتائج.': 'Pick problems from the bank and run a timed contest with a scoreboard.',
   'الهاكاثون': 'The hackathon',
-  'Judge Hackathon 2026 — منصة ICPC Hub كمشروع تقديم': 'Judge Hackathon 2026 — ICPC Hub as a submission',
+  'Judge Hackathon 2026 — منصة ICPC Hub كمشروع تقديم': 'Built for Judge Hackathon 2026',
   'المنصة دي هي مشروع التقديم لهاكاثون Judge Hackathon 2026 (المعروف في إعلان المنظمين باسم JudgeCraft) اللي بينظّمه مجتمع BATU ICPC من 16 لـ 20 ديسمبر 2026.':
     'This platform is the submission for Judge Hackathon 2026 — the BATU ICPC community hackathon announced as JudgeCraft — 16–20 December 2026.',
   'الفترة': 'Dates',
@@ -90,7 +90,7 @@ export default {
   'من أول مسألة': 'From first problem',
   'لحد لوحة النتائج النهائية': 'to final standings',
   'بنك مسائل مصنّف بالموضوع والمستوى، تلميحات تدريجية بخصم واضح، ومحرر كود — وبعدها لوحة مدرب ومحاكاة مسابقة. التسليم الواحد بيغذّي التدريب والترتيب وتقرير المدرب.':
-    'A problem bank classified by topic and level, progressive hints with a clear penalty, and a code editor — then a coach dashboard and contest simulation. One submission feeds practice, standings, and the coach report.',
+    'Original ICPC problems sorted by topic and difficulty, progressive hints with transparent penalties, an online judge, coach analytics, and timed contest simulations.',
   'ابدأ التدريب': 'Start practicing',
   'استكشف المنصة': 'Explore the platform',
   'قدرات المنصة': 'Platform capabilities',
@@ -102,13 +102,13 @@ export default {
   'كل مسألة ليها موضوع ومستوى ونقاط، ونسبة الحل بتتحسب من التسليمات الفعلية. التلميحات تلات مستويات، وكل فتح بيتسجل على السيرفر وبيخصم من نقاط التسليم.':
     'Every problem has a topic, a level, and points — and its solve rate is computed from real submissions. Hints have three levels; each opening is recorded on the server and deducted from the submission score.',
   'فلترة وبحث بالموضوع والمستوى — والفلتر ظاهر في الرابط': 'Filter and search by topic and level — filters live in the URL',
-  'بيان بالعربي، وبالإنجليزي للمسائل المترجمة': 'Statements in Arabic, and in English where translated',
+  'بيان بالعربي، وبالإنجليزي للمسائل المترجمة': 'Bilingual problem statements in English and Arabic',
   'محرر C++17 وPython 3 وJava 17 من غير ما تثبّت حاجة': 'C++17, Python 3, and Java 17 editor — nothing to install',
   'نقاط التسليم بتتخصم حسب التلميحات اللي فتحتها': 'Submission points are reduced by the hints you opened',
   'افتح بنك المسائل': 'Open the problem bank',
   'تحليل الفرق': 'Team analytics',
   'المدرب بيشوف الفريق من نفس التسليمات': 'Coaches see the team from the same submissions',
-  'من غير ما تسأل حد وصل لفين': 'Without asking who got where',
+  'من غير ما تسأل حد وصل لفين': 'Track your team without manual spreadsheets',
   'لوحة المدرب بتتجمع من تسليمات الأعضاء الفعلية: مين حل إيه، ونسبة القبول، وآخر نشاط، وخريطة إتقان لكل عضو في كل موضوع.':
     'The coach dashboard is built from members’ real submissions: who solved what, acceptance rate, last activity, and a mastery map per member per topic.',
   'أعضاء نشطين ومتوسط نسبة قبول الفريق': 'Active members and the team’s average acceptance rate',
@@ -118,19 +118,19 @@ export default {
   'افتح لوحة المدرب': 'Open the coach dashboard',
   'محاكاة المسابقة': 'Contest simulation',
   'مسابقة بتايمر حقيقي ونتائج ICPC': 'A contest with a real timer and ICPC standings',
-  'نفس قواعد الترتيب — من غير جدول يدوي': 'The same standings rules — no hand-made spreadsheet',
+  'نفس قواعد الترتيب — من غير جدول يدوي': 'Standard ICPC scoring, automated',
   'محاكاة كاملة من وقت البداية للنهاية الحقيقيين: ترتيب بعدد الحلول ثم الجزاء (+20 لكل محاولة غلط)، وتجميد للوحة قبل النهاية، وتغذية بآخر التسليمات.':
     'A full simulation from the real start to the real end: ranked by solves then penalty (+20 per wrong attempt), a frozen scoreboard near the end, and a live submission feed.',
   'التايمر بيتحسب من وقت البداية والنهاية الفعليين': 'The timer runs from the actual start and end times',
   'خلايا المسائل: وقت الحل، أول حل، والمحاولات الغلط': 'Problem cells: solve time, first solve, and wrong attempts',
   'حالة كل مسألة: اتحلت عند كام فريق ومين أول حل': 'Per-problem status: how many teams solved it, and who was first',
   'افتح المحاكاة الحية': 'Open the live simulation',
-  'إعلانات ونقاش — جوه المنصة': 'Announcements and discussion — inside the platform',
+  'إعلانات ونقاش — جوه المنصة': 'Team announcements and problem discussions',
   'لوحة إعلانات للمدربين والأدمن، ونقاش على كل مسألة للمسجّلين — بدل ما الكلام يتوزع بين الشات والملفات.':
     'An announcement board for coaches and admins, and a discussion on every problem for signed-in members — instead of talk scattered across chats and files.',
   'افتح المجتمع': 'Open the community',
   'إزاي تبدأ': 'How to start',
-  'طريقان — طالب ومدرب': 'Two paths — student and coach',
+  'طريقان — طالب ومدرب': 'Built for students and coaches',
   'نفس المنصة ونفس البيانات. الفرق في اللي بتعمله أول ما تدخل.': 'Same platform, same data. The difference is what you do first.',
   'منصة تدريب ومسابقات ICPC — من أول مسألة لحد لوحة النتائج.': 'ICPC training and contest platform — from the first problem to the standings.',
   'الحساب': 'Account',
@@ -145,7 +145,8 @@ export default {
   'ابحث بالعنوان أو التاج…': 'Search by title or tag…',
   'المسائل الحقيقية بتتحمّل من الـ API. افتح البنك عشان تشوفها لايف.': 'Real problems load from the API. Open the bank to see them live.',
   'لسه مفيش محاولات': 'No attempts yet',
-  'الخصم بيتسجل على السيرفر مع كل فتح': 'The penalty is recorded on the server with each opening',
+  'الخصم بيتسجل على السيرفر مع كل فتح': 'Penalties apply automatically when unlocked',
+  'لغات برمجة مدعومة': 'supported languages',
   'النتيجة الحقيقية بتظهر هنا بعد ما التصحيح يشتغل على النسخة دي — والتسليم بيتحفظ في سجلك.':
     'The real verdict appears here once judging is enabled on this deployment — your submission is saved either way.',
   'الحكم وزمن التنفيذ والنقاط بتظهر هنا بعد تصحيح التسليم على اختبارات المسألة.':

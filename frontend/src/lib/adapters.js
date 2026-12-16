@@ -158,6 +158,7 @@ function problemFromApi(p) {
     slug: p.slug,
     code: p.code || '•',
     title: p.title,
+    title_en: p.title_en || null,
     en: p.title_en || p.slug,
     topic: p.topic,
     difficulty: p.difficulty,

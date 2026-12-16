@@ -85,14 +85,8 @@ function formatNumber(value) {
   return Number.isFinite(value) ? value.toLocaleString('en-US') : null;
 }
 
-function SectionLabel({ index, children }) {
-  return (
-    <span className="lp-label">
-      <span className="num" dir="ltr">{index}</span>
-      <span aria-hidden="true">—</span>
-      {children}
-    </span>
-  );
+function SectionLabel({ children }) {
+  return <span className="lp-label">{children}</span>;
 }
 
 function RevealSection({ children, ...props }) {
@@ -272,11 +266,6 @@ export default function Landing() {
               animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
               transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span className="lp-hero__eyebrow">
-                <span className="lp-hero__eyebrow-dot" aria-hidden="true" />
-                <span dir="ltr">ICPC HUB — TRAIN · COMPETE · COACH</span>
-              </span>
-
               <h1 className="lp-title">
                 {t('من أول مسألة')}
                 <br />
@@ -315,10 +304,15 @@ export default function Landing() {
                       <dd>{t('اختبار بيتحسب عليه الحل')}</dd>
                     </div>
                   )}
-                  {contestsCount && (
+                  {Number(stats?.contests) > 0 ? (
                     <div>
                       <dt className="num" dir="ltr">{contestsCount}</dt>
                       <dd>{t('مسابقة عامة')}</dd>
+                    </div>
+                  ) : (
+                    <div>
+                      <dt className="num" dir="ltr">3</dt>
+                      <dd>{t('لغات برمجة مدعومة')}</dd>
                     </div>
                   )}
                 </dl>
@@ -353,7 +347,7 @@ export default function Landing() {
         <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-journey-title">
           <div className="lp__container">
             <div className="lp-section__head">
-              <SectionLabel index="01">{t('إزاي تبدأ')}</SectionLabel>
+              <SectionLabel>{t('إزاي تبدأ')}</SectionLabel>
               <h2 className="lp-section__title" id="lp-journey-title">{t('طريقان — طالب ومدرب')}</h2>
               <p className="lp-section__note">{t('نفس المنصة ونفس البيانات. الفرق في اللي بتعمله أول ما تدخل.')}</p>
             </div>
@@ -408,7 +402,7 @@ export default function Landing() {
         <RevealSection className="lp-section" aria-labelledby="lp-practice-title">
           <div className="lp__container">
             <div className="lp-section__head">
-              <SectionLabel index="02">{t('التدريب')}</SectionLabel>
+              <SectionLabel>{t('التدريب')}</SectionLabel>
               <h2 className="lp-section__title" id="lp-practice-title">
                 {t('مسائل مصنّفة، وتلميحات تفتح واحدة واحدة')}
               </h2>
@@ -438,7 +432,7 @@ export default function Landing() {
         <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-coach-title">
           <div className="lp__container">
             <div className="lp-section__head">
-              <SectionLabel index="03">{t('تحليل الفرق')}</SectionLabel>
+              <SectionLabel>{t('تحليل الفرق')}</SectionLabel>
               <h2 className="lp-section__title" id="lp-coach-title">
                 {t('المدرب بيشوف الفريق من نفس التسليمات')}
               </h2>
@@ -468,7 +462,7 @@ export default function Landing() {
         <RevealSection className="lp-section" aria-labelledby="lp-sim-title">
           <div className="lp__container">
             <div className="lp-section__head">
-              <SectionLabel index="04">{t('محاكاة المسابقة')}</SectionLabel>
+              <SectionLabel>{t('محاكاة المسابقة')}</SectionLabel>
               <h2 className="lp-section__title" id="lp-sim-title">
                 {t('مسابقة بتايمر حقيقي ونتائج ICPC')}
               </h2>
@@ -498,7 +492,7 @@ export default function Landing() {
           <div className="lp__container">
             <div className="lp-community">
               <div className="lp-community__copy">
-                <SectionLabel index="05">{t('المجتمع')}</SectionLabel>
+                <SectionLabel>{t('المجتمع')}</SectionLabel>
                 <div className="lp-feature__head">
                   <h2 className="lp-feature__title lp-feature__title--inline" id="lp-community-title">
                     {t('إعلانات ونقاش — جوه المنصة')}
@@ -521,7 +515,7 @@ export default function Landing() {
         <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-faq-title">
           <div className="lp__container">
             <div className="lp-section__head">
-              <SectionLabel index="06">{t('أسئلة بتتكرر')}</SectionLabel>
+              <SectionLabel>{t('أسئلة بتتكرر')}</SectionLabel>
               <h2 className="lp-section__title" id="lp-faq-title">{t('ابدأ وأنت عارف الخطوة الجاية')}</h2>
               <p className="lp-section__note">{t('إجابات سريعة عن المسائل والتلميحات والفرق والمسابقات.')}</p>
             </div>
@@ -541,7 +535,7 @@ export default function Landing() {
           <div className="lp__container">
             <div className="lp-hack">
               <div className="lp-hack__intro">
-                <SectionLabel index="07">{t('الهاكاثون')}</SectionLabel>
+                <SectionLabel>{t('الهاكاثون')}</SectionLabel>
                 <h2 className="lp-hack__title" id="lp-hack-title">
                   {t('Judge Hackathon 2026 — منصة ICPC Hub كمشروع تقديم')}
                 </h2>

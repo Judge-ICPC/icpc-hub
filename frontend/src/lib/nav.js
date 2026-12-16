@@ -13,7 +13,7 @@ export const NAV_LINKS = [
   { to: '/skills', label: 'خريطة المهارات', icon: 'target', group: 'التدريب' },
 
   // المسابقات
-  { to: '/contest', label: 'المحاكاة الحية', icon: 'trophy', live: true, group: 'المسابقات' },
+  { to: '/contest', label: 'المحاكاة الحية', icon: 'trophy', group: 'المسابقات' },
   { to: '/practice', label: 'محاكاة تدريبية', icon: 'bolt', group: 'المسابقات' },
   { to: '/duel', label: 'تحدي مباشر', icon: 'bolt', group: 'المسابقات' },
   { to: '/leaderboard', label: 'الترتيب العام', icon: 'trophy', group: 'المسابقات' },

@@ -254,33 +254,8 @@ html[lang='en'] .lp-label {
   min-width: 0;
 }
 
-.lp-hero__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-html[lang='en'] .lp-hero__eyebrow {
-  letter-spacing: 0.1em;
-}
-
-.lp-hero__eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex: none;
-}
-
 .lp-title {
-  margin: 20px 0 0;
+  margin: 0;
   font-family: var(--font-display), var(--font-ar);
   font-size: clamp(34px, 4.3vw, 54px);
   line-height: 1.2;

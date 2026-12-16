@@ -296,10 +296,17 @@ export default function Login() {
               <b className="num">{fmt(stats.tests)}</b>
               <span>{t('اختبار بيتحسب عليه الحل')}</span>
             </div>
-            <div className="auth__stat">
-              <b className="num">{fmt(stats.contests)}</b>
-              <span>{t('مسابقة عامة')}</span>
-            </div>
+            {Number(stats.contests) > 0 ? (
+              <div className="auth__stat">
+                <b className="num">{fmt(stats.contests)}</b>
+                <span>{t('مسابقة عامة')}</span>
+              </div>
+            ) : (
+              <div className="auth__stat">
+                <b className="num">3</b>
+                <span>{t('لغات برمجة مدعومة')}</span>
+              </div>
+            )}
           </div>
         )}
       </section>
