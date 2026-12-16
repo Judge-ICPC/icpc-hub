@@ -14,6 +14,7 @@ import {
 } from '../lib/endpoints.js';
 import { request } from '../lib/api.js';
 import { registerIntro, registerNotice, showResendConfirmation } from '../lib/registerCopy.js';
+import { validateLoginForm, validateRegisterForm } from '../lib/registerValidation.js';
 import { useT } from '../i18n/index.js';
 import { landingPathFor } from '../lib/roles.js';
 import { safeNextPath } from '../lib/safeNext.js';
@@ -234,8 +235,21 @@ export default function Login() {
     setNotice(null);
     try {
       if (mode === 'login') {
+        const missing = validateLoginForm({ email, password });
+        if (missing) {
+          setError(missing);
+          return;
+        }
         const session = await login({ email, password, remember });
         goToApp(session.user);
+        return;
+      }
+
+      // تحقق محلي قبل أي نداء: نفس شروط السيرفر، بس برسالة عربية من قاموس
+      // الموقع بدل رسالة المتصفح الإنجليزية.
+      const invalid = validateRegisterForm({ name, handle, email, password });
+      if (invalid) {
+        setError(invalid);
         return;
       }
 
@@ -344,6 +358,7 @@ export default function Login() {
         <motion.form
           className="auth-card"
           onSubmit={submit}
+          noValidate
           initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.99 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.58, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
