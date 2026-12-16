@@ -560,10 +560,6 @@ export default function Landing() {
             <div className="lp-footer__brand">
               <Brand variant="lockup" />
               <p>{t('منصة تدريب ومسابقات ICPC — من أول مسألة لحد لوحة النتائج.')}</p>
-              <div className="lp-footer__ctas">
-                <Link to="/login?mode=register&role=student" className="btn btn--primary btn--sm">{t('ابدأ التدريب')}</Link>
-                <Link to="/login" className="btn btn--ghost btn--sm">{t('دخول')}</Link>
-              </div>
             </div>
 
             <nav className="lp-footer__col" aria-label={t('المنصة')}>
@@ -592,10 +588,14 @@ export default function Landing() {
 
           <div className="lp-footer__meta">
             <span>{t('ICPC Hub · مشروع تقديم هاكاثون Judge Hackathon 2026 · مجتمع BATU ICPC')}</span>
-            <span className="lp-footer__controls">
-              <ThemeSwitch iconOnly />
-              <LanguageSwitch />
-            </span>
+            <a
+              className="lp-footer__repo"
+              href="https://github.com/Judge-ICPC/icpc-hub"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub ↗
+            </a>
           </div>
         </div>
       </footer>

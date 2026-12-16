@@ -855,13 +855,6 @@ html[lang='en'] .lp-hack__row dt {
   max-width: 36ch;
 }
 
-.lp-footer__ctas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-
 .lp-footer__col h3 {
   margin: 0 0 12px;
   font-size: 12px;
@@ -898,11 +891,15 @@ html[lang='en'] .lp-footer__col h3 {
   line-height: 1.7;
 }
 
-.lp-footer__controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.lp-footer__repo {
   margin-inline-start: auto;
+  color: var(--muted);
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.lp-footer__repo:hover {
+  color: var(--accent);
 }
 
 /* ============================================================
