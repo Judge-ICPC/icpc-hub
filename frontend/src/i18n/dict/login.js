@@ -69,6 +69,16 @@ export default {
     'The account is completely free — create it and start training right away, with nothing to activate.',
   'الحساب اتعمل وبقى شغال من دلوقتي — سجّل دخول على طول، مفيش رسالة تأكيد محتاجة.':
     'Your account is created and working now — sign in right away, no confirmation email is needed.',
+  'اكتب اسمك بالكامل': 'Enter your full name',
+  'الاسم قصير أوي — اكتب اسمك زي ما تحب يظهر': 'That name is too short — use the name you want shown',
+  'اختار اسم مستخدم (handle)': 'Pick a username (handle)',
+  'اسم المستخدم لازم حروف إنجليزي صغيرة أو أرقام أو _، من ٣ لـ ٣٢ حرف':
+    'Username must be lowercase English letters, digits or _, 3 to 32 characters',
+  'اكتب بريدك الإلكتروني': 'Enter your email address',
+  'صيغة البريد الإلكتروني مش صحيحة': 'That email address is not valid',
+  'اختار كلمة مرور': 'Choose a password',
+  'كلمة مرورك قصيرة — لازم ١٠ حروف على الأقل': 'Your password is short — at least 10 characters',
+  'اكتب بريدك وكلمة المرور': 'Enter your email and password',
   'تسجيل الدخول وإنشاء الحساب بيتبعتوا لسيرفر المنصة. مفيش أي مفتاح أو سر مخزّن في كود الواجهة، والتوكن بيتخزن في الجلسة بس.':
     'Sign-in and registration go to the platform server. No key or secret is stored in the front-end code, and the token lives only in the session.',
   'تسجيل الدخول وإنشاء الحساب بيتبعتوا للـ API الحقيقي على {host}. مفيش أي مفتاح أو سر مخزّن في كود الواجهة، والتوكن بيتخزن في الجلسة بس.':
