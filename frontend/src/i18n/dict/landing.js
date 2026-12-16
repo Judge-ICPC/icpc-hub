@@ -196,4 +196,30 @@ export default {
   'شريك الإطلاق': 'Launch Partner',
   'الرعاة الرئيسيون والبنية التحتية': 'Featured & infrastructure sponsors',
   'رعاة ومنح الهاكاثون': 'Official sponsors & perks',
+
+  // ---- التصميم التحريري والـ Bento ----
+  'المدرب': 'Coach',
+  'تحليل Codeforces': 'CF Post-Mortem',
+  'جرّب تحليل Codeforces': 'Try CF Post-Mortem',
+  'تصفح المسائل': 'Browse problems',
+  'مسألة': 'Problems',
+  'مدعوم في هاكاثون JudgeCraft 2026 من': 'Powered in JudgeCraft 2026 by',
+  'أدوات مصممة للسباق الحقيقي': 'Built for real ICPC rounds',
+  'من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.':
+    'From diagnosing Codeforces rounds to solving in the IDE and live standings — zero bloat.',
+  'تحليل جولة الفريق بعد Codeforces': 'Team Post-Mortem after Codeforces',
+  'كشف الفترات الميتة، المسألة المصيدة، وحساب الجزاء التقديري لـ ICPC من تسليمات فريقك.':
+    'Spot idle gaps, trap problems, and exact ICPC penalty breakdowns from your team submissions.',
+  'افتح محلّل Codeforces': 'Open Codeforces Post-Mortem',
+  'فترة خمول 34د': '34m idle gap',
+  'مصيدة 95د': '95m trap',
+  'محرر كود وتجربة فورية': 'Interactive IDE & sample runner',
+  'تشغيل الأمثلة أو مدخل مخصص قبل التسليم الرسمي مع حفظ تلقائي للمسودات.':
+    'Run sample tests or custom input before official submission with local draft autosave.',
+  'محاكاة ICPC بوقت حقيقي': 'Real-time ICPC simulation',
+  'تايمر فعلي وترتيب بالحلول والجزاء (+20) مع تجميد اللوحة قبل النهاية.':
+    'Live countdown and ICPC ranking (+20 penalty) with scoreboard freeze before the end.',
+  'لوحة المدرب وخريطة الإتقان': 'Coach dashboard & mastery map',
+  'إتقان كل عضو في المواضيع الأساسية من التسليمات الفعلية، من غير جداول يدوية.':
+    'Per-member topic mastery built from actual submissions, without manual spreadsheets.',
 };

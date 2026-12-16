@@ -9,18 +9,18 @@
    (الكود في public/theme-init.js بيحطه قبل أول رسم عشان ما يحصلش وميض). */
 :root {
   color-scheme: dark;
-  --bg: #06080c;
-  --bg-soft: #090d13;
-  --bg-rgb: 6, 8, 12;
-  --surface: #0e131a;
-  --surface-rgb: 14, 19, 26;
-  --surface-2: #131a23;
-  --surface-3: #18212c;
+  --bg: #040609;
+  --bg-soft: #070a0f;
+  --bg-rgb: 4, 6, 9;
+  --surface: #0b0f16;
+  --surface-rgb: 11, 15, 22;
+  --surface-2: #111722;
+  --surface-3: #171f2d;
 
   /* طبقات شفافة للخلفيات والـ hover: أبيض في الداكن وكحلي في الفاتح */
   --tint: 255, 255, 255;
   --accent-2-text: #b9b1ff;
-  --code-bg: #070a0f;
+  --code-bg: #05070b;
   --code-text: #cfe3dc;
   --gutter-text: #4a5b66;
   --editor-bg: transparent;
@@ -39,11 +39,11 @@
   --accent-2-line: rgba(108, 92, 231, 0.38);
 
   --text: #f4f7fa;
-  --text-dim: #d6dee5;
-  --muted: #9aa7b2;
+  --text-dim: #d4dce4;
+  --muted: #98a6b3;
   --muted-2: #8a98a6;
 
-  --border: rgba(255, 255, 255, 0.085);
+  --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
 
   --easy: #22d3ae;
@@ -73,13 +73,13 @@
 /* ---------- الوضع الفاتح: نفس الهوية (تيل + كحلي) بخلفية فاتحة ---------- */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f6f8;
-  --bg-soft: #e9eff3;
-  --bg-rgb: 243, 246, 248;
+  --bg: #f6f8fa;
+  --bg-soft: #eef2f6;
+  --bg-rgb: 246, 248, 250;
   --surface: #ffffff;
   --surface-rgb: 255, 255, 255;
-  --surface-2: #f6f9fb;
-  --surface-3: #e7edf2;
+  --surface-2: #f7f9fb;
+  --surface-3: #e9eff4;
 
   --tint: 15, 30, 45;
   --accent: #066b5b;

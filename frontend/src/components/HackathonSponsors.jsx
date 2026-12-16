@@ -51,6 +51,11 @@ const OFFICIAL_SPONSORS = [
   { name: 'Tin', kind: 'wordmark', meta: 'AI Credits' },
 ];
 
+export const MARQUEE_SPONSORS = [
+  ...FEATURED_SPONSORS,
+  ...OFFICIAL_SPONSORS.slice(0, 6),
+];
+
 function N8nLogo() {
   return (
     <span className="lp-sponsor-wordmark lp-sponsor-wordmark--n8n" aria-label="n8n">
@@ -83,6 +88,33 @@ function SponsorMark({ sponsor }) {
       decoding="async"
       onError={() => setBroken(true)}
     />
+  );
+}
+
+/** شريط تمرير سلس لأهم رعاة الهاكاثون تحت مسرح الهيرو — في إطار داكن يحافظ على وضوح الشعارات. */
+export function SponsorMarquee() {
+  const t = useT();
+  const track = [...MARQUEE_SPONSORS, ...MARQUEE_SPONSORS];
+
+  return (
+    <section className="lp-marquee" aria-label={t('رعاة وشركاء الهاكاثون')}>
+      <div className="lp__container">
+        <div className="lp-marquee__eyebrow">{t('مدعوم في هاكاثون JudgeCraft 2026 من')}</div>
+      </div>
+      <div className="lp-marquee__viewport" dir="ltr">
+        <div className="lp-marquee__track">
+          {track.map((sponsor, idx) => (
+            <div
+              className="lp-marquee__item"
+              key={`${sponsor.name}-${idx}`}
+              aria-hidden={idx >= MARQUEE_SPONSORS.length || undefined}
+            >
+              <SponsorMark sponsor={sponsor} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 

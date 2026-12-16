@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import Brand from '../components/Brand';
-import HackathonSponsors from '../components/HackathonSponsors';
+import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
 import {
   IconArrow,
   IconCheck,
@@ -15,9 +15,7 @@ import {
 import {
   ProblemBankPreview,
   SolvePreview,
-  CoachPreview,
   ContestPreview,
-  CommunityPreview,
 } from '../components/ProductPreview';
 import { useT } from '../i18n/index.js';
 import LanguageSwitch from '../components/LanguageSwitch';
@@ -25,18 +23,11 @@ import ThemeSwitch from '../components/ThemeSwitch';
 import { request } from '../lib/api.js';
 import '../styles/landing.css';
 
-/**
- * الصفحة الرئيسية — منتج حقيقي، مش قالب: كل رقم من /api/stats، وكل مسألة
- * في المعاينة من /api/problems، وحالة التصحيح من /api/features. لو الـ API
- * مش متاح، الأرقام بتختفي والمعاينة بتقول إن المسائل لايف من الـ API —
- * مفيش أرقام أو نشاط مخترع في أي حتة.
- */
-
 const NAV_LINKS = [
   { to: '/problems', label: 'بنك المسائل' },
   { to: '/contest', label: 'المسابقات' },
-  { to: '/coach', label: 'لوحة المدرب' },
-  { to: '/community', label: 'المجتمع' },
+  { to: '/cf-postmortem', label: 'تحليل Codeforces' },
+  { to: '/coach', label: 'المدرب' },
 ];
 
 const FAQ_ITEMS = [
@@ -80,44 +71,131 @@ const coachSteps = [
   { title: 'شغّل محاكاة', line: 'اختار مسائل من البنك واعمل مسابقة بوقت ولوحة نتائج.' },
 ];
 
+const BENTO_TOPICS = ['DP', 'Graphs', 'Greedy', 'Strings', 'Math', 'DS'];
+const BENTO_HEAT = [
+  { name: 'Omar K.', scores: [82, 64, 71, 58, 77, 69] },
+  { name: 'Sara M.', scores: [55, 73, 48, 80, 62, 51] },
+  { name: 'Youssef A.', scores: [31, 22, 45, 38, 27, 19] },
+];
+
 function formatNumber(value) {
   return Number.isFinite(value) ? value.toLocaleString('en-US') : null;
 }
 
-function SectionLabel({ children }) {
-  return <span className="lp-label">{children}</span>;
+function SectionLabel({ num, children }) {
+  return (
+    <span className="lp-label">
+      {num && <span className="num" dir="ltr">{num}</span>}
+      <span>{children}</span>
+    </span>
+  );
 }
 
 function RevealSection({ children, ...props }) {
   const reduceMotion = useReducedMotion();
-
   return (
     <motion.section
       {...props}
-      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 22 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.section>
   );
 }
 
-function FeatureCopy({ t, title, line, bullets, ctaTo, ctaLabel }) {
+/** قوس أفق هندسي خفيف خلف الهيرو — مرسوم بـ SVG صافي بدون أي blobs عشوائية. */
+function HeroHorizon() {
   return (
-    <div className="lp-feature__copy">
-      <h3 className="lp-feature__title">{title}</h3>
-      <p className="lp-feature__line">{line}</p>
-      <ul className="lp-feature__list">
-        {bullets.map((b) => (
-          <li key={b}><IconCheck width={14} height={14} />{b}</li>
+    <svg
+      className="lp-hero__horizon"
+      viewBox="0 0 1440 480"
+      fill="none"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="lp-horizon-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#22d3ae" stopOpacity="0" />
+          <stop offset="30%" stopColor="#06b6d4" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#6efce8" stopOpacity="0.85" />
+          <stop offset="70%" stopColor="#06b6d4" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#22d3ae" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="lp-horizon-fill" cx="50%" cy="100%" r="65%">
+          <stop offset="0%" stopColor="#0eabd1" stopOpacity="0.22" />
+          <stop offset="55%" stopColor="#22d3ae" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#040609" stopOpacity="0" />
+        </radialGradient>
+        <filter id="lp-horizon-glow" x="-10%" y="-40%" width="120%" height="180%">
+          <feGaussianBlur stdDeviation="12" />
+        </filter>
+      </defs>
+      <ellipse cx="720" cy="460" rx="680" ry="260" fill="url(#lp-horizon-fill)" />
+      <path
+        d="M -60 440 Q 720 120 1500 440"
+        stroke="url(#lp-horizon-stroke)"
+        strokeWidth="6"
+        filter="url(#lp-horizon-glow)"
+        opacity="0.7"
+      />
+      <path
+        d="M -60 440 Q 720 120 1500 440"
+        stroke="url(#lp-horizon-stroke)"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M 120 455 Q 720 215 1320 455"
+        stroke="url(#lp-horizon-stroke)"
+        strokeWidth="1"
+        strokeDasharray="4 8"
+        opacity="0.45"
+      />
+    </svg>
+  );
+}
+
+/** رسم توضيحي مصغّر لتحليل جولة Codeforces داخل كارت البينتو الأول. */
+function PostMortemMiniVisual({ t }) {
+  const dots = [
+    { x: 46, y: 26, kind: 'ok', label: 'A · 0:09' },
+    { x: 108, y: 50, kind: 'bad', label: 'B · WA' },
+    { x: 132, y: 50, kind: 'ok', label: 'B · 0:28' },
+    { x: 196, y: 74, kind: 'bad', label: 'C · WA' },
+    { x: 222, y: 74, kind: 'bad', label: 'C · WA' },
+    { x: 256, y: 74, kind: 'ok', label: 'C · 1:08' },
+    { x: 320, y: 98, kind: 'trap', label: 'D · Trap' },
+    { x: 378, y: 98, kind: 'trap', label: 'D · WA' },
+  ];
+  return (
+    <div className="lp-bento-pm" aria-hidden="true">
+      <div className="lp-bento-pm__pills">
+        <span className="lp-mini-pill lp-mini-pill--accent" dir="ltr">Penalty −60m</span>
+        <span className="lp-mini-pill">{t('فترة خمول 34د')}</span>
+        <span className="lp-mini-pill lp-mini-pill--warn">{t('مصيدة 95د')}</span>
+      </div>
+      <svg className="lp-bento-pm__svg" viewBox="0 0 430 122" fill="none">
+        {[26, 50, 74, 98].map((y, idx) => (
+          <g key={y}>
+            <line x1="28" x2="412" y1={y} y2={y} stroke="rgba(255,255,255,0.08)" strokeDasharray="3 4" />
+            <text x="10" y={y + 4} fill="#8a98a6" fontSize="10" fontFamily="var(--font-mono)">
+              {String.fromCharCode(65 + idx)}
+            </text>
+          </g>
         ))}
-      </ul>
-      <Link to={ctaTo} className="lp-feature__cta">
-        {ctaLabel}
-        <IconArrow width={15} height={15} className="lp-icon-arrow" />
-      </Link>
+        <rect x="256" y="16" width="64" height="92" rx="6" fill="rgba(232,178,74,0.08)" stroke="rgba(232,178,74,0.28)" strokeDasharray="2 3" />
+        {dots.map((d, i) => (
+          <circle
+            key={i}
+            cx={d.x}
+            cy={d.y}
+            r={d.kind === 'ok' ? 5.5 : 4.5}
+            fill={d.kind === 'ok' ? '#22d3ae' : d.kind === 'trap' ? '#e8b24a' : '#f2645a'}
+          />
+        ))}
+      </svg>
     </div>
   );
 }
@@ -167,7 +245,6 @@ export default function Landing() {
     };
   }, []);
 
-  // القائمة تتحرك مع التركيز، وتقفل عند الخروج منها أو عند العودة لسطح المكتب.
   useEffect(() => {
     if (!menuOpen) return undefined;
     menuPanelRef.current?.querySelector('a')?.focus();
@@ -182,7 +259,7 @@ export default function Landing() {
       if (menuPanelRef.current?.contains(e.target) || menuButtonRef.current?.contains(e.target)) return;
       setMenuOpen(false);
     };
-    const desktop = window.matchMedia('(min-width: 900px)');
+    const desktop = window.matchMedia('(min-width: 960px)');
     const onBreakpoint = (e) => {
       if (e.matches) setMenuOpen(false);
     };
@@ -205,51 +282,55 @@ export default function Landing() {
   return (
     <div className="lp">
       <a className="lp__skip" href="#lp-main">{t('تخطي للمحتوى')}</a>
+      {!reduceMotion && <motion.div className="lp-progress" style={{ scaleX }} aria-hidden="true" />}
 
-      <header className="lp-nav">
-        {!reduceMotion && <motion.div className="lp-progress" style={{ scaleX }} aria-hidden="true" />}
-        <div className="lp__container lp-nav__inner">
-          <Link to="/" className="lp-nav__brand" aria-label="ICPC Hub">
-            <Brand variant="lockup" />
-          </Link>
+      {/* شريط عائم كبسولة زجاجي */}
+      <div className="lp-nav-wrap">
+        <header className="lp-nav">
+          <div className="lp-nav__inner">
+            <Link to="/" className="lp-nav__brand" aria-label="ICPC Hub">
+              <Brand variant="lockup" />
+            </Link>
 
-          <nav className="lp-nav__links" aria-label={t('روابط الصفحة')}>
-            {NAV_LINKS.map((link) => (
-              <Link key={link.to} to={link.to}>{t(link.label)}</Link>
-            ))}
-            <a href="#sponsors" className="lp-nav__hack">
-              <span className="lp-nav__hack-dot" aria-hidden="true" />
-              JudgeCraft 2026
-            </a>
-          </nav>
+            <nav className="lp-nav__links" aria-label={t('روابط الصفحة')}>
+              {NAV_LINKS.map((link) => (
+                <Link key={link.to} to={link.to}>{t(link.label)}</Link>
+              ))}
+              <a href="#sponsors" className="lp-nav__hack">
+                <span className="lp-nav__hack-dot" aria-hidden="true" />
+                JudgeCraft 2026
+              </a>
+            </nav>
 
-          <div className="lp-nav__actions">
-            <ThemeSwitch iconOnly />
-            <LanguageSwitch />
-            <Link to="/login" className="btn btn--ghost btn--sm lp-nav__signin">{t('دخول')}</Link>
-            <Link to="/login?mode=register&role=student" className="btn btn--primary btn--sm lp-nav__cta">{t('ابدأ دلوقتي')}</Link>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm lp-nav__menu"
-              ref={menuButtonRef}
-              aria-expanded={menuOpen}
-              aria-controls="lp-mobile-menu"
-              aria-label={t('القائمة')}
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              {menuOpen ? <IconClose width={17} height={17} /> : <IconMenu width={17} height={17} />}
-            </button>
+            <div className="lp-nav__actions">
+              <ThemeSwitch iconOnly />
+              <LanguageSwitch />
+              <Link to="/login" className="lp-nav__signin">{t('دخول')}</Link>
+              <Link to="/login?mode=register&role=student" className="lp-btn-white lp-btn-white--sm lp-nav__cta">
+                {t('ابدأ دلوقتي')}
+              </Link>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm lp-nav__menu"
+                ref={menuButtonRef}
+                aria-expanded={menuOpen}
+                aria-controls="lp-mobile-menu"
+                aria-label={t('القائمة')}
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                {menuOpen ? <IconClose width={17} height={17} /> : <IconMenu width={17} height={17} />}
+              </button>
+            </div>
           </div>
-        </div>
 
-        <nav
-          id="lp-mobile-menu"
-          ref={menuPanelRef}
-          className="lp-nav__panel"
-          aria-label={t('روابط الصفحة')}
-          hidden={!menuOpen}
-        >
-            <div className="lp__container lp-nav__panel-inner">
+          <nav
+            id="lp-mobile-menu"
+            ref={menuPanelRef}
+            className="lp-nav__panel"
+            aria-label={t('روابط الصفحة')}
+            hidden={!menuOpen}
+          >
+            <div className="lp-nav__panel-inner">
               {NAV_LINKS.map((link) => (
                 <Link key={link.to} to={link.to} onClick={() => setMenuOpen(false)}>{t(link.label)}</Link>
               ))}
@@ -261,71 +342,80 @@ export default function Landing() {
               <Link to="/login" onClick={() => setMenuOpen(false)}>{t('دخول')}</Link>
               <Link to="/login?mode=register&role=student" onClick={() => setMenuOpen(false)}>{t('ابدأ دلوقتي')}</Link>
             </div>
-        </nav>
-      </header>
+          </nav>
+        </header>
+      </div>
 
       <main id="lp-main">
-        {/* ============ الهيرو: نسخ × معاينة حقيقية من البنك ============ */}
+        {/* ============ Band 1: الهيرو التحريري المتمركز + مسرح العرض السينمائي ============ */}
         <section className="lp-hero">
-          <div className="lp__container lp-hero__inner">
+          <HeroHorizon />
+
+          <div className="lp__container lp-hero__stack">
             <motion.div
-              className="lp-hero__copy"
-              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              className="lp-hero__center"
+              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             >
-              <h1 className="lp-title">
-                {t('من أول مسألة')}
-                <br />
-                <em>{t('لحد لوحة النتائج النهائية')}</em>
-              </h1>
+              <div className="lp-eyebrow">
+                <span className="lp-eyebrow__tag" dir="ltr">JudgeCraft 2026</span>
+                <span>{t('منصة تدريب ومسابقات ICPC')}</span>
+              </div>
+
+              <div className="lp-title-wrap">
+                <span className="lp-sticker lp-sticker--a" aria-hidden="true">
+                  <span className="num" dir="ltr">{problemsCount || '1,048'}</span> {t('مسألة')}
+                </span>
+                <span className="lp-sticker lp-sticker--b" dir="ltr" aria-hidden="true">
+                  C++17 · Python · Java
+                </span>
+                <h1 className="lp-title">
+                  <span className="lp-title__muted">{t('من أول مسألة')}</span>
+                  <br />
+                  <em>{t('لحد لوحة النتائج النهائية')}</em>
+                </h1>
+              </div>
 
               <p className="lp-lead">
                 {t('بنك مسائل مصنّف بالموضوع والمستوى، تلميحات تدريجية بخصم واضح، ومحرر كود — وبعدها لوحة مدرب ومحاكاة مسابقة. التسليم الواحد بيغذّي التدريب والترتيب وتقرير المدرب.')}
               </p>
 
               <div className="lp-cta">
-                <Link to="/login?mode=register&role=student" className="btn btn--primary lp-btn-glow">
+                <Link to="/login?mode=register&role=student" className="lp-btn-white lp-btn-white--lg">
                   {t('ابدأ التدريب')}
                   <span className="lp-arrow-swap" aria-hidden="true">
                     <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__a" />
                     <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__b" />
                   </span>
                 </Link>
-                <Link to="/problems" className="btn btn--secondary">{t('استكشف المنصة')}</Link>
-              </div>
-
-              <div className="lp-hero__caps" aria-label={t('قدرات المنصة')}>
-                <span dir="ltr">C++17 · Python 3 · Java 17</span>
-                <span aria-hidden="true">·</span>
-                <span>{t('تلميحات بخصم')} <span dir="ltr">0% / 10% / 20%</span></span>
+                <Link to="/cf-postmortem" className="lp-btn-glass">
+                  {t('جرّب تحليل Codeforces')}
+                </Link>
+                <Link to="/problems" className="lp-btn-link">
+                  {t('تصفح المسائل')}
+                  <IconArrow width={14} height={14} className="lp-icon-arrow" />
+                </Link>
               </div>
 
               {stats && (
-                <dl className="lp-hero__stats">
+                <dl className="lp-metrics">
                   {problemsCount && (
-                    <div>
+                    <div className="lp-metrics__item">
                       <dt className="num" dir="ltr">{problemsCount}</dt>
                       <dd>{t('مسألة منشورة في البنك')}</dd>
                     </div>
                   )}
                   {testsCount && (
-                    <div>
+                    <div className="lp-metrics__item">
                       <dt className="num" dir="ltr">{testsCount}</dt>
                       <dd>{t('اختبار بيتحسب عليه الحل')}</dd>
                     </div>
                   )}
-                  {Number(stats?.contests) > 0 ? (
-                    <div>
-                      <dt className="num" dir="ltr">{contestsCount}</dt>
-                      <dd>{t('مسابقة عامة')}</dd>
-                    </div>
-                  ) : (
-                    <div>
-                      <dt className="num" dir="ltr">3</dt>
-                      <dd>{t('لغات برمجة مدعومة')}</dd>
-                    </div>
-                  )}
+                  <div className="lp-metrics__item">
+                    <dt className="num" dir="ltr">{Number(stats?.contests) > 0 ? contestsCount : '3'}</dt>
+                    <dd>{Number(stats?.contests) > 0 ? t('مسابقة عامة') : t('لغات برمجة مدعومة')}</dd>
+                  </div>
                 </dl>
               )}
 
@@ -337,55 +427,172 @@ export default function Landing() {
               )}
             </motion.div>
 
+            {/* مسرح العرض السينمائي التفاعلي بعرض الصفحة */}
             <motion.div
-              className="lp-hero__visual"
-              initial={reduceMotion ? false : { opacity: 0, x: document.documentElement.dir === 'rtl' ? -28 : 28, scale: 0.97 }}
-              animate={reduceMotion ? undefined : { opacity: 1, x: 0, scale: 1 }}
-              transition={{ duration: 0.72, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+              className="lp-workbench"
+              initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.985 }}
+              animate={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.72, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="lp-stage">
-                <div className="lp-stage__head">
-                  <div className="lp-stage__tabs" role="tablist" aria-label={t('معاينة المنصة')}>
-                    {[
-                      { id: 'bank', label: t('بنك المسائل') },
-                      { id: 'ide', label: t('المحرر التفاعلي') },
-                      { id: 'contest', label: t('محاكاة ICPC') },
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={heroTab === tab.id}
-                        className={`lp-stage__tab${heroTab === tab.id ? ' lp-stage__tab--active' : ''}`}
-                        onClick={() => setHeroTab(tab.id)}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
+              <div className="lp-workbench__chrome">
+                <div className="lp-dots" aria-hidden="true">
+                  <span /><span /><span />
                 </div>
-                <div className="lp-stage__body" role="tabpanel">
-                  {heroTab === 'bank' && (
-                    <ProblemBankPreview
-                      problems={problems}
-                      loading={problemsLoading}
-                      failed={problemsFailed}
-                      judgingOn={judgingOn}
-                    />
-                  )}
-                  {heroTab === 'ide' && <SolvePreview judgingOn={judgingOn} />}
-                  {heroTab === 'contest' && <ContestPreview />}
+                <div className="lp-stage__tabs" role="tablist" aria-label={t('معاينة المنصة')}>
+                  {[
+                    { id: 'bank', label: t('بنك المسائل') },
+                    { id: 'ide', label: t('المحرر التفاعلي') },
+                    { id: 'contest', label: t('محاكاة ICPC') },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={heroTab === tab.id}
+                      className={`lp-stage__tab${heroTab === tab.id ? ' lp-stage__tab--active' : ''}`}
+                      onClick={() => setHeroTab(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
+                <span className="lp-workbench__meta num" dir="ltr">C++17 · Python 3 · Java 17</span>
+              </div>
+
+              <div className="lp-stage__body" role="tabpanel">
+                {heroTab === 'bank' && (
+                  <ProblemBankPreview
+                    problems={problems}
+                    loading={problemsLoading}
+                    failed={problemsFailed}
+                    judgingOn={judgingOn}
+                  />
+                )}
+                {heroTab === 'ide' && <SolvePreview judgingOn={judgingOn} />}
+                {heroTab === 'contest' && <ContestPreview />}
               </div>
             </motion.div>
           </div>
         </section>
 
-        {/* ============ البداية: اختار مسارك بسرعة ============ */}
+        {/* شريط رعاة الهاكاثون المتحرك */}
+        <SponsorMarquee />
+
+        {/* ============ Band 2: شبكة Bento غير متماثلة (12 عمود) ============ */}
+        <RevealSection className="lp-section" aria-labelledby="lp-bento-title">
+          <div className="lp__container">
+            <div className="lp-section__head">
+              <SectionLabel num="01">{t('المنصة')}</SectionLabel>
+              <h2 className="lp-section__title" id="lp-bento-title">
+                {t('أدوات مصممة للسباق الحقيقي')}
+              </h2>
+              <p className="lp-section__note">
+                {t('من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.')}
+              </p>
+            </div>
+
+            <div className="lp-bento">
+              {/* 01 · Flagship Codeforces Team Post-Mortem (7 cols) */}
+              <article className="lp-bento__card lp-bento__card--wide">
+                <div className="lp-bento__meta" dir="ltr">01 · CODEFORCES</div>
+                <h3 className="lp-bento__title">{t('تحليل جولة الفريق بعد Codeforces')}</h3>
+                <p className="lp-bento__desc">
+                  {t('كشف الفترات الميتة، المسألة المصيدة، وحساب الجزاء التقديري لـ ICPC من تسليمات فريقك.')}
+                </p>
+                <PostMortemMiniVisual t={t} />
+                <Link to="/cf-postmortem" className="lp-feature__cta">
+                  {t('افتح محلّل Codeforces')}
+                  <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                </Link>
+              </article>
+
+              {/* 02 · Interactive IDE (5 cols) */}
+              <article className="lp-bento__card lp-bento__card--narrow">
+                <div className="lp-bento__meta" dir="ltr">02 · ONLINE IDE</div>
+                <h3 className="lp-bento__title">{t('محرر كود وتجربة فورية')}</h3>
+                <p className="lp-bento__desc">
+                  {t('تشغيل الأمثلة أو مدخل مخصص قبل التسليم الرسمي مع حفظ تلقائي للمسودات.')}
+                </p>
+                <div className="lp-bento-ide" aria-hidden="true">
+                  <div className="lp-bento-ide__bar" dir="ltr">
+                    <span>main.cpp</span>
+                    <span className="lp-mini-pill lp-mini-pill--accent">Run Ctrl↵</span>
+                  </div>
+                  <div className="lp-bento-ide__verdict">
+                    <span className="badge badge--live">
+                      <IconCheck width={12} height={12} /> {t('مقبول')}
+                    </span>
+                    <span className="num" dir="ltr">42ms · 3.1MB · +100</span>
+                  </div>
+                </div>
+                <Link to="/problems" className="lp-feature__cta">
+                  {t('افتح بنك المسائل')}
+                  <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                </Link>
+              </article>
+
+              {/* 03 · Live ICPC Contest (5 cols) */}
+              <article className="lp-bento__card lp-bento__card--narrow">
+                <div className="lp-bento__meta" dir="ltr">03 · LIVE CONTEST</div>
+                <h3 className="lp-bento__title">{t('محاكاة ICPC بوقت حقيقي')}</h3>
+                <p className="lp-bento__desc">
+                  {t('تايمر فعلي وترتيب بالحلول والجزاء (+20) مع تجميد اللوحة قبل النهاية.')}
+                </p>
+                <div className="lp-bento-contest" aria-hidden="true">
+                  <div className="lp-bento-contest__timer num" dir="ltr">02:14:36</div>
+                  <div className="lp-bento-contest__cells" dir="ltr">
+                    <span className="cell cell--first">A · 0:12</span>
+                    <span className="cell cell--solved">B · 0:31</span>
+                    <span className="cell cell--tried">C · −1</span>
+                  </div>
+                </div>
+                <Link to="/contest" className="lp-feature__cta">
+                  {t('افتح المحاكاة الحية')}
+                  <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                </Link>
+              </article>
+
+              {/* 04 · Coach & Mastery Heatmap (7 cols) */}
+              <article className="lp-bento__card lp-bento__card--wide">
+                <div className="lp-bento__meta" dir="ltr">04 · TEAM ANALYTICS</div>
+                <h3 className="lp-bento__title">{t('لوحة المدرب وخريطة الإتقان')}</h3>
+                <p className="lp-bento__desc">
+                  {t('إتقان كل عضو في المواضيع الأساسية من التسليمات الفعلية، من غير جداول يدوية.')}
+                </p>
+                <div className="lp-bento-heat" aria-hidden="true">
+                  <span />
+                  {BENTO_TOPICS.map((topic) => (
+                    <span key={topic} className="lp-bento-heat__col" dir="ltr">{topic}</span>
+                  ))}
+                  {BENTO_HEAT.map((row) => (
+                    <Fragment key={row.name}>
+                      <span className="lp-bento-heat__name" dir="ltr">{row.name}</span>
+                      {row.scores.map((val, idx) => (
+                        <span
+                          key={`${row.name}-${BENTO_TOPICS[idx]}`}
+                          className="lp-bento-heat__cell num"
+                          style={{ background: `rgba(34, 211, 174, ${(0.09 + (val / 100) * 0.44).toFixed(2)})` }}
+                        >
+                          {val}
+                        </span>
+                      ))}
+                    </Fragment>
+                  ))}
+                </div>
+                <Link to="/coach" className="lp-feature__cta">
+                  {t('افتح لوحة المدرب')}
+                  <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                </Link>
+              </article>
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* ============ Band 3: طريقان — طالب ومدرب ============ */}
         <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-journey-title">
           <div className="lp__container">
             <div className="lp-section__head">
-              <SectionLabel>{t('إزاي تبدأ')}</SectionLabel>
+              <SectionLabel num="02">{t('إزاي تبدأ')}</SectionLabel>
               <h2 className="lp-section__title" id="lp-journey-title">{t('طريقان — طالب ومدرب')}</h2>
               <p className="lp-section__note">{t('نفس المنصة ونفس البيانات. الفرق في اللي بتعمله أول ما تدخل.')}</p>
             </div>
@@ -436,141 +643,12 @@ export default function Landing() {
           </div>
         </RevealSection>
 
-        {/* ============ 02 التدريب ============ */}
-        <RevealSection className="lp-section" aria-labelledby="lp-practice-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel>{t('التدريب')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-practice-title">
-                {t('مسائل مصنّفة، وتلميحات تفتح واحدة واحدة')}
-              </h2>
-            </div>
-
-            <div className="lp-feature lp-feature--wide">
-              <FeatureCopy
-                t={t}
-                title={t('من البنك للمحرر في خطوتين')}
-                line={t('كل مسألة ليها موضوع ومستوى ونقاط، ونسبة الحل بتتحسب من التسليمات الفعلية. التلميحات تلات مستويات، وكل فتح بيتسجل على السيرفر وبيخصم من نقاط التسليم.')}
-                bullets={[
-                  t('فلترة وبحث بالموضوع والمستوى — والفلتر ظاهر في الرابط'),
-                  t('بيان بالعربي، وبالإنجليزي للمسائل المترجمة'),
-                  t('محرر C++17 وPython 3 وJava 17 من غير ما تثبّت حاجة'),
-                  t('نقاط التسليم بتتخصم حسب التلميحات اللي فتحتها'),
-                ]}
-                ctaTo="/problems"
-                ctaLabel={t('افتح بنك المسائل')}
-              />
-              <SolvePreview judgingOn={judgingOn} />
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ============ 03 تحليل الفرق ============ */}
-        <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-coach-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel>{t('تحليل الفرق')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-coach-title">
-                {t('المدرب بيشوف الفريق من نفس التسليمات')}
-              </h2>
-            </div>
-
-            <div className="lp-feature lp-feature--flip">
-              <FeatureCopy
-                t={t}
-                title={t('من غير ما تسأل حد وصل لفين')}
-                line={t('لوحة المدرب بتتجمع من تسليمات الأعضاء الفعلية: مين حل إيه، ونسبة القبول، وآخر نشاط، وخريطة إتقان لكل عضو في كل موضوع.')}
-                bullets={[
-                  t('أعضاء نشطين ومتوسط نسبة قبول الفريق'),
-                  t('إتقان بالموضوع لكل عضو، وأضعف موضوع ظاهر على طول'),
-                  t('تنبيهات بتتولّد من بيانات التدريب نفسها'),
-                  t('نشاط الأسبوع وخط زمني للتسليمات'),
-                ]}
-                ctaTo="/coach"
-                ctaLabel={t('افتح لوحة المدرب')}
-              />
-              <CoachPreview />
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ============ 04 محاكاة المسابقة ============ */}
-        <RevealSection className="lp-section" aria-labelledby="lp-sim-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel>{t('محاكاة المسابقة')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-sim-title">
-                {t('مسابقة بتايمر حقيقي ونتائج ICPC')}
-              </h2>
-            </div>
-
-            <div className="lp-feature">
-              <FeatureCopy
-                t={t}
-                title={t('نفس قواعد الترتيب — من غير جدول يدوي')}
-                line={t('محاكاة كاملة من وقت البداية للنهاية الحقيقيين: ترتيب بعدد الحلول ثم الجزاء (+20 لكل محاولة غلط)، وتجميد للوحة قبل النهاية، وتغذية بآخر التسليمات.')}
-                bullets={[
-                  t('التايمر بيتحسب من وقت البداية والنهاية الفعليين'),
-                  t('خلايا المسائل: وقت الحل، أول حل، والمحاولات الغلط'),
-                  t('حالة كل مسألة: اتحلت عند كام فريق ومين أول حل'),
-                ]}
-                ctaTo="/contest"
-                ctaLabel={t('افتح المحاكاة الحية')}
-              />
-              <ContestPreview />
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ============ 05 المجتمع — شريط أصغر ============ */}
-        <RevealSection className="lp-section lp-section--community" aria-labelledby="lp-community-title">
-          <div className="lp__container">
-            <div className="lp-community">
-              <div className="lp-community__copy">
-                <SectionLabel>{t('المجتمع')}</SectionLabel>
-                <div className="lp-feature__head">
-                  <h2 className="lp-feature__title lp-feature__title--inline" id="lp-community-title">
-                    {t('إعلانات ونقاش — جوه المنصة')}
-                  </h2>
-                </div>
-                <p className="lp-feature__line">
-                  {t('لوحة إعلانات للمدربين والأدمن، ونقاش على كل مسألة للمسجّلين — بدل ما الكلام يتوزع بين الشات والملفات.')}
-                </p>
-                <Link to="/community" className="lp-feature__cta">
-                  {t('افتح المجتمع')}
-                  <IconArrow width={15} height={15} className="lp-icon-arrow" />
-                </Link>
-              </div>
-              <CommunityPreview />
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ============ أسئلة بتتكرر ============ */}
-        <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-faq-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel>{t('أسئلة بتتكرر')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-faq-title">{t('ابدأ وأنت عارف الخطوة الجاية')}</h2>
-              <p className="lp-section__note">{t('إجابات سريعة عن المسائل والتلميحات والفرق والمسابقات.')}</p>
-            </div>
-            <div className="lp-faq">
-              {FAQ_ITEMS.map(({ question, answer }) => (
-                <details className="lp-faq__item" key={question}>
-                  <summary>{t(question)}</summary>
-                  <p>{t(answer)}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* ============ الهاكاثون والرعاة ============ */}
+        {/* ============ Band 4: الهاكاثون والرعاة ============ */}
         <RevealSection className="lp-section lp-section--hack" aria-labelledby="lp-hack-title">
           <div className="lp__container">
             <div className="lp-hack">
               <div className="lp-hack__intro">
-                <SectionLabel>{t('الهاكاثون')}</SectionLabel>
+                <SectionLabel num="03">{t('الهاكاثون')}</SectionLabel>
                 <h2 className="lp-hack__title" id="lp-hack-title">
                   {t('Judge Hackathon 2026 — منصة ICPC Hub كمشروع تقديم')}
                 </h2>
@@ -602,6 +680,26 @@ export default function Landing() {
             <HackathonSponsors />
           </div>
         </RevealSection>
+
+        {/* ============ أسئلة بتتكرر ============ */}
+        <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-faq-title">
+          <div className="lp__container">
+            <div className="lp-section__head">
+              <SectionLabel num="04">{t('أسئلة بتتكرر')}</SectionLabel>
+              <h2 className="lp-section__title" id="lp-faq-title">{t('ابدأ وأنت عارف الخطوة الجاية')}</h2>
+              <p className="lp-section__note">{t('إجابات سريعة عن المسائل والتلميحات والفرق والمسابقات.')}</p>
+            </div>
+
+            <div className="lp-faq">
+              {FAQ_ITEMS.map(({ question, answer }) => (
+                <details className="lp-faq__item" key={question}>
+                  <summary>{t(question)}</summary>
+                  <p>{t(answer)}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </RevealSection>
       </main>
 
       <footer className="lp-footer">
@@ -616,8 +714,8 @@ export default function Landing() {
               <h3>{t('المنصة')}</h3>
               <Link to="/problems">{t('بنك المسائل')}</Link>
               <Link to="/contest">{t('المسابقات')}</Link>
+              <Link to="/cf-postmortem">{t('تحليل Codeforces')}</Link>
               <Link to="/coach">{t('لوحة المدرب')}</Link>
-              <Link to="/community">{t('المجتمع')}</Link>
             </nav>
 
             <nav className="lp-footer__col" aria-label={t('الحساب')}>
