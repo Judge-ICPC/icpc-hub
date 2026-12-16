@@ -1,4 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { CopyButton, RunResult } from '../components/SolveRunPanels';
+import { loadDraft, saveDraft, clearDraft } from '../lib/drafts.js';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import NotFound from '../components/NotFound';
@@ -9,7 +11,7 @@ import StudyResources from '../components/StudyResources';
 import NextSteps from '../components/NextSteps';
 import '../styles/community.css';
 import PracticeTicker from '../components/PracticeTicker';
-import { freshCodeBuffers } from '../lib/uiMaps.js';
+import { freshCodeBuffers, starterCode } from '../lib/uiMaps.js';
 import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { resolveSubmissionContest } from '../lib/contestContext.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
@@ -22,6 +24,7 @@ import {
   getProblem,
   openHint,
   submitSolution,
+  runCode,
   getSubmission,
   recheckSubmission,
   requestCodeReview,
@@ -110,22 +113,71 @@ export default function ProblemSolve() {
 
   const code = codes[language] ?? '';
 
+  // تجربة الكود (Run) منفصلة عن التسليم الرسمي: مفيش صف في الداتابيز ولا عقوبة.
+  const [consoleTab, setConsoleTab] = useState('samples'); // samples | custom | verdict
+  const [customInput, setCustomInput] = useState('');
+  const [running, setRunning] = useState(false);
+  const [runResult, setRunResult] = useState(null);
+  const [runError, setRunError] = useState(null);
+  const [saveState, setSaveState] = useState('saved');
+  const [focusMode, setFocusMode] = useState(false);
+
   // لازم تكون ثابتة الهوية: المحرر بيعيد ضبط نفسه كل مرة تتغير فيها هوية
   // الـonChange، وده كان بيخلي اللصق يتقطع أثناء الكتابة.
   const handleCodeChange = useCallback((value) => {
     setCodes((prev) => ({ ...prev, [language]: value }));
   }, [language]);
 
+  const problemSlug = problem?.slug;
   useEffect(() => {
-    // مسألة تانية = مسودة جديدة: كود المسألة اللي فاتت مايفضلش في المحرر.
-    setCodes(freshCodeBuffers());
+    // مسألة تانية = مسودة جديدة: نرجع مسودة المسألة دي المحفوظة على الجهاز لو موجودة،
+    // وكود المسألة اللي فاتت مايفضلش في المحرر.
+    const buffers = freshCodeBuffers();
+    if (problemSlug) {
+      for (const key of Object.keys(buffers)) {
+        const draft = loadDraft(problemSlug, key);
+        if (draft) buffers[key] = draft;
+      }
+    }
+    setCodes(buffers);
+    setRunResult(null);
+    setRunError(null);
+    setConsoleTab('samples');
     setVerdict(null);
     setSubmitError(null);
     setReview(null);
     setReviewError(null);
     setReviewNote(null);
     setHintError(null);
-  }, [id]);
+  }, [id, problemSlug]);
+
+  // حفظ تلقائي حقيقي على الجهاز (بعد سكون بسيط في الكتابة).
+  useEffect(() => {
+    if (!problemSlug) return undefined;
+    setSaveState('saving');
+    const timer = setTimeout(() => {
+      saveDraft(problemSlug, language, code, starterCode[language]);
+      setSaveState('saved');
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [code, language, problemSlug]);
+
+  const resetCode = () => {
+    if (!problemSlug) return;
+    if (!window.confirm(t('هترجّع الكود الابتدائي وتمسح مسودتك للغة دي؟'))) return;
+    clearDraft(problemSlug, language);
+    setCodes((prev) => ({ ...prev, [language]: starterCode[language] }));
+  };
+
+  // الخروج من وضع التركيز بـEsc
+  useEffect(() => {
+    if (!focusMode) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setFocusMode(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusMode]);
 
   // مزامنة التلميحات مع المسألة اللي اتحملت (المفتوح بس في وضع الـ API)
   useEffect(() => {
@@ -178,6 +230,7 @@ export default function ProblemSolve() {
       return;
     }
     setJudging(true);
+    setConsoleTab('verdict');
     setVerdict(null);
     setSubmitError(null);
     setReview(null);
@@ -248,6 +301,33 @@ export default function ProblemSolve() {
       );
     } finally {
       setJudging(false);
+    }
+  };
+
+  const run = async () => {
+    if (!problem || running || judging) return;
+    if (!currentUser()) {
+      setRunError(t('سجّل دخولك الأول عشان تجرّب الكود'));
+      if (consoleTab === 'verdict') setConsoleTab('samples');
+      return;
+    }
+    const custom = consoleTab === 'custom';
+    if (consoleTab === 'verdict') setConsoleTab('samples');
+    setRunning(true);
+    setRunError(null);
+    setRunResult(null);
+    try {
+      const payload = { problem_id: problem.id, language, code };
+      if (custom) payload.custom_input = customInput;
+      setRunResult(await runCode(payload));
+    } catch (err) {
+      setRunError(
+        isOnline()
+          ? err?.message || t('التجربة فشلت')
+          : t('مفيش نت دلوقتي — التجربة محتاجة اتصال. الكود بتاعك لسه في المحرر.'),
+      );
+    } finally {
+      setRunning(false);
     }
   };
 
@@ -334,7 +414,7 @@ export default function ProblemSolve() {
         </div>
       )}
 
-      <div className="solve">
+      <div className={`solve${focusMode ? ' solve--focus' : ''}`}>
         {/* بيان المسألة */}
         <article className="statement">
           <div className="statement__head">
@@ -438,14 +518,31 @@ export default function ProblemSolve() {
                   <div key={index} style={{ marginTop: 8 }}>
                     <div className="sample">
                       <div>
-                        <div className="sample__label">input</div>
+                        <div className="sample__label">
+                          input
+                          <CopyButton text={sample.input} />
+                        </div>
                         <pre>{sample.input}</pre>
                       </div>
                       <div>
-                        <div className="sample__label">output</div>
+                        <div className="sample__label">
+                          output
+                          <CopyButton text={sample.output} />
+                        </div>
                         <pre>{sample.output}</pre>
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      className="sample__try"
+                      onClick={() => {
+                        setCustomInput(sample.input);
+                        setConsoleTab('custom');
+                        setRunResult(null);
+                      }}
+                    >
+                      {t('جرّبه في الكونسول كمدخل مخصص')}
+                    </button>
                     {sample.note && (
                       <p dir="auto" style={{ fontSize: 12.5, color: 'var(--muted-2)', marginTop: 8 }}>
                         {sample.note}
@@ -479,20 +576,45 @@ export default function ProblemSolve() {
                   {t('مسابقة: {name}', { name: contestCtx.name })}
                 </Link>
               )}
-              <span className="badge badge--muted">
-                <span className="dot" style={{ background: 'var(--accent)' }} />
-                {t('حفظ تلقائي')}
+              <span className="badge badge--muted" role="status">
+                <span className="dot" style={{ background: saveState === 'saved' ? 'var(--accent)' : 'var(--muted)' }} />
+                {saveState === 'saved' ? t('اتحفظ على جهازك ✓') : t('بيحفظ…')}
               </span>
+              <button className="btn btn--ghost btn--sm" type="button" onClick={resetCode}>
+                {t('إعادة ضبط')}
+              </button>
+              <button
+                className="btn btn--ghost btn--sm"
+                type="button"
+                onClick={() => setFocusMode((v) => !v)}
+                aria-pressed={focusMode}
+              >
+                {focusMode ? t('خروج من التركيز') : t('وضع التركيز')}
+              </button>
               <span className="editor-bar__spacer" />
               {currentUser() ? (
                 <>
-                  <button className="btn btn--ghost btn--sm" type="button" onClick={submit} disabled={judging}>
-                    <IconPlay width={14} height={14} />
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    type="button"
+                    onClick={run}
+                    disabled={judging || running}
+                    title={t('تشغيل على العينات (Ctrl+Enter)')}
+                  >
+                    {running ? <span className="spinner" /> : <IconPlay width={14} height={14} />}
                     {t('تشغيل')}
+                    <kbd className="kbd">Ctrl↵</kbd>
                   </button>
-                  <button className="btn btn--primary btn--sm" type="button" onClick={submit} disabled={judging}>
+                  <button
+                    className="btn btn--primary btn--sm"
+                    type="button"
+                    onClick={submit}
+                    disabled={judging}
+                    title={t('تسليم رسمي (Ctrl+Shift+Enter)')}
+                  >
                     <IconSend width={14} height={14} />
                     {t('تسليم')}
+                    <kbd className="kbd kbd--on-accent">Ctrl⇧↵</kbd>
                   </button>
                 </>
               ) : (
@@ -524,20 +646,78 @@ export default function ProblemSolve() {
                 value={code}
                 onChange={handleCodeChange}
                 language={language}
+                height={focusMode ? '64vh' : '440px'}
+                onRun={currentUser() ? run : undefined}
+                onSubmit={currentUser() ? submit : undefined}
               />
             </Suspense>
           </div>
 
-          <div className={`console ${verdict?.label === 'Accepted' ? 'console--ok' : ''}`}>
+          <div className={`console ${consoleTab === 'verdict' && verdict?.label === 'Accepted' ? 'console--ok' : ''}`}>
             <div className="console__head">
-              <span>{t('النتيجة')}</span>
+              <div className="console__tabs" role="tablist" aria-label={t('النتيجة')}>
+                {[
+                  ['samples', t('العينات المعلنة')],
+                  ['custom', t('مدخل مخصص')],
+                  ['verdict', t('الحكم الرسمي')],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={consoleTab === key}
+                    className={`console__tab${consoleTab === key ? ' console__tab--active' : ''}`}
+                    onClick={() => setConsoleTab(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <span className="badge badge--muted" style={{ marginInlineStart: 'auto' }}>
                 {languages[language].label}
               </span>
             </div>
+            {consoleTab !== 'verdict' && (
+              <div className="console__body" role="status" aria-live="polite">
+                {consoleTab === 'custom' && (
+                  <div className="custom-input">
+                    <label className="custom-input__label" htmlFor="custom-stdin">
+                      {t('مدخل (stdin)')}
+                    </label>
+                    <textarea
+                      id="custom-stdin"
+                      className="custom-input__area"
+                      dir="ltr"
+                      spellCheck={false}
+                      rows={5}
+                      value={customInput}
+                      maxLength={16000}
+                      placeholder={t('اكتب مدخلك هنا…')}
+                      onChange={(e) => setCustomInput(e.target.value)}
+                    />
+                  </div>
+                )}
+                {running && (
+                  <div className="console__verdict" style={{ color: 'var(--muted)' }}>
+                    <span className="spinner" />
+                    {t('بيشتغل…')}
+                  </div>
+                )}
+                {!running && !runResult && !runError && (
+                  <span className="console__hint">
+                    {consoleTab === 'custom'
+                      ? t('اكتب مدخل واضغط «تشغيل» عشان تشوف مخرجات كودك.')
+                      : t('اضغط «تشغيل» عشان تجرّب كودك على العينات من غير ما تسلّم.')}{' '}
+                    {t('التجربة مش بتتحسب تسليم ومفيش عليها عقوبة وقت.')}
+                  </span>
+                )}
+                {runError && <div className="console__verdict" style={{ color: 'var(--hard)' }}>{runError}</div>}
+                {runResult && (runResult.mode === 'custom') === (consoleTab === 'custom') && <RunResult result={runResult} />}
+              </div>
+            )}
             {/* النتيجة بتوصل بعد التصحيح من غير أي تفاعل — aria-live بيخلي
                 قارئ الشاشة يعلنها بدل ما المستخدم يفضل مستني في السكات. */}
-            <div className="console__body" role="status" aria-live="polite">
+            <div className="console__body" role="status" aria-live="polite" hidden={consoleTab !== 'verdict'}>
               {judging && (
                 <div className="console__verdict" style={{ color: 'var(--muted)' }}>
                   <span className="spinner" />
@@ -592,24 +772,38 @@ export default function ProblemSolve() {
                       <Link to="/review">{t('مراجعة اليوم')}</Link>
                     </p>
                   )}
-                  <div className="console__row">
-                    <span>{t('زمن التنفيذ')}</span>
-                    <span className="num" style={{ color: 'var(--text-dim)' }}>
-                      {Number.isFinite(verdict.timeMs) ? `${verdict.timeMs}ms` : '—'}
-                    </span>
+                  <div className="vstats">
+                    <div className="vstat">
+                      <span className="vstat__label">{t('زمن التنفيذ')}</span>
+                      <span className="vstat__value num">
+                        {Number.isFinite(verdict.timeMs) ? `${verdict.timeMs}ms` : '—'}
+                      </span>
+                    </div>
+                    <div className="vstat">
+                      <span className="vstat__label">{t('الذاكرة')}</span>
+                      <span className="vstat__value num">
+                        {Number.isFinite(verdict.memoryKb) ? `${(verdict.memoryKb / 1024).toFixed(1)}MB` : '—'}
+                      </span>
+                    </div>
+                    <div className="vstat">
+                      <span className="vstat__label">{t('النقاط')}</span>
+                      <span className="vstat__value vstat__value--accent num">+{verdict.points ?? 0}</span>
+                    </div>
                   </div>
-                  <div className="console__row">
-                    <span>{t('الذاكرة')}</span>
-                    <span className="num" style={{ color: 'var(--text-dim)' }}>
-                      {Number.isFinite(verdict.memoryKb) ? `${(verdict.memoryKb / 1024).toFixed(1)}MB` : '—'}
-                    </span>
-                  </div>
-                  <div className="console__row">
-                    <span>{t('النقاط')}</span>
-                    <span className="num" style={{ color: 'var(--accent)' }}>
-                      +{verdict.points ?? 0}
-                    </span>
-                  </div>
+                  {verdict.total > 0 && (
+                    <div
+                      className="vbar"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={verdict.total}
+                      aria-valuenow={verdict.passed ?? 0}
+                    >
+                      <span
+                        className={`vbar__fill${verdict.label === 'Accepted' ? '' : ' vbar__fill--bad'}`}
+                        style={{ width: `${Math.round(((verdict.passed ?? 0) / verdict.total) * 100)}%` }}
+                      />
+                    </div>
+                  )}
 
                   {verdict.compileOutput && (
                     <pre
@@ -631,17 +825,14 @@ export default function ProblemSolve() {
                   )}
 
                   {verdict.samples.length > 0 && (
-                    <div style={{ marginTop: 10 }}>
+                    <div className="sample-pills">
                       {verdict.samples.map((test) => (
-                        <div className="console__row" key={test.index}>
-                          <span>{t('العينة #{n}', { n: test.index + 1 })}</span>
-                          <span
-                            className="num"
-                            style={{ color: test.status === 'pass' ? 'var(--accent)' : 'var(--hard)' }}
-                          >
-                            {test.status === 'pass' ? t('نجحت') : t('فشلت')}
-                          </span>
-                        </div>
+                        <span
+                          key={test.index}
+                          className={`runcase__pill ${test.status === 'pass' ? 'runcase__pill--ok' : 'runcase__pill--bad'}`}
+                        >
+                          {t('العينة #{n}', { n: test.index + 1 })} · {test.status === 'pass' ? t('نجحت') : t('فشلت')}
+                        </span>
                       ))}
                     </div>
                   )}

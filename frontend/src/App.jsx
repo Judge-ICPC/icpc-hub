@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import AdminRoute from './components/AdminRoute';
 import { useT } from './i18n/index.js';
 import { lazyWithRetry } from './lib/lazyChunk.js';
+import CommandPalette from './components/CommandPalette';
 
 // الصفحة الرئيسية وتسجيل الدخول بيتحمّلوا مع أول تحميل، والباقي عند فتح صفحته
 // بس، عشان الحزمة الأولى تفضل صغيرة على الموبايل.
@@ -110,6 +111,7 @@ export default function App() {
     <>
       <RecoveryRedirect />
       <SessionExpiryRedirect />
+      <CommandPalette />
       <Suspense fallback={<div className="route-loading" role="status">{t('جاري التحميل…')}</div>}>
       <Routes>
       <Route path="/" element={<Landing />} />

@@ -254,6 +254,9 @@ export const openHint = (slug) => api.post(`/api/problems/${encodeURIComponent(s
 
 export const submitSolution = (payload) => api.post('/api/submissions', payload);
 
+/** تجربة الكود على الأمثلة أو مدخل مخصص — مش تسليم رسمي ومفيش عقوبة وقت. */
+export const runCode = (payload) => api.post('/api/submissions/run', payload);
+
 export const getSubmission = (id) => api.get(`/api/submissions/${encodeURIComponent(id)}`);
 // صاحب التسليم بس: يسمح لزمايله في الفريق يشوفوا الكود ويراجعوه، أو يقفلها تاني.
 export const setSubmissionSharing = (id, shared) =>

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconMenu } from './Icons';
+import { IconMenu, IconSearch } from './Icons';
+import { OPEN_PALETTE_EVENT } from './CommandPalette';
 import MobileNav from './MobileNav';
 import { useT } from '../i18n/index.js';
 import LanguageSwitch from './LanguageSwitch';
@@ -33,6 +34,16 @@ export default function Topbar({ title, crumb }) {
         </div>
 
         <div className="topbar__actions">
+          <button
+            className="topbar__search"
+            type="button"
+            aria-label={t('بحث')}
+            onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
+          >
+            <IconSearch width={15} height={15} />
+            <span className="topbar__search-text">{t('بحث…')}</span>
+            <kbd className="kbd">Ctrl K</kbd>
+          </button>
           <button
             ref={menuRef}
             className="topbar__menu btn btn--ghost btn--sm"

@@ -71,6 +71,22 @@ export const submissionSchema = z.object({
     .refine((v) => !v.includes('\u0000'), 'الكود فيه بايت صفري'),
 });
 
+/** تجربة الكود على الأمثلة أو مدخل مخصص — بدون تسجيل تسليم رسمي في الداتابيز. */
+export const runCodeSchema = z.strictObject({
+  problem_id: z.string().uuid(),
+  language: z.enum(['cpp', 'python', 'java']),
+  code: z
+    .string()
+    .min(1, 'الكود فاضي')
+    .max(config.MAX_CODE_BYTES, `الكود أكبر من ${config.MAX_CODE_BYTES} بايت`)
+    .refine((v) => !v.includes('\u0000'), 'الكود فيه بايت صفري'),
+  custom_input: z
+    .string()
+    .max(16384, 'المدخل المخصص أكبر من 16 كيلوبايت')
+    .refine((v) => !v.includes('\u0000'), 'المدخل فيه بايت صفري')
+    .optional(),
+});
+
 /** السماح للزمايل: boolean صريح، من غير أي حقول تانية. */
 export const sharingSchema = z.strictObject({
   shared: z.boolean({ message: 'shared لازم يكون true أو false' }),

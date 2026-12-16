@@ -267,7 +267,11 @@ export async function runOnJudge0(job) {
       const kind = statusOf(row);
       let status = kind;
       if (kind === 'ran') {
-        status = outputsMatch(row.stdout, test.expected_output) ? 'pass' : 'wrong_answer';
+        status = job.customRun
+          ? 'pass'
+          : outputsMatch(row.stdout, test.expected_output)
+            ? 'pass'
+            : 'wrong_answer';
       }
 
       const entry = {
@@ -282,6 +286,13 @@ export async function runOnJudge0(job) {
         entry.actual_preview = String(row.stdout ?? '').slice(0, 300);
         entry.expected_preview = String(test.expected_output ?? '').slice(0, 300);
         entry.diff_index = firstDifference(row.stdout, test.expected_output)?.index ?? null;
+      }
+      if (job.includeSampleOutput && test.is_sample) {
+        entry.stdout_preview = String(row.stdout ?? '').slice(0, 1200);
+        entry.stderr_preview = String(row.stderr ?? '').slice(0, 1200);
+        if (!job.customRun) {
+          entry.expected_preview = String(test.expected_output ?? '').slice(0, 1200);
+        }
       }
       results.push(entry);
     }

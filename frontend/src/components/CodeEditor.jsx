@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { cpp } from '@codemirror/lang-cpp';
 import { python } from '@codemirror/lang-python';
 import { java } from '@codemirror/lang-java';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { EditorView } from '@codemirror/view';
+import { EditorView, keymap } from '@codemirror/view';
+import { Prec } from '@codemirror/state';
 
 import { languages as languageMeta } from '../lib/languages.js';
 
@@ -48,9 +49,24 @@ const editorTheme = EditorView.theme({
  * بيعمل mount لمحرر جديد بالكود بتاع اللغة دي، بدل ما المحرر يفضل شايل نص
  * لغة تانية والـvalue يتغيّر تحته.
  */
-export default function CodeEditor({ value, onChange, language = 'cpp', height = '440px' }) {
+export default function CodeEditor({ value, onChange, language = 'cpp', height = '440px', onRun, onSubmit }) {
+  // الاختصارات بتقرا آخر callbacks من refs، فهوية الـextensions ثابتة ومفيش reconfigure مع كل حرف.
+  const handlers = useRef({ onRun, onSubmit });
+  useEffect(() => {
+    handlers.current = { onRun, onSubmit };
+  }, [onRun, onSubmit]);
+
   const extensions = useMemo(
-    () => [languages[language]?.ext || [], editorTheme],
+    () => [
+      languages[language]?.ext || [],
+      editorTheme,
+      Prec.highest(
+        keymap.of([
+          { key: 'Mod-Shift-Enter', preventDefault: true, run: () => { handlers.current.onSubmit?.(); return true; } },
+          { key: 'Mod-Enter', preventDefault: true, run: () => { handlers.current.onRun?.(); return true; } },
+        ]),
+      ),
+    ],
     [language],
   );
 

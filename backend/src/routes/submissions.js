@@ -14,7 +14,7 @@
  */
 import { Router } from 'express';
 import { db } from '../lib/db.js';
-import { parse, paginationSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
+import { parse, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
 import { submissionLimiter, recheckLimiter } from '../lib/rateLimit.js';
@@ -31,6 +31,7 @@ import { SEALED_MESSAGE, loadSealedProblemIds, problemSealDecision } from '../li
 import { loadOpenedLevel } from '../lib/hintAccess.js';
 import { shouldRecheck, staleClaimIso } from '../lib/recheck.js';
 import { resolveSubmissionAccess } from '../lib/submissionAccess.js';
+import { executeCodeRun } from '../lib/codeRunner.js';
 
 export const submissionsRouter = Router();
 
@@ -202,6 +203,24 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
       created_at: inserted.created_at,
       message: 'التسليم اتسجل وجاري التصحيح',
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * تجربة تفاعلية (Run) على الأمثلة أو مدخل مخصص — بدون إدخال صف في `submissions`
+ * ولا تأثير على لوحة نتائج المسابقات أو عقوبات الوقت.
+ */
+submissionsRouter.post('/run', requireAuth, submissionLimiter, async (req, res, next) => {
+  try {
+    const body = parse(runCodeSchema, req.body);
+    const outcome = await executeCodeRun({
+      db,
+      user: req.user,
+      body,
+    });
+    res.json(outcome);
   } catch (err) {
     next(err);
   }

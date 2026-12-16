@@ -95,7 +95,7 @@ export async function runOnPiston(job) {
     let status = 'pass';
     if (run.signal === 'SIGKILL' || run.signal === 'SIGXCPU') status = 'time_limit';
     else if (run.code !== 0) status = 'runtime_error';
-    else if (!outputsMatch(run.stdout, test.expected_output)) status = 'wrong_answer';
+    else if (!job.customRun && !outputsMatch(run.stdout, test.expected_output)) status = 'wrong_answer';
 
     const entry = { index, status, time_ms: timeMs, memory_kb: memoryKb, is_sample: Boolean(test.is_sample) };
     if (test.is_sample && status !== 'pass') {
@@ -103,10 +103,17 @@ export async function runOnPiston(job) {
       entry.expected_preview = String(test.expected_output ?? '').slice(0, 300);
       entry.diff_index = firstDifference(run.stdout, test.expected_output)?.index ?? null;
     }
+    if (job.includeSampleOutput && test.is_sample) {
+      entry.stdout_preview = String(run.stdout ?? '').slice(0, 1200);
+      entry.stderr_preview = String(run.stderr ?? '').slice(0, 1200);
+      if (!job.customRun) {
+        entry.expected_preview = String(test.expected_output ?? '').slice(0, 1200);
+      }
+    }
     tests.push(entry);
 
-    // أول فشل بيوقف — مش بنحرق باقي التستات على الفاضي
-    if (status !== 'pass') break;
+    // أول فشل بيوقف في التسليم الرسمي — في التجربة التفاعلية بنكمّل العينات.
+    if (status !== 'pass' && !job.includeSampleOutput) break;
   }
 
   return { backend: 'piston', status: 'ok', tests };
