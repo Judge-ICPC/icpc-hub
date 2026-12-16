@@ -17,7 +17,7 @@ import { db } from '../lib/db.js';
 import { parse, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
-import { submissionLimiter, recheckLimiter, coachLimiter } from '../lib/rateLimit.js';
+import { submissionLimiter, recheckLimiter, coachLimiter, reviewLimiter } from '../lib/rateLimit.js';
 import { clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
 import { enqueueSubmission, judgeNow, queueHasRoom } from '../judge/worker.js';
@@ -332,7 +332,7 @@ submissionsRouter.patch('/:id/sharing', requireAuth, async (req, res, next) => {
  *
  * الصلاحية: صاحب التسليم بس (أو أدمن)، والتسليم لازم يكون مقبول.
  */
-submissionsRouter.post('/:id/review', requireAuth, async (req, res, next) => {
+submissionsRouter.post('/:id/review', requireAuth, reviewLimiter, async (req, res, next) => {
   try {
     if (!config.AI_REVIEW_ENABLED) {
       // مش 403: مفيش صلاحية ناقصة، الميزة نفسها مش متظبطة على السيرفر ده.
@@ -380,7 +380,7 @@ submissionsRouter.get('/:id/coach', requireAuth, coachLimiter, async (req, res, 
   try {
     const { data: submission, error } = await db
       .from('submissions')
-      .select('id, user_id, language, verdict, tests_passed, tests_total, problem_id, problems(topic, difficulty)')
+      .select('id, user_id, language, code, verdict, tests_passed, tests_total, problem_id, problems(topic, difficulty)')
       .eq('id', req.params.id)
       .maybeSingle();
     if (error) throw error;
@@ -399,6 +399,7 @@ submissionsRouter.get('/:id/coach', requireAuth, coachLimiter, async (req, res, 
       topic: submission.problems?.topic ?? '',
       difficulty: submission.problems?.difficulty ?? '',
       language: submission.language,
+      code: submission.code,
     });
 
     res.json({ submission_id: submission.id, ...feedback });

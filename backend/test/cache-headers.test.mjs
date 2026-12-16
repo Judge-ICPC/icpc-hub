@@ -81,6 +81,9 @@ test('مسارات الكتابة الحسّاسة عليها حد استخدا�
   const reviews = readFileSync(new URL('../src/routes/reviews.js', import.meta.url), 'utf8');
   assert.match(reviews, /reviewsRouter\.post\('\/', requireAuth, reviewLimiter/, 'المراجعات لازم عليها حد');
 
+  const submissions = readFileSync(new URL('../src/routes/submissions.js', import.meta.url), 'utf8');
+  assert.match(submissions, /submissionsRouter\.post\('\/:id\/review', requireAuth, reviewLimiter/, 'تحليل الكود لازم عليه حد');
+
   const teams = readFileSync(new URL('../src/routes/teams.js', import.meta.url), 'utf8');
   for (const path of ["'/'", "'/join'", "'/leave'"]) {
     const re = new RegExp(`teamsRouter\\.post\\(\\${path}, requireAuth[^\\n]*teamActionLimiter`);

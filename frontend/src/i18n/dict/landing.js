@@ -197,6 +197,14 @@ export default {
   'الرعاة الرئيسيون والبنية التحتية': 'Featured & infrastructure sponsors',
   'رعاة ومنح الهاكاثون': 'Official sponsors & perks',
 
+  // ---- افتتاحية اللاندنج (IntroSequence) ----
+  'مقدمة ICPC Hub': 'ICPC Hub intro',
+  'اقرأ': 'Read',
+  'حل': 'Solve',
+  'زامن': 'Sync',
+  'تسليم واحد. تقدم الفريق كله.': 'One submission. Progress for the whole team.',
+  'تخطّي المقدمة': 'Skip intro',
+
   // ---- التصميم التحريري والـ Bento ----
   'المدرب': 'Coach',
   'تحليل Codeforces': 'CF Post-Mortem',

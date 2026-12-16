@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Brand from '../components/Brand';
 import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
+import IntroSequence, { shouldPlayIntro } from '../components/IntroSequence';
 import {
   BlurText,
   ConstellationCanvas,
@@ -356,11 +357,46 @@ function MiniContestClock({ t }) {
   );
 }
 
+/**
+ * شريط تقدم القراءة — بديل خفيف لـ useScroll/useSpring بتاع Motion.
+ * Motion كان بيعمل read phase لأبعاد الصفحة في أول frame بعد الرسم، فيفرض
+ * style+layout على الـ DOM كله وقت المقدمة (stall ~0.7s). هنا مفيش أي قياس
+ * وقت الـ mount: بنقرأ أبعاد الصفحة بس جوه rAF وقت السكرول الفعلي، وبنكتب
+ * transform مباشرة على العنصر من غير إعادة رندر React.
+ */
+function ScrollProgress() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let raf = 0;
+
+    const paint = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.transform = `scaleX(${progress})`;
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(paint);
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return <div ref={ref} className="lp-progress" style={{ transform: 'scaleX(0)' }} aria-hidden="true" />;
+}
+
 export default function Landing() {
   const t = useT();
   const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 160, damping: 28, restDelta: 0.001 });
   const [heroTab, setHeroTab] = useState('bank');
   const [stats, setStats] = useState(null);
   const [flags, setFlags] = useState(null);
@@ -368,6 +404,7 @@ export default function Landing() {
   const [problemsLoading, setProblemsLoading] = useState(true);
   const [problemsFailed, setProblemsFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [introActive, setIntroActive] = useState(shouldPlayIntro);
   const menuButtonRef = useRef(null);
   const menuPanelRef = useRef(null);
 
@@ -436,12 +473,13 @@ export default function Landing() {
   const contestsCount = formatNumber(stats?.contests);
 
   return (
-    <div className="lp">
+    <div className={`lp${introActive ? ' lp--intro' : ''}`}>
+      <IntroSequence onActiveChange={setIntroActive} />
       <a className="lp__skip" href="#lp-main">{t('تخطي للمحتوى')}</a>
-      {!reduceMotion && <motion.div className="lp-progress" style={{ scaleX }} aria-hidden="true" />}
+      {!reduceMotion && <ScrollProgress />}
 
       {/* شريط عائم كبسولة زجاجي */}
-      <div className="lp-nav-wrap">
+      <div className="lp-nav-wrap" inert={introActive}>
         <header className="lp-nav">
           <div className="lp-nav__inner">
             <Link to="/" className="lp-nav__brand" aria-label="ICPC Hub">
@@ -502,7 +540,7 @@ export default function Landing() {
         </header>
       </div>
 
-      <main id="lp-main">
+      <main id="lp-main" inert={introActive}>
         {/* ============ Band 1: الهيرو التحريري المتمركز + مسرح العرض السينمائي ============ */}
         <section className="lp-hero">
           <ConstellationCanvas />

@@ -10,6 +10,9 @@ import {
 } from 'motion/react';
 
 const SEED_COUNT = 36;
+const TINT_DARK = '34, 211, 174';
+const TINT_LIGHT = '13, 148, 136';
+const CYAN = '6, 182, 212';
 
 /**
  * شبكة رسم بياني خوارزمية متحركة لخلفية الهيرو (Graph Constellation):
@@ -30,6 +33,7 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
     let width = 0;
     let height = 0;
     let rafId = 0;
+    let onScreen = true;
     const pointer = { x: -9999, y: -9999, active: false };
 
     const nodes = Array.from({ length: SEED_COUNT }, (_, i) => {
@@ -51,12 +55,24 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
     function resize() {
       const rect = host.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = Math.max(1, Math.round(rect.width));
+      const nextH = Math.max(1, Math.round(rect.height));
+      const nextCanvasW = Math.round(nextW * dpr);
+      const nextCanvasH = Math.round(nextH * dpr);
+      if (
+        width === nextW &&
+        height === nextH &&
+        canvas.width === nextCanvasW &&
+        canvas.height === nextCanvasH
+      ) {
+        return;
+      }
       const prevW = width;
       const prevH = height;
-      width = Math.max(1, Math.round(rect.width));
-      height = Math.max(1, Math.round(rect.height));
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      width = nextW;
+      height = nextH;
+      canvas.width = nextCanvasW;
+      canvas.height = nextCanvasH;
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -75,9 +91,16 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
     function drawFrame() {
       ctx.clearRect(0, 0, width, height);
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      const rgb = isLight ? '13, 148, 136' : '34, 211, 174';
+      const rgb = isLight ? TINT_LIGHT : TINT_DARK;
       const linkDist = 132;
       const pointerDist = 175;
+      const linkAlpha = isLight ? 0.18 : 0.22;
+      const dotBase = isLight ? 0.28 : 0.34;
+
+      // globalAlpha بدل بناء ألوان rgba جديدة لكل خط في كل فريم (GC أقل بكتير)
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgb(${rgb})`;
+      ctx.fillStyle = `rgb(${rgb})`;
 
       for (let i = 0; i < nodes.length; i += 1) {
         const a = nodes[i];
@@ -96,12 +119,10 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
           const dy = a.y - b.y;
           const d2 = dx * dx + dy * dy;
           if (d2 > linkDist * linkDist) continue;
-          const alpha = (1 - Math.sqrt(d2) / linkDist) * (isLight ? 0.18 : 0.22);
+          ctx.globalAlpha = (1 - Math.sqrt(d2) / linkDist) * linkAlpha;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = 1;
           ctx.stroke();
         }
 
@@ -112,25 +133,26 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
           const pd = Math.hypot(pdx, pdy);
           if (pd < pointerDist) {
             focus = 1 - pd / pointerDist;
+            ctx.globalAlpha = focus * (isLight ? 0.35 : 0.45);
+            ctx.strokeStyle = `rgb(${CYAN})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(pointer.x, pointer.y);
-            ctx.strokeStyle = `rgba(6, 182, 212, ${(focus * (isLight ? 0.35 : 0.45)).toFixed(3)})`;
-            ctx.lineWidth = 1;
             ctx.stroke();
+            ctx.strokeStyle = `rgb(${rgb})`;
           }
         }
 
+        ctx.globalAlpha = dotBase + focus * 0.52;
         ctx.beginPath();
         ctx.arc(a.x, a.y, a.r + focus * 1.4, 0, Math.PI * 2);
-        const dotAlpha = (isLight ? 0.28 : 0.34) + focus * 0.52;
-        ctx.fillStyle = `rgba(${rgb}, ${dotAlpha.toFixed(3)})`;
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
     }
 
     function loop() {
-      if (!document.hidden) drawFrame();
+      if (!document.hidden && onScreen) drawFrame();
       if (!reduceMotion) {
         rafId = window.requestAnimationFrame(loop);
       }
@@ -165,12 +187,22 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
 
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
     ro?.observe(host);
+    const io = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(
+          ([entry]) => {
+            onScreen = entry?.isIntersecting ?? true;
+          },
+          { rootMargin: '160px' },
+        )
+      : null;
+    io?.observe(canvas);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       ro?.disconnect();
+      io?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

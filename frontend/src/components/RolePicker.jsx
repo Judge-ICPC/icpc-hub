@@ -1,9 +1,9 @@
-import { IconTarget, IconUsers } from './Icons';
+import { IconCoachDuo, IconStudentDuo } from './Icons';
 import { useT } from '../i18n/index.js';
 
 const ROLE_OPTIONS = [
-  { value: 'student', label: 'طالب', sub: 'تدريب ومحاكاة', Icon: IconTarget },
-  { value: 'coach', label: 'مدرب', sub: 'متابعة فريق', Icon: IconUsers },
+  { value: 'student', label: 'طالب', sub: 'تدريب ومحاكاة', Icon: IconStudentDuo },
+  { value: 'coach', label: 'مدرب', sub: 'متابعة فريق', Icon: IconCoachDuo },
 ];
 
 export default function RolePicker({ value, onChange }) {
@@ -21,7 +21,9 @@ export default function RolePicker({ value, onChange }) {
             className={`role-picker__opt${active ? ' role-picker__opt--active' : ''}`}
             onClick={() => onChange(optValue)}
           >
-            <Icon width={16} height={16} />
+            <span className="role-picker__icon" aria-hidden="true">
+              <Icon width={20} height={20} />
+            </span>
             <span className="role-picker__text">
               <strong>{t(label)}</strong>
               <small>{t(sub)}</small>
