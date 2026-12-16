@@ -891,17 +891,6 @@ html[lang='en'] .lp-footer__col h3 {
   line-height: 1.7;
 }
 
-.lp-footer__repo {
-  margin-inline-start: auto;
-  color: var(--muted);
-  font-weight: 500;
-  transition: color 0.15s ease;
-}
-
-.lp-footer__repo:hover {
-  color: var(--accent);
-}
-
 /* ============================================================
    معاينات المنتج (pv-*) — نفس شكل الصفحات الفعلية
    ============================================================ */

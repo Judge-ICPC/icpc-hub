@@ -588,14 +588,6 @@ export default function Landing() {
 
           <div className="lp-footer__meta">
             <span>{t('ICPC Hub · مشروع تقديم هاكاثون Judge Hackathon 2026 · مجتمع BATU ICPC')}</span>
-            <a
-              className="lp-footer__repo"
-              href="https://github.com/Judge-ICPC/icpc-hub"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub ↗
-            </a>
           </div>
         </div>
       </footer>
