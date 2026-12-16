@@ -7,7 +7,10 @@
     }
   },
   "ignoreCommand": "git diff HEAD^ HEAD --quiet -- .",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://p01--icpc-hub-api--ycqzd97pn9fs.code.run/api/$1" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

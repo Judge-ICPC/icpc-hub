@@ -76,8 +76,10 @@ export function apiOriginFromReq(req) {
   return `${proto}://${host}`.replace(/\/+$/, '');
 }
 
-export function callbackUrlFor(req, provider) {
-  return `${apiOriginFromReq(req)}/api/auth/oauth/${provider}/callback`;
+export function callbackUrlFor(req, provider, cfg = config) {
+  const explicit = String(cfg?.OAUTH_CALLBACK_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  const origin = explicit || apiOriginFromReq(req);
+  return `${origin}/api/auth/oauth/${provider}/callback`;
 }
 
 export function buildAuthorizeUrl(provider, { redirectUri, state, cfg = config }) {

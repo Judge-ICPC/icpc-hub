@@ -182,6 +182,7 @@ const schema = z
     GOOGLE_CLIENT_SECRET: z.string().min(10).optional().or(z.literal('')),
     GITHUB_CLIENT_ID: z.string().min(10).optional().or(z.literal('')),
     GITHUB_CLIENT_SECRET: z.string().min(10).optional().or(z.literal('')),
+    OAUTH_CALLBACK_BASE_URL: z.string().url().optional().or(z.literal('')),
   })
   .superRefine((cfg, ctx) => {
     if (cfg.ALLOWED_ORIGINS.includes('*')) {

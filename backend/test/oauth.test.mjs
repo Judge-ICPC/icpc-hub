@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildAuthorizeUrl,
+  callbackUrlFor,
   configuredOAuthProviders,
   parseCookie,
   safeAvatarUrl,
@@ -81,4 +82,19 @@ test('buildAuthorizeUrl يبني روابط Google و GitHub الصحيحة', ()
   assert.equal(githubUrl.searchParams.get('redirect_uri'), 'https://api.example.com/api/auth/oauth/github/callback');
   assert.equal(githubUrl.searchParams.get('scope'), 'read:user user:email');
   assert.equal(githubUrl.searchParams.get('state'), 'st2');
+});
+
+test('callbackUrlFor يفضّل OAUTH_CALLBACK_BASE_URL ويرجع لطلب الـhost عند غيابه', () => {
+  const fakeReq = {
+    protocol: 'https',
+    get: (h) => (h.toLowerCase() === 'host' ? 'p01--icpc-hub-api--ycqzd97pn9fs.code.run' : ''),
+  };
+  assert.equal(
+    callbackUrlFor(fakeReq, 'google', { OAUTH_CALLBACK_BASE_URL: 'https://icpc-hub.vercel.app/' }),
+    'https://icpc-hub.vercel.app/api/auth/oauth/google/callback',
+  );
+  assert.equal(
+    callbackUrlFor(fakeReq, 'github', { OAUTH_CALLBACK_BASE_URL: '' }),
+    'https://p01--icpc-hub-api--ycqzd97pn9fs.code.run/api/auth/oauth/github/callback',
+  );
 });
