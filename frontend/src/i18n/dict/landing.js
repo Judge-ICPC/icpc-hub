@@ -204,6 +204,12 @@ export default {
   'زامن': 'Sync',
   'تسليم واحد. تقدم الفريق كله.': 'One submission. Progress for the whole team.',
   'تخطّي المقدمة': 'Skip intro',
+  'جاري تصحيح الاختبارات 12/12…': 'Running judged tests 12/12…',
+  'أول حل في القاعة · +0 جزاء': 'First to solve · +0 penalty',
+  'نافس': 'Compete',
+  'حلّل الجولة': 'Post-Mortem',
+  'من أول Accepted لحد تحليل جولة الفريق على Codeforces.':
+    'From first Accepted verdict to full Codeforces team post-mortems.',
 
   // ---- التصميم التحريري والـ Bento ----
   'المدرب': 'Coach',

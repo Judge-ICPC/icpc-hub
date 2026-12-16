@@ -11,6 +11,9 @@ import {
   simulateWhatIf,
 } from '../lib/cfPostMortem.js';
 import { bankLink, suggestedLevel, topicsForTags } from '../lib/cfTags.js';
+import { trainingPlan } from '../lib/cfTrainingPlan.js';
+import { listAllProblems } from '../lib/endpoints.js';
+import { difficultyAr } from '../lib/uiMaps.js';
 import {
   CfError,
   fetchContest,
@@ -21,7 +24,7 @@ import {
 } from '../lib/codeforces.js';
 import { IconAlert, IconBolt, IconCheck, IconClock, IconTarget, IconTrophy, IconUsers } from '../components/Icons';
 import { NumberTicker } from '../components/MotionKit';
-import { useT } from '../i18n/index.js';
+import { useLanguage, useT } from '../i18n/index.js';
 import '../styles/cfpostmortem.css';
 
 const QUICK_PRESETS = [
@@ -78,6 +81,17 @@ function cairoDate(seconds) {
   } catch {
     return '—';
   }
+}
+
+/** سبب اختيار مسألة البنك في خطة التدريب — من حالة المسألة في الجولة نفسها. */
+function trainingReason(item, t) {
+  if (item.reason === 'missed') {
+    return t('بعد مسألة {i} ({topic}) اللي اتجربت ومااتحلتش.', { i: item.fromIndex, topic: item.topic });
+  }
+  if (item.reason === 'untouched') {
+    return t('بعد مسألة {i} ({topic}) اللي ماتلمستش خالص في الجولة.', { i: item.fromIndex, topic: item.topic });
+  }
+  return t('تثبيت على {topic} بعد مسألة {i} اللي اتحلت في الجولة.', { i: item.fromIndex, topic: item.topic });
 }
 
 /** خريطة المسائل: صف لكل مسألة، نقطة لكل محاولة، وتفصيل عند الوقوف على أي لحظة. */
@@ -465,6 +479,7 @@ function TeamChemistryRadar({ analysis, members, t }) {
 
 export default function CfPostMortem() {
   const t = useT();
+  const lang = useLanguage();
   const [handles, setHandles] = useState('');
   const [contestId, setContestId] = useState('');
   const [members, setMembers] = useState('');
@@ -477,10 +492,31 @@ export default function CfPostMortem() {
   const [shared, setShared] = useState(false);
   const [dropWrong, setDropWrong] = useState({});
   const [crackTrap, setCrackTrap] = useState(null);
+  const [bank, setBank] = useState({ status: 'idle', items: [] });
+  const [bankToken, setBankToken] = useState(0);
   const formRef = useRef(null);
   const [params, setParams] = useSearchParams();
 
   const analysis = useMemo(() => report?.analysis ?? null, [report]);
+  const plan = useMemo(() => trainingPlan(analysis, bank.items), [analysis, bank.items]);
+
+  // خطة التدريب بتيجي من بنك المنصة (بيانات حقيقية)، فبنحمّله بعد ما التقرير
+  // يظهر — مش بنأخّر التحليل نفسه عشان بنك المسائل أكبر من طلب Codeforces.
+  useEffect(() => {
+    if (status !== 'done' || !analysis || analysis.empty) return undefined;
+    let alive = true;
+    setBank({ status: 'loading', items: [] });
+    listAllProblems()
+      .then(({ items }) => {
+        if (alive) setBank({ status: 'ready', items });
+      })
+      .catch(() => {
+        if (alive) setBank({ status: 'error', items: [] });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [status, analysis, bankToken]);
 
   // لينك مشاركة: التقرير بيتبني تاني من نفس المدخلات (بيانات Codeforces عامة)،
   // فمفيش تخزين ولا حساب ولا بيانات محفوظة على السيرفر.
@@ -1018,6 +1054,66 @@ export default function CfPostMortem() {
               </ul>
             </section>
           )}
+
+          <section className="cf-card cf-training" aria-labelledby="cf-training-title">
+            <h3 className="cf-h3" id="cf-training-title">
+              <IconTarget width={16} height={16} />
+              {t('خطة تدريب من بنك المسائل')}
+            </h3>
+            <p className="cf-note">
+              {t('مسائل من بنك المنصة بنفس مواضيع الجولة دي، ومش محلولة عندك — ابدأ بالمسألة اللي اتجربت ومااتحلتش.')}
+            </p>
+
+            {bank.status === 'loading' && (
+              <p className="cf-note cf-training__state" role="status">
+                {t('بنجهز الخطة من بنك المسائل…')}
+              </p>
+            )}
+
+            {bank.status === 'error' && (
+              <div className="cf-training__state">
+                <p className="cf-note">{t('مش قادرين نحمّل بنك المسائل دلوقتي.')}</p>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setBankToken((value) => value + 1)}>
+                  {t('جرّب تاني')}
+                </button>
+              </div>
+            )}
+
+            {bank.status === 'ready' && plan.items.length === 0 && (
+              <p className="cf-note">
+                {t('مفيش مسائل مناسبة في البنك للمواضيع دي لسه.')}{' '}
+                <Link to="/problems">{t('اتصفح البنك بنفسك')}</Link>
+              </p>
+            )}
+
+            {bank.status === 'ready' && plan.items.length > 0 && (
+              <>
+                <ol className="cf-training__list">
+                  {plan.items.map((item) => (
+                    <li className="cf-training__item" key={item.slug}>
+                      <div className="cf-training__head">
+                        <Link className="cf-training__title" to={'/problem/' + encodeURIComponent(item.slug)}>
+                          {lang === 'en' ? item.titleEn || item.title : item.title}
+                        </Link>
+                        <span className="cf-training__tags">
+                          <span className="cf-training__topic">{item.topic}</span>
+                          <span className={'cf-pill cf-pill--diff-' + String(item.difficulty ?? '').toLowerCase()}>
+                            {t(difficultyAr[item.difficulty] ?? 'متوسط')}
+                          </span>
+                        </span>
+                      </div>
+                      <p className="cf-training__why">{trainingReason(item, t)}</p>
+                    </li>
+                  ))}
+                </ol>
+                <p className="cf-note">
+                  {plan.complete
+                    ? t('الخطة {n} مسائل مرتّبة بالأولوية — مسألة واحدة كل جلسة تدريب.', { n: plan.items.length })
+                    : t('لقينا {n} مسائل مناسبة بس في البنك للمواضيع دي.', { n: plan.items.length })}
+                </p>
+              </>
+            )}
+          </section>
 
           <p className="cf-note cf-note--foot">
             {t('الأرقام كلها محسوبة من تسليمات المسابقة على Codeforces. الجزاء تقديري بقواعد ICPC ومش بيحسب أخطاء الترجمة ({ce} في الجولة دي).', {

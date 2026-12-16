@@ -1,35 +1,45 @@
 /* ============================================================
-   افتتاحية ICPC Hub — طبقة شفافة فوق كانفس الهيرو نفسه.
-   • مفيش كانفس تانية: النجوم اللي ورا هي اللي هتفضل موجودة بعدها.
-   • الحركة كلها CSS على transform/opacity (compositor) بدل JS.
-   • الخروج crossfade مع ظهور الهيرو والهيدر، مش ستارة بتسحب شاشة كاملة.
+   افتتاحية ICPC Hub — Judge Verdict Pulse (1.82s)
+   • طبقة فوق كانفس الهيرو المشترك بدون كانفس تانية (Zero extra RAF).
+   • عزل كامل لـ .ps-nav-wrap و .ps-footer أثناء العرض لمنع تداخل الشعارين.
+   • الحركات كلها CSS على transform/opacity فقط (GPU Compositor).
+   • دعم طبيعي لاتجاهي LTR و RTL والوضعين الداكن والفاتح.
    ============================================================ */
 
 .lp {
   --lp-intro-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* الهيرو والهيدر مستنيين لحد ما المقدمة تفتح الستار */
+/* إخفاء الهيدر الموحد (.ps-nav-wrap) والفوتر ومحتوى الهيرو لحد لحظة فتح الستار */
 .lp-progress,
-.lp-nav-wrap {
-  transition: opacity 0.55s var(--lp-intro-ease) 0.04s;
+.lp .ps-nav-wrap,
+.lp .ps-footer {
+  transition:
+    opacity 0.45s var(--lp-intro-ease) 0.02s,
+    transform 0.45s var(--lp-intro-ease) 0.02s;
 }
 
 .lp-hero__stack {
   transition:
-    opacity 0.65s var(--lp-intro-ease) 0.06s,
-    transform 0.65s var(--lp-intro-ease) 0.06s;
+    opacity 0.52s var(--lp-intro-ease) 0.04s,
+    transform 0.52s var(--lp-intro-ease) 0.04s;
 }
 
 .lp--intro .lp-progress,
-.lp--intro .lp-nav-wrap {
+.lp--intro .ps-nav-wrap {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  pointer-events: none;
+}
+
+.lp--intro .ps-footer {
   opacity: 0;
   pointer-events: none;
 }
 
 .lp--intro .lp-hero__stack {
   opacity: 0;
-  transform: translate3d(0, 16px, 0);
+  transform: translate3d(0, 14px, 0);
   pointer-events: none;
 }
 
@@ -37,12 +47,11 @@
   visibility: hidden;
 }
 
-/* الأقسام اللي تحت الهيرو مش محتاجة تبان ورا المقدمة */
 .lp--intro main > :not(.lp-hero) {
   visibility: hidden;
 }
 
-/* ---------- الطبقة نفسها ---------- */
+/* ---------- حاوية المقدمة ---------- */
 .intro {
   position: fixed;
   inset: 0;
@@ -50,153 +59,454 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100dvh;
-  padding: clamp(22px, 4vw, 48px);
+  padding: clamp(20px, 3.4vw, 42px);
   overflow: hidden;
-  color: #eef6f1;
+  color: #eef6f2;
   isolation: isolate;
 }
 
 :root[data-theme='light'] .intro {
-  color: #10201b;
+  color: #0e1e19;
 }
 
-/* Scrim خفيف + vignette بس — النجوم والدوت-جريد اللي ورا هما الخلفية */
+/* نافذة وسطية شفافة تسمح بنجوم الكانفس مع تعتيم الأطراف لتباين فخم */
 .intro::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(120% 105% at 50% 48%, transparent 42%, rgba(3, 6, 7, 0.62) 100%),
-    rgba(4, 7, 8, 0.26);
+    radial-gradient(540px 320px at 50% 47%, rgba(34, 211, 174, 0.09), transparent 74%),
+    radial-gradient(125% 110% at 50% 48%, rgba(6, 10, 14, 0.72) 24%, rgba(4, 7, 10, 0.94) 100%);
 }
 
 :root[data-theme='light'] .intro::before {
   background:
-    radial-gradient(120% 105% at 50% 48%, transparent 42%, rgba(226, 235, 231, 0.72) 100%),
-    rgba(236, 242, 239, 0.28);
+    radial-gradient(540px 320px at 50% 47%, rgba(13, 148, 136, 0.1), transparent 74%),
+    radial-gradient(125% 110% at 50% 48%, rgba(244, 248, 246, 0.8) 24%, rgba(233, 241, 238, 0.96) 100%);
 }
 
 .intro__frame {
   position: absolute;
-  inset: clamp(10px, 1.5vw, 20px);
+  inset: clamp(10px, 1.4vw, 18px);
   z-index: -1;
-  border: 1px solid rgba(238, 246, 241, 0.1);
-  border-radius: 24px;
+  border: 1px solid rgba(238, 246, 242, 0.09);
+  border-radius: 22px;
   pointer-events: none;
 }
 
 :root[data-theme='light'] .intro__frame {
-  border-color: rgba(16, 32, 27, 0.1);
+  border-color: rgba(14, 30, 25, 0.1);
 }
 
+/* ---------- الشريط العلوي والسفلي ---------- */
 .intro__top,
 .intro__bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .intro__brand .brand__img {
   width: auto;
-  height: 38px;
+  height: 34px;
 }
 
 .intro__brand .brand__wordmark {
-  font-size: 25px;
+  font-size: 22px;
 }
 
-.intro__boot,
-.intro__bottom {
+.intro__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 211, 174, 0.24);
+  background: rgba(11, 18, 23, 0.62);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgba(238, 246, 242, 0.84);
+}
+
+:root[data-theme='light'] .intro__pill {
+  border-color: rgba(13, 148, 136, 0.26);
+  background: rgba(255, 255, 255, 0.78);
+  color: #0f2922;
+}
+
+.intro__pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+/* ---------- المسرح الأوسط: بطاقة الحكم الحي ---------- */
+.intro__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(640px, 100%);
+  margin-inline: auto;
+  padding-block: 20px;
+}
+
+.intro__console-wrap {
+  position: relative;
+  width: min(540px, 100%);
+}
+
+/* توهّج زمردي يزدهر لحظة ظهور ACCEPTED عند 0.78s */
+.intro__halo {
+  position: absolute;
+  inset: -18px -24px;
+  z-index: -1;
+  border-radius: 32px;
+  background: radial-gradient(65% 65% at 50% 55%, rgba(34, 211, 174, 0.24), transparent 74%);
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+  animation: intro-halo-bloom 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.76s forwards;
+}
+
+:root[data-theme='light'] .intro__halo {
+  background: radial-gradient(65% 65% at 50% 55%, rgba(13, 148, 136, 0.2), transparent 74%);
+}
+
+.intro__pulse-ring {
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 20px;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: intro-shockwave 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.78s forwards;
+}
+
+.intro__console {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(238, 246, 242, 0.12);
+  background:
+    linear-gradient(180deg, rgba(18, 27, 34, 0.92) 0%, rgba(10, 15, 20, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px -20px rgba(0, 0, 0, 0.65);
+  animation: intro-console-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+:root[data-theme='light'] .intro__console {
+  border-color: rgba(13, 148, 136, 0.22);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 250, 248, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 22px 50px -22px rgba(14, 30, 25, 0.18);
+}
+
+/* شعاع علوي رفيع على حافة البطاقة */
+.intro__console::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.intro__console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(238, 246, 242, 0.07);
+}
+
+:root[data-theme='light'] .intro__console-head {
+  border-bottom-color: rgba(14, 30, 25, 0.08);
+}
+
+.intro__console-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.intro__prob-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(34, 211, 174, 0.14);
+  border: 1px solid rgba(34, 211, 174, 0.28);
   font-family: var(--font-en);
   font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: currentColor;
-  opacity: 0.58;
-}
-
-.intro__stage {
-  display: grid;
-  align-content: center;
-  width: min(1120px, 100%);
-  margin-inline: auto;
-  padding-block: 40px;
-}
-
-.intro__words {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: clamp(16px, 4vw, 64px);
-}
-
-.intro__word {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-family: var(--font-display), var(--font-ar);
-  font-size: clamp(44px, 8.2vw, 118px);
   font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.055em;
-  transform: translate3d(0, 0, 0);
-  animation: intro-word-in 0.66s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(0.2s + var(--i, 0) * 0.44s);
-}
-
-html[lang='ar'] .intro__word {
-  font-family: var(--font-ar);
-  letter-spacing: 0;
-}
-
-.intro__word-index {
-  padding-top: 0.3em;
-  font-family: var(--font-en);
-  font-size: clamp(9px, 1vw, 13px);
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--accent);
 }
 
-.intro__rule {
-  height: 1px;
-  margin-top: clamp(26px, 4vw, 44px);
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 8%, transparent));
-  transform-origin: left;
-  transform: scaleX(1);
-  animation: intro-rule-in 1.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s backwards;
+.intro__file {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+.intro__runtime {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+  animation: intro-fade-up 0.32s var(--lp-intro-ease) 0.8s forwards;
+}
+
+/* سطر الكود الحقيقي */
+.intro__code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid rgba(238, 246, 242, 0.06);
+  background: rgba(4, 8, 11, 0.34);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: clamp(11px, 1.3vw, 12.5px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme='light'] .intro__code {
+  border-bottom-color: rgba(14, 30, 25, 0.07);
+  background: rgba(13, 148, 136, 0.045);
+  color: #132a23;
+}
+
+.intro__ln {
+  font-size: 11px;
+  opacity: 0.38;
+  user-select: none;
+}
+
+.intro__kw {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+:root[data-theme='light'] .intro__kw {
+  color: #0284c7;
+}
+
+.intro__fn {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* مصفوفة الاختبارات الـ 12 */
+.intro__matrix-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px 11px;
+}
+
+.intro__matrix {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  flex: 1;
+}
+
+.intro__tc {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0.16;
+  transform: scaleY(0.72);
+  animation: intro-tc-pass 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(0.08s + var(--tc, 0) * 0.055s);
+}
+
+.intro__tc-count {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.66;
+}
+
+/* شريط الحكم النهائي + بالونة أول حل */
+.intro__verdict-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px 14px;
+}
+
+.intro__status-slot {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.intro__status {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.intro__status--running {
+  font-size: 13px;
+  opacity: 0.78;
+  animation: intro-running-out 0.2s ease 0.74s forwards;
+}
+
+.intro__spinner {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+}
+
+.intro__status--ac {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.96);
+  animation: intro-ac-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.78s forwards;
+}
+
+.intro__ac-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #04130f);
+  font-family: var(--font-en);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 20px rgba(34, 211, 174, 0.38);
+}
+
+:root[data-theme='light'] .intro__ac-badge {
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(13, 148, 136, 0.42);
+}
+
+.intro__ac-note {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+.intro__balloon {
+  flex: none;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.75);
+  animation: intro-balloon-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.82s forwards;
+}
+
+/* ---------- مسار الخطوات الثلاث (يحترم LTR و RTL تلقائيًا) ---------- */
+.intro__steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(8px, 1.8vw, 16px);
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.intro__step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: clamp(14px, 1.6vw, 17px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  animation: intro-fade-up 0.38s var(--lp-intro-ease) backwards;
+  animation-delay: calc(0.14s + var(--s, 0) * 0.14s);
+}
+
+.intro__step-idx {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.intro__step-sep {
+  font-family: var(--font-en);
+  font-size: 13px;
+  opacity: 0.38;
+}
+
+html[dir='rtl'] .intro__step-sep {
+  transform: scaleX(-1);
 }
 
 .intro__tagline {
-  margin: 18px 0 0;
-  font-size: clamp(14px, 1.6vw, 19px);
-  line-height: 1.7;
-  color: currentColor;
+  margin: 10px 0 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(13.5px, 1.45vw, 15.5px);
+  line-height: 1.65;
   opacity: 0.68;
-  animation: intro-tagline-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.7s backwards;
+  max-width: 62ch;
+  animation: intro-tagline-in 0.42s var(--lp-intro-ease) 0.28s backwards;
 }
 
-.intro__bottom {
-  opacity: 0.58;
+/* ---------- الشريط السفلي وزر التخطي ---------- */
+.intro__credit {
+  font-family: var(--font-en);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  opacity: 0.54;
 }
 
 .intro__skip {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
-  background: transparent;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(238, 246, 242, 0.16);
+  background: rgba(12, 19, 24, 0.5);
   color: inherit;
-  font: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  opacity: 0.72;
-  transition: opacity 0.15s ease, border-color 0.15s ease;
+  opacity: 0.82;
+  transition:
+    opacity 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+:root[data-theme='light'] .intro__skip {
+  border-color: rgba(14, 30, 25, 0.16);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .intro__skip:hover,
@@ -206,7 +516,18 @@ html[lang='ar'] .intro__word {
   outline: none;
 }
 
-/* ---------- الخروج: fade قصير والهيرو بيظهر من تحته ---------- */
+.intro__kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  font-family: var(--font-en);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+}
+
+/* ---------- خروج سلس يكشف الهيرو المتزامن ---------- */
 .intro--leaving {
   pointer-events: none;
 }
@@ -217,26 +538,101 @@ html[lang='ar'] .intro__word {
 .intro--leaving .intro__stage,
 .intro--leaving .intro__bottom {
   opacity: 0;
-  transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.4, 0, 1, 1);
+  transition:
+    opacity 0.34s ease,
+    transform 0.36s cubic-bezier(0.4, 0, 1, 1);
 }
 
-.intro--leaving::before {
-  transition: opacity 0.24s ease;
-}
-
-.intro--leaving .intro__top,
 .intro--leaving .intro__stage {
-  transform: translate3d(0, -14px, 0);
+  transform: translate3d(0, -12px, 0) scale(0.985);
+}
+
+.intro--leaving .intro__top {
+  transform: translate3d(0, -8px, 0);
 }
 
 .intro--leaving .intro__bottom {
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 8px, 0);
 }
 
-@keyframes intro-word-in {
+/* ---------- Keyframes (Compositor-only: transform & opacity) ---------- */
+@keyframes intro-console-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 0.3em, 0);
+    transform: translate3d(0, 14px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes intro-tc-pass {
+  from {
+    opacity: 0.16;
+    transform: scaleY(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes intro-running-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes intro-ac-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes intro-balloon-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.72) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes intro-halo-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes intro-shockwave {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08, 1.18);
+  }
+}
+
+@keyframes intro-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
@@ -244,19 +640,10 @@ html[lang='ar'] .intro__word {
   }
 }
 
-@keyframes intro-rule-in {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @keyframes intro-tagline-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 0.68;
@@ -264,40 +651,71 @@ html[lang='ar'] .intro__word {
   }
 }
 
-@media (max-width: 720px) {
-  .intro__words {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
+/* ---------- الشاشات الصغيرة ---------- */
+@media (max-width: 640px) {
+  .intro {
+    padding: 22px;
   }
 
-  .intro__word {
-    font-size: clamp(48px, 16vw, 78px);
+  .intro__brand .brand__img {
+    height: 28px;
   }
 
-  .intro__stage {
-    padding-block: 28px;
+  .intro__brand .brand__wordmark {
+    font-size: 19px;
   }
 
-  .intro__boot {
-    font-size: 8px;
+  .intro__pill {
+    font-size: 9.5px;
+    padding: 4px 9px;
   }
 
-  .intro__bottom > span {
-    max-width: 120px;
-    line-height: 1.7;
+  .intro__console-head,
+  .intro__code,
+  .intro__matrix-row,
+  .intro__verdict-bar {
+    padding-inline: 13px;
+  }
+
+  .intro__ac-note {
+    font-size: 12px;
+  }
+
+  .intro__credit {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
   }
 }
 
+/* ---------- احترام تقليل الحركة ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .intro__word,
-  .intro__rule,
+  .intro__console,
+  .intro__tc,
+  .intro__runtime,
+  .intro__halo,
+  .intro__pulse-ring,
+  .intro__step,
   .intro__tagline {
     animation: none;
   }
 
-  .intro__skip {
-    transition: none;
+  .intro__tc,
+  .intro__runtime,
+  .intro__halo {
+    opacity: 1;
+    transform: none;
+  }
+
+  .intro__status--running {
+    animation: none;
+    opacity: 0;
+  }
+
+  .intro__status--ac,
+  .intro__balloon {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 
   .intro--leaving::before,
@@ -310,11 +728,13 @@ html[lang='ar'] .intro__word {
   }
 
   .lp-progress,
-  .lp-nav-wrap,
+  .lp .ps-nav-wrap,
+  .lp .ps-footer,
   .lp-hero__stack {
     transition: none;
   }
 
+  .lp--intro .ps-nav-wrap,
   .lp--intro .lp-hero__stack {
     transform: none;
   }

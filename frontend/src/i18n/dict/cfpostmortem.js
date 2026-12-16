@@ -174,4 +174,23 @@ export default {
   'توازن الفريق': 'Team balance',
   'نسبة الحسم': 'Closing rate',
   'مخطط رادار أداء الفريق عبر 5 محاور': '5-axis team performance radar chart',
+
+  // ---- خطة التدريب من بنك المسائل ----
+  'خطة تدريب من بنك المسائل': 'Training plan from the problem bank',
+  'مسائل من بنك المنصة بنفس مواضيع الجولة دي، ومش محلولة عندك — ابدأ بالمسألة اللي اتجربت ومااتحلتش.':
+    'Problems from the platform bank on this contest’s topics that you have not solved yet — start with the one you attempted and missed.',
+  'بنجهز الخطة من بنك المسائل…': 'Building the plan from the problem bank…',
+  'مش قادرين نحمّل بنك المسائل دلوقتي.': 'We cannot load the problem bank right now.',
+  'مفيش مسائل مناسبة في البنك للمواضيع دي لسه.': 'No suitable bank problems for these topics yet.',
+  'اتصفح البنك بنفسك': 'Browse the bank yourself',
+  'الخطة {n} مسائل مرتّبة بالأولوية — مسألة واحدة كل جلسة تدريب.':
+    'The plan has {n} problems in priority order — one problem per training session.',
+  'لقينا {n} مسائل مناسبة بس في البنك للمواضيع دي.':
+    'Only {n} suitable problems were found in the bank for these topics.',
+  'بعد مسألة {i} ({topic}) اللي اتجربت ومااتحلتش.':
+    'Follow-up to problem {i} ({topic}), which you attempted but did not solve.',
+  'بعد مسألة {i} ({topic}) اللي ماتلمستش خالص في الجولة.':
+    'Follow-up to problem {i} ({topic}), which you never opened in the contest.',
+  'تثبيت على {topic} بعد مسألة {i} اللي اتحلت في الجولة.':
+    'Reinforce {topic} after problem {i}, which was solved in the contest.',
 };

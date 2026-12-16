@@ -24,6 +24,7 @@ import {
 } from '../components/ProductPreview';
 import { useT } from '../i18n/index.js';
 import { request } from '../lib/api.js';
+import { PREVIEW_TOUR_MS, nextPreviewTab } from '../lib/previewTour.js';
 import '../styles/landing.css';
 
 const FAQ_ITEMS = [
@@ -74,6 +75,24 @@ const BENTO_HEAT = [
   { name: 'Youssef A.', scores: [31, 22, 45, 38, 27, 19] },
 ];
 
+const EASE_OUT = [0.22, 1, 0.36, 1];
+const BENTO_STAGGER = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.08, delayChildren: 0.06 } },
+};
+const BENTO_ITEM = {
+  hidden: { opacity: 0, y: 26 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE_OUT } },
+};
+const PATH_STAGGER = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.08, delayChildren: 0.16 } },
+};
+const PATH_ITEM = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE_OUT } },
+};
+
 function formatNumber(value) {
   return Number.isFinite(value) ? value.toLocaleString('en-US') : null;
 }
@@ -92,13 +111,58 @@ function RevealSection({ children, ...props }) {
   return (
     <motion.section
       {...props}
-      initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 26 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </motion.section>
+  );
+}
+
+/** خطوات المسار (طالب/مدرب) — بتظهر متسلسلة مع رسم سكة الأرقام أول ما القسم يدخل الشاشة. */
+function PathStepList({ steps, t }) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <div className="lp-path__steps-wrap">
+      <motion.span
+        className="lp-path__rail"
+        aria-hidden="true"
+        initial={reduceMotion ? false : { scaleY: 0 }}
+        whileInView={reduceMotion ? undefined : { scaleY: 1 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.75, ease: EASE_OUT, delay: 0.08 }}
+      />
+      <motion.ol
+        className="lp-path__steps"
+        variants={PATH_STAGGER}
+        initial={reduceMotion ? false : 'hidden'}
+        whileInView={reduceMotion ? undefined : 'show'}
+        viewport={{ once: true, amount: 0.25 }}
+      >
+        {steps.map((step, i) => (
+          <motion.li key={step.title} variants={PATH_ITEM}>
+            <span className="num lp-path__num" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
+            <span>
+              <strong>{t(step.title)}</strong>
+              <span>{t(step.line)}</span>
+            </span>
+          </motion.li>
+        ))}
+      </motion.ol>
+    </div>
+  );
+}
+
+/** هالات ضوء بطيئة خلف الهيرو — حركة transform فقط على طبقات مفصولة، بتتوقف مع تقليل الحركة. */
+function HeroAurora() {
+  return (
+    <div className="lp-hero__aurora" aria-hidden="true">
+      <span className="lp-hero__aurora-a" />
+      <span className="lp-hero__aurora-b" />
+      <span className="lp-hero__aurora-c" />
+    </div>
   );
 }
 
@@ -115,39 +179,68 @@ function HeroHorizon() {
       <defs>
         <linearGradient id="lp-horizon-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#22d3ae" stopOpacity="0" />
-          <stop offset="30%" stopColor="#06b6d4" stopOpacity="0.45" />
-          <stop offset="50%" stopColor="#6efce8" stopOpacity="0.85" />
-          <stop offset="70%" stopColor="#06b6d4" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#22d3ae" stopOpacity="0" />
+          <stop offset="22%" stopColor="#22d3ae" stopOpacity="0.5" />
+          <stop offset="50%" stopColor="#6efce8" stopOpacity="1" />
+          <stop offset="78%" stopColor="#06b6d4" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
         </linearGradient>
         <radialGradient id="lp-horizon-fill" cx="50%" cy="100%" r="65%">
-          <stop offset="0%" stopColor="#0eabd1" stopOpacity="0.22" />
-          <stop offset="55%" stopColor="#22d3ae" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#040609" stopOpacity="0" />
+          <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.22" />
+          <stop offset="48%" stopColor="#22d3ae" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="var(--bg)" stopOpacity="0" />
         </radialGradient>
         <filter id="lp-horizon-glow" x="-10%" y="-40%" width="120%" height="180%">
           <feGaussianBlur stdDeviation="12" />
         </filter>
       </defs>
-      <ellipse cx="720" cy="460" rx="680" ry="260" fill="url(#lp-horizon-fill)" />
+      <ellipse className="lp-horizon__fill" cx="720" cy="460" rx="680" ry="260" fill="url(#lp-horizon-fill)" />
       <path
+        className="lp-horizon__glow"
         d="M -60 440 Q 720 120 1500 440"
         stroke="url(#lp-horizon-stroke)"
-        strokeWidth="6"
+        strokeWidth="7"
         filter="url(#lp-horizon-glow)"
-        opacity="0.7"
+        opacity="0.6"
       />
       <path
+        className="lp-horizon__arc"
         d="M -60 440 Q 720 120 1500 440"
         stroke="url(#lp-horizon-stroke)"
         strokeWidth="1.5"
       />
       <path
+        className="lp-horizon__comet"
+        d="M -60 440 Q 720 120 1500 440"
+        pathLength="100"
+        stroke="#9ffcf0"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeDasharray="14 86"
+      />
+      <path
+        className="lp-horizon__comet lp-horizon__comet--fast"
+        d="M -60 440 Q 720 120 1500 440"
+        pathLength="100"
+        stroke="#22d3ae"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeDasharray="6 94"
+      />
+      <path
+        className="lp-horizon__dots"
         d="M 120 455 Q 720 215 1320 455"
         stroke="url(#lp-horizon-stroke)"
         strokeWidth="1"
         strokeDasharray="4 8"
-        opacity="0.45"
+      />
+      <path
+        className="lp-horizon__comet lp-horizon__comet--late"
+        d="M 120 455 Q 720 215 1320 455"
+        pathLength="100"
+        stroke="#67e8f9"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeDasharray="9 91"
       />
     </svg>
   );
@@ -386,7 +479,18 @@ function ScrollProgress() {
 export default function Landing() {
   const t = useT();
   const reduceMotion = useReducedMotion();
+  const heroRef = useRef(null);
+  const heroRafRef = useRef(0);
+  const heroPtrRef = useRef({ x: 0, y: 0 });
+  const wbRafRef = useRef(0);
+  const wbPtrRef = useRef({ el: null, x: 0, y: 0 });
   const [heroTab, setHeroTab] = useState('bank');
+  const [tourStopped, setTourStopped] = useState(false);
+  const [tourHovered, setTourHovered] = useState(false);
+  const [tourFocused, setTourFocused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(
+    () => (typeof document === 'undefined' ? true : !document.hidden),
+  );
   const [stats, setStats] = useState(null);
   const [flags, setFlags] = useState(null);
   const [problems, setProblems] = useState([]);
@@ -424,6 +528,120 @@ export default function Landing() {
     };
   }, []);
 
+  useEffect(() => {
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => () => {
+    if (heroRafRef.current) window.cancelAnimationFrame(heroRafRef.current);
+    if (wbRafRef.current) window.cancelAnimationFrame(wbRafRef.current);
+  }, []);
+
+  // بارالاكس خفيف لطبقات الهيرو مع السكرول: بنقرأ scrollY جوه rAF وبنكتب متغير CSS واحد بس.
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || reduceMotion) return undefined;
+    let raf = 0;
+    const paint = () => {
+      raf = 0;
+      const y = Math.min(1, Math.max(0, window.scrollY / Math.max(420, window.innerHeight * 0.95)));
+      el.style.setProperty('--lp-scroll', y.toFixed(3));
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(paint);
+    };
+    paint();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [reduceMotion]);
+
+  const tourHolding = tourHovered || tourFocused || !pageVisible;
+
+  // جولة تلقائية على تبويبات مسرح العرض — بتقف أول ما المستخدم يhover أو يعمل focus أو يختار تبويب.
+  useEffect(() => {
+    if (reduceMotion || introActive || tourStopped || tourHolding) return undefined;
+    const timer = window.setTimeout(() => {
+      setHeroTab((current) => nextPreviewTab(current));
+    }, PREVIEW_TOUR_MS);
+    return () => window.clearTimeout(timer);
+  }, [reduceMotion, introActive, tourStopped, tourHolding, heroTab]);
+
+  function handleHeroPointerMove(e) {
+    if (reduceMotion || e.pointerType === 'touch') return;
+    heroPtrRef.current = { x: e.clientX, y: e.clientY };
+    if (heroRafRef.current) return;
+    heroRafRef.current = window.requestAnimationFrame(() => {
+      heroRafRef.current = 0;
+      const el = heroRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const { x, y } = heroPtrRef.current;
+      const px = Math.max(-1, Math.min(1, ((x - rect.left) / Math.max(1, rect.width) - 0.5) * 2));
+      const py = Math.max(-1, Math.min(1, ((y - rect.top) / Math.max(1, rect.height) - 0.5) * 2));
+      el.style.setProperty('--lp-px', px.toFixed(3));
+      el.style.setProperty('--lp-py', py.toFixed(3));
+    });
+  }
+
+  function handleHeroPointerLeave() {
+    const el = heroRef.current;
+    if (!el) return;
+    if (heroRafRef.current) {
+      window.cancelAnimationFrame(heroRafRef.current);
+      heroRafRef.current = 0;
+    }
+    el.style.setProperty('--lp-px', '0');
+    el.style.setProperty('--lp-py', '0');
+  }
+
+  function handleWorkbenchPointerEnter(e) {
+    if (e.pointerType !== 'touch') setTourHovered(true);
+  }
+
+  function handleWorkbenchPointerMove(e) {
+    if (reduceMotion || e.pointerType === 'touch') return;
+    wbPtrRef.current = { el: e.currentTarget, x: e.clientX, y: e.clientY };
+    if (wbRafRef.current) return;
+    wbRafRef.current = window.requestAnimationFrame(() => {
+      wbRafRef.current = 0;
+      const { el, x, y } = wbPtrRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty('--wb-x', `${(((x - rect.left) / Math.max(1, rect.width)) * 100).toFixed(1)}%`);
+      el.style.setProperty('--wb-y', `${(((y - rect.top) / Math.max(1, rect.height)) * 100).toFixed(1)}%`);
+    });
+  }
+
+  function handleWorkbenchPointerLeave(e) {
+    setTourHovered(false);
+    if (wbRafRef.current) {
+      window.cancelAnimationFrame(wbRafRef.current);
+      wbRafRef.current = 0;
+    }
+    e.currentTarget.style.setProperty('--wb-x', '50%');
+    e.currentTarget.style.setProperty('--wb-y', '0%');
+  }
+
+  function handleWorkbenchBlur(e) {
+    if (!e.currentTarget.contains(e.relatedTarget)) setTourFocused(false);
+  }
+
+  function heroItem(delay) {
+    if (reduceMotion) return {};
+    return {
+      initial: { opacity: 0, y: 18 },
+      animate: introActive ? { opacity: 0, y: 18 } : { opacity: 1, y: 0 },
+      transition: { duration: 0.62, delay: introActive ? 0 : delay, ease: EASE_OUT },
+    };
+  }
+
   const judgingOn = flags ? flags.judging_enabled !== false : null;
   const problemsCount = formatNumber(stats?.problems);
   const testsCount = formatNumber(stats?.tests);
@@ -439,23 +657,24 @@ export default function Landing() {
 
       <main id="lp-main" inert={introActive}>
         {/* ============ Band 1: الهيرو التحريري المتمركز + مسرح العرض السينمائي ============ */}
-        <section className="lp-hero">
+        <section
+          className="lp-hero"
+          ref={heroRef}
+          onPointerMove={handleHeroPointerMove}
+          onPointerLeave={handleHeroPointerLeave}
+        >
+          <HeroAurora />
           <ConstellationCanvas />
           <HeroHorizon />
 
           <div className="lp__container lp-hero__stack">
-            <motion.div
-              className="lp-hero__center"
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="lp-eyebrow">
+            <div className="lp-hero__center">
+              <motion.div className="lp-eyebrow" {...heroItem(0.02)}>
                 <span className="lp-eyebrow__tag" dir="ltr">JudgeCraft 2026</span>
                 <span>{t('منصة تدريب ومسابقات ICPC')}</span>
-              </div>
+              </motion.div>
 
-              <div className="lp-title-wrap">
+              <motion.div className="lp-title-wrap" {...heroItem(0.06)}>
                 <span className="lp-sticker lp-sticker--a" aria-hidden="true">
                   {problemsCount ? (
                     <>
@@ -470,20 +689,20 @@ export default function Landing() {
                 </span>
                 <h1 className="lp-title">
                   <span className="lp-title__muted">
-                    <BlurText text={t('من أول مسألة')} />
+                    <BlurText text={t('من أول مسألة')} ready={!introActive} />
                   </span>
                   <br />
                   <em>
-                    <BlurText text={t('لحد لوحة النتائج النهائية')} delay={0.14} />
+                    <BlurText text={t('لحد لوحة النتائج النهائية')} delay={0.14} ready={!introActive} />
                   </em>
                 </h1>
-              </div>
+              </motion.div>
 
-              <p className="lp-lead">
+              <motion.p className="lp-lead" {...heroItem(0.34)}>
                 {t('بنك مسائل مصنّف بالموضوع والمستوى، تلميحات تدريجية بخصم واضح، ومحرر كود — وبعدها لوحة مدرب ومحاكاة مسابقة. التسليم الواحد بيغذّي التدريب والترتيب وتقرير المدرب.')}
-              </p>
+              </motion.p>
 
-              <div className="lp-cta">
+              <motion.div className="lp-cta" {...heroItem(0.46)}>
                 <Magnetic>
                   <Link to="/login?mode=register&role=student" className="lp-btn-white lp-btn-white--lg">
                     {t('ابدأ التدريب')}
@@ -500,14 +719,14 @@ export default function Landing() {
                   {t('تصفح المسائل')}
                   <IconArrow width={14} height={14} className="lp-icon-arrow" />
                 </Link>
-              </div>
+              </motion.div>
 
               {stats && (
-                <dl className="lp-metrics">
+                <motion.dl className="lp-metrics" {...heroItem(0.58)}>
                   {problemsCount && (
                     <div className="lp-metrics__item">
                       <dt className="num" dir="ltr">
-                        <NumberTicker value={stats.problems} />
+                        <NumberTicker value={stats.problems} ready={!introActive} />
                       </dt>
                       <dd>{t('مسألة منشورة في البنك')}</dd>
                     </div>
@@ -515,14 +734,17 @@ export default function Landing() {
                   {testsCount && (
                     <div className="lp-metrics__item">
                       <dt className="num" dir="ltr">
-                        <NumberTicker value={stats.tests} />
+                        <NumberTicker value={stats.tests} ready={!introActive} />
                       </dt>
                       <dd>{t('اختبار بيتحسب عليه الحل')}</dd>
                     </div>
                   )}
                   <div className="lp-metrics__item">
                     <dt className="num" dir="ltr">
-                      <NumberTicker value={Number(stats?.contests) > 0 ? Number(stats.contests) : 3} />
+                      <NumberTicker
+                        value={Number(stats?.contests) > 0 ? Number(stats.contests) : 3}
+                        ready={!introActive}
+                      />
                     </dt>
                     <dd>
                       {Number(stats?.contests) === 1
@@ -532,23 +754,34 @@ export default function Landing() {
                           : t('لغات برمجة مدعومة')}
                     </dd>
                   </div>
-                </dl>
+                </motion.dl>
               )}
 
               {judgingOn === false && (
-                <p className="lp-hero__judging">
+                <motion.p className="lp-hero__judging" {...heroItem(0.66)}>
                   <IconClock width={13} height={13} />
                   {t('التصحيح التلقائي على النسخة العامة متوقف مؤقتًا، والمسائل والتلميحات شغالة')}
-                </p>
+                </motion.p>
               )}
-            </motion.div>
+            </div>
 
             {/* مسرح العرض السينمائي التفاعلي بعرض الصفحة */}
             <motion.div
               className="lp-workbench"
               initial={reduceMotion ? false : { opacity: 0, y: 26, scale: 0.985 }}
-              animate={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.72, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+              animate={
+                reduceMotion
+                  ? undefined
+                  : introActive
+                    ? { opacity: 0, y: 26, scale: 0.985 }
+                    : { opacity: 1, y: 0, scale: 1 }
+              }
+              transition={{ duration: 0.72, delay: introActive ? 0 : 0.2, ease: EASE_OUT }}
+              onPointerEnter={handleWorkbenchPointerEnter}
+              onPointerMove={handleWorkbenchPointerMove}
+              onPointerLeave={handleWorkbenchPointerLeave}
+              onFocusCapture={() => setTourFocused(true)}
+              onBlurCapture={handleWorkbenchBlur}
             >
               <span className="lp-workbench__beam" aria-hidden="true" />
               <div className="lp-workbench__chrome">
@@ -567,7 +800,10 @@ export default function Landing() {
                       role="tab"
                       aria-selected={heroTab === tab.id}
                       className={`lp-stage__tab${heroTab === tab.id ? ' lp-stage__tab--active' : ''}`}
-                      onClick={() => setHeroTab(tab.id)}
+                      onClick={() => {
+                        setHeroTab(tab.id);
+                        setTourStopped(true);
+                      }}
                     >
                       {heroTab === tab.id &&
                         (reduceMotion ? (
@@ -585,6 +821,20 @@ export default function Landing() {
                   ))}
                 </div>
                 <span className="lp-workbench__meta num" dir="ltr">C++17 · Python 3 · Java 17</span>
+                {!reduceMotion && !introActive && !tourStopped && (
+                  <span
+                    key={`${heroTab}-${tourHolding ? 'hold' : 'run'}`}
+                    className={`lp-workbench__tour${tourHolding ? ' lp-workbench__tour--hold' : ''}`}
+                    aria-hidden="true"
+                  >
+                    {!tourHolding && (
+                      <span
+                        className="lp-workbench__tour-fill"
+                        style={{ animationDuration: `${PREVIEW_TOUR_MS}ms` }}
+                      />
+                    )}
+                  </span>
+                )}
               </div>
 
               <div className="lp-stage__body" role="tabpanel">
@@ -594,7 +844,7 @@ export default function Landing() {
                     initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
                   >
                     {heroTab === 'bank' && (
                       <ProblemBankPreview
@@ -634,10 +884,17 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="lp-bento">
+            <motion.div
+              className="lp-bento"
+              variants={BENTO_STAGGER}
+              initial={reduceMotion ? false : 'hidden'}
+              whileInView={reduceMotion ? undefined : 'show'}
+              viewport={{ once: true, amount: 0.15 }}
+            >
               {/* 01 · Flagship Codeforces Team Post-Mortem (7 cols) */}
-              <article
-                className="lp-bento__card lp-bento__card--wide"
+              <motion.div className="lp-bento__cell lp-bento__cell--wide" variants={BENTO_ITEM}>
+                <article
+                  className="lp-bento__card"
                 onPointerMove={onBentoPointerMove}
                 onPointerLeave={onBentoPointerLeave}
               >
@@ -651,11 +908,13 @@ export default function Landing() {
                   {t('افتح محلّل Codeforces')}
                   <IconArrow width={15} height={15} className="lp-icon-arrow" />
                 </Link>
-              </article>
+                </article>
+              </motion.div>
 
               {/* 02 · Interactive IDE (5 cols) */}
-              <article
-                className="lp-bento__card lp-bento__card--narrow"
+              <motion.div className="lp-bento__cell lp-bento__cell--narrow" variants={BENTO_ITEM}>
+                <article
+                  className="lp-bento__card"
                 onPointerMove={onBentoPointerMove}
                 onPointerLeave={onBentoPointerLeave}
               >
@@ -669,11 +928,13 @@ export default function Landing() {
                   {t('افتح بنك المسائل')}
                   <IconArrow width={15} height={15} className="lp-icon-arrow" />
                 </Link>
-              </article>
+                </article>
+              </motion.div>
 
               {/* 03 · Live ICPC Contest (5 cols) */}
-              <article
-                className="lp-bento__card lp-bento__card--narrow"
+              <motion.div className="lp-bento__cell lp-bento__cell--narrow" variants={BENTO_ITEM}>
+                <article
+                  className="lp-bento__card"
                 onPointerMove={onBentoPointerMove}
                 onPointerLeave={onBentoPointerLeave}
               >
@@ -687,11 +948,13 @@ export default function Landing() {
                   {t('افتح المحاكاة الحية')}
                   <IconArrow width={15} height={15} className="lp-icon-arrow" />
                 </Link>
-              </article>
+                </article>
+              </motion.div>
 
               {/* 04 · Coach & Mastery Heatmap (7 cols) */}
-              <article
-                className="lp-bento__card lp-bento__card--wide"
+              <motion.div className="lp-bento__cell lp-bento__cell--wide" variants={BENTO_ITEM}>
+                <article
+                  className="lp-bento__card"
                 onPointerMove={onBentoPointerMove}
                 onPointerLeave={onBentoPointerLeave}
               >
@@ -724,8 +987,9 @@ export default function Landing() {
                   {t('افتح لوحة المدرب')}
                   <IconArrow width={15} height={15} className="lp-icon-arrow" />
                 </Link>
-              </article>
-            </div>
+                </article>
+              </motion.div>
+            </motion.div>
           </div>
         </RevealSection>
 
@@ -744,17 +1008,7 @@ export default function Landing() {
                   <IconCode width={17} height={17} />
                   <h3>{t('لو انت طالب')}</h3>
                 </div>
-                <ol className="lp-path__steps">
-                  {studentSteps.map((step, i) => (
-                    <li key={step.title}>
-                      <span className="num lp-path__num" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
-                      <span>
-                        <strong>{t(step.title)}</strong>
-                        <span>{t(step.line)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <PathStepList steps={studentSteps} t={t} />
                 <Link to="/login?mode=register&role=student" className="btn btn--primary btn--sm lp-path__cta">
                   {t('سجل كطالب')}
                 </Link>
@@ -765,17 +1019,7 @@ export default function Landing() {
                   <IconUsers width={17} height={17} />
                   <h3>{t('لو انت مدرب')}</h3>
                 </div>
-                <ol className="lp-path__steps">
-                  {coachSteps.map((step, i) => (
-                    <li key={step.title}>
-                      <span className="num lp-path__num" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
-                      <span>
-                        <strong>{t(step.title)}</strong>
-                        <span>{t(step.line)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <PathStepList steps={coachSteps} t={t} />
                 <Link to="/login?mode=register&role=coach" className="btn btn--secondary btn--sm lp-path__cta">
                   {t('سجل كمدرب')}
                 </Link>
@@ -843,7 +1087,7 @@ export default function Landing() {
         </RevealSection>
       </main>
 
-      <PublicFooter />
+      <PublicFooter inert={introActive} />
     </div>
   );
 }

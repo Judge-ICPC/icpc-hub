@@ -214,7 +214,7 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
 /**
  * كشف نصي ضبابي متدرّج كلمة بكلمة بدون تكسير الحروف العربية المتصلة.
  */
-export function BlurText({ text, delay = 0, step = 0.045, className = '' }) {
+export function BlurText({ text, delay = 0, step = 0.045, className = '', ready = true }) {
   const reduceMotion = useReducedMotion();
   const str = String(text ?? '');
   if (reduceMotion || !str) {
@@ -226,7 +226,7 @@ export function BlurText({ text, delay = 0, step = 0.045, className = '' }) {
 
   return (
     <span className={className || undefined}>
-      {tokens.map((tok, i) => {
+      {tokens.map((tok) => {
         if (!tok || /^\s+$/.test(tok)) return tok;
         const currentIdx = wordIndex;
         wordIndex += 1;
@@ -236,10 +236,14 @@ export function BlurText({ text, delay = 0, step = 0.045, className = '' }) {
             className="lp-blur-word"
             style={{ display: 'inline-block' }}
             initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'none' }}
+            animate={
+              ready
+                ? { opacity: 1, y: 0, filter: 'none' }
+                : { opacity: 0, y: 12, filter: 'blur(6px)' }
+            }
             transition={{
               duration: 0.48,
-              delay: delay + currentIdx * step,
+              delay: ready ? delay + currentIdx * step : 0,
               ease: [0.22, 1, 0.36, 1],
             }}
           >
@@ -306,7 +310,7 @@ function formatTickValue(val, format) {
 /**
  * عدّاد رقمي سلس يبدأ عند دخول العنصر في مجال الرؤية (مع احترام reduced-motion).
  */
-export function NumberTicker({ value, format = true, className = '' }) {
+export function NumberTicker({ value, format = true, className = '', ready = true }) {
   const num = Number(value);
   const finite = Number.isFinite(num);
   const reduceMotion = useReducedMotion();
@@ -322,7 +326,7 @@ export function NumberTicker({ value, format = true, className = '' }) {
       prevRef.current = num;
       return undefined;
     }
-    if (!isInView) return undefined;
+    if (!isInView || !ready) return undefined;
 
     const from = prevRef.current;
     const controls = animate(from, num, {
@@ -337,7 +341,7 @@ export function NumberTicker({ value, format = true, className = '' }) {
     });
 
     return () => controls.stop();
-  }, [num, finite, format, isInView, reduceMotion]);
+  }, [num, finite, format, isInView, ready, reduceMotion]);
 
   return (
     <span ref={ref} className={className || undefined}>

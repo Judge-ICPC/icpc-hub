@@ -71,6 +71,19 @@ html[dir='ltr'] .lp-icon-arrow {
   color: var(--muted);
 }
 
+.lp-label::before {
+  content: '';
+  width: 20px;
+  height: 1px;
+  flex: none;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0.7;
+}
+
+html[dir='rtl'] .lp-label::before {
+  background: linear-gradient(270deg, var(--accent), transparent);
+}
+
 .lp-label .num {
   color: var(--accent);
 }
@@ -86,7 +99,10 @@ html[lang='en'] .lp-label {
   top: 0;
   inset-inline: 0;
   height: 2px;
-  background: linear-gradient(90deg, #22d3ae, #06b6d4, #6efce8);
+  background: linear-gradient(90deg, #22d3ae, #06b6d4 55%, #6efce8);
+  box-shadow:
+    0 0 10px rgba(34, 211, 174, 0.72),
+    0 0 22px rgba(6, 182, 212, 0.4);
   transform-origin: 0% 50%;
   pointer-events: none;
   z-index: 60;
@@ -249,6 +265,40 @@ html[dir='rtl'] .lp-progress {
 
 .lp .lp-btn-white:hover::after {
   transform: translateX(360%) skewX(-18deg);
+}
+
+/* لمعة خفيفة دورية على زر الهيرو الأساسي عشان العين تمسك نقطة البدء */
+.lp .lp-cta .lp-btn-white::before {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 45%;
+  background: linear-gradient(105deg, transparent 20%, rgba(6, 182, 212, 0.28) 50%, transparent 80%);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: lp-cta-glint 7.2s cubic-bezier(0.22, 1, 0.36, 1) 2.4s infinite;
+  pointer-events: none;
+}
+
+@keyframes lp-cta-glint {
+  0%, 72%, 100% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  88% {
+    transform: translateX(380%) skewX(-18deg);
+  }
+}
+
+.lp .ps-nav__hack-dot {
+  animation: lp-nav-dot 2.8s ease-in-out infinite;
+}
+
+@keyframes lp-nav-dot {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 .lp .lp-btn-white:hover,
@@ -418,9 +468,22 @@ html[dir='rtl'] .lp-progress {
 
 /* ---------- الهيرو التحريري المتمركز + مسرح العرض السينمائي ---------- */
 .lp-hero {
+  --lp-aura-1: rgba(34, 211, 174, 0.24);
+  --lp-aura-2: rgba(6, 182, 212, 0.2);
+  --lp-aura-3: rgba(14, 171, 209, 0.14);
+  --lp-px: 0;
+  --lp-py: 0;
+  --lp-scroll: 0;
   position: relative;
+  isolation: isolate;
   overflow: clip;
   padding-block: clamp(40px, 6vw, 76px) clamp(44px, 5.5vw, 72px);
+}
+
+:root[data-theme='light'] .lp-hero {
+  --lp-aura-1: rgba(13, 148, 136, 0.13);
+  --lp-aura-2: rgba(6, 182, 212, 0.1);
+  --lp-aura-3: rgba(13, 148, 136, 0.08);
 }
 
 .lp-hero::before {
@@ -434,6 +497,84 @@ html[dir='rtl'] .lp-progress {
   pointer-events: none;
 }
 
+/* هالات ضوء بطيئة خلف الهيرو — transform فقط على طبقات مستقلة عشان تفضل على الـ compositor */
+.lp-hero__aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(
+    calc(var(--lp-px, 0) * -16px),
+    calc(var(--lp-py, 0) * -12px + var(--lp-scroll, 0) * 54px),
+    0
+  );
+  will-change: transform;
+}
+
+.lp-hero__aurora span {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.lp-hero__aurora-a {
+  top: -26%;
+  inset-inline-start: 2%;
+  width: min(78vw, 1040px);
+  height: min(72vw, 960px);
+  background: radial-gradient(closest-side, var(--lp-aura-1), transparent 74%);
+  animation: lp-aurora-a 19s ease-in-out infinite alternate;
+}
+
+.lp-hero__aurora-b {
+  top: 6%;
+  inset-inline-end: -8%;
+  width: min(64vw, 860px);
+  height: min(62vw, 820px);
+  background: radial-gradient(closest-side, var(--lp-aura-2), transparent 73%);
+  animation: lp-aurora-b 23s ease-in-out infinite alternate;
+}
+
+.lp-hero__aurora-c {
+  bottom: -28%;
+  inset-inline-start: 18%;
+  width: min(58vw, 780px);
+  height: min(52vw, 700px);
+  background: radial-gradient(closest-side, var(--lp-aura-3), transparent 74%);
+  animation: lp-aurora-c 27s ease-in-out infinite;
+}
+
+@keyframes lp-aurora-a {
+  from {
+    transform: translate3d(-4%, -2%, 0) scale(0.92);
+  }
+  to {
+    transform: translate3d(5%, 4%, 0) scale(1.08);
+  }
+}
+
+@keyframes lp-aurora-b {
+  from {
+    transform: translate3d(4%, 2%, 0) scale(1.06);
+  }
+  to {
+    transform: translate3d(-5%, -3%, 0) scale(0.94);
+  }
+}
+
+@keyframes lp-aurora-c {
+  0%, 100% {
+    transform: translate3d(-2%, 3%, 0) scale(0.96);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(3%, -3%, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
 .lp-constellation {
   position: absolute;
   inset: 0;
@@ -441,11 +582,11 @@ html[dir='rtl'] .lp-progress {
   height: 100%;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.78;
+  opacity: 0.9;
 }
 
 :root[data-theme='light'] .lp-constellation {
-  opacity: 0.5;
+  opacity: 0.54;
 }
 
 .lp-hero__horizon {
@@ -456,25 +597,101 @@ html[dir='rtl'] .lp-progress {
   height: clamp(240px, 34vw, 430px);
   pointer-events: none;
   z-index: 0;
+  opacity: 0.82;
+  transform: translate3d(
+    calc(var(--lp-px, 0) * 10px),
+    calc(var(--lp-py, 0) * 6px + var(--lp-scroll, 0) * 34px),
+    0
+  );
+}
+
+:root[data-theme='light'] .lp-hero__horizon {
+  opacity: 0.66;
+}
+
+/* على الشاشات المتوسطة والصغيرة القوس بينزل ورا المسرح/الكروت بدل ما يقطع النص */
+@media (max-width: 959px) {
+  .lp-hero__horizon {
+    top: 560px;
+    height: 240px;
+    opacity: 0.48;
+  }
+}
+
+@media (max-width: 560px) {
+  .lp-hero__horizon {
+    top: 394px;
+    opacity: 0.52;
+  }
+}
+
+.lp-horizon__fill {
+  animation: lp-horizon-breathe 8.5s ease-in-out infinite;
+}
+
+.lp-horizon__glow {
+  animation: lp-horizon-glow-pulse 8.5s ease-in-out infinite;
+}
+
+.lp-horizon__arc {
   opacity: 0.92;
 }
 
-:root[data-theme='light'] .lp-constellation {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.78;
+.lp-horizon__comet {
+  animation: lp-horizon-comet 6.4s linear infinite;
 }
 
-:root[data-theme='light'] .lp-constellation {
+.lp-horizon__comet--fast {
+  animation-duration: 8.8s;
+  animation-delay: -3.2s;
+  opacity: 0.85;
+}
+
+.lp-horizon__comet--late {
+  animation-duration: 7.4s;
+  animation-delay: -1.7s;
+  opacity: 0.8;
+}
+
+.lp-horizon__dots {
   opacity: 0.5;
+  animation: lp-horizon-dots 11s linear infinite;
 }
 
-.lp-hero__horizon {
-  opacity: 0.34;
+@keyframes lp-horizon-comet {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lp-horizon-dots {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -96;
+  }
+}
+
+@keyframes lp-horizon-breathe {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes lp-horizon-glow-pulse {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.68;
+  }
 }
 
 .lp-hero__stack {
@@ -519,6 +736,20 @@ html[dir='rtl'] .lp-progress {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .lp-eyebrow {
+    gap: 8px;
+    padding-inline: 5px 11px;
+    font-size: 11.5px;
+  }
+
+  .lp-eyebrow__tag {
+    padding: 3px 9px;
+    font-size: 10.5px;
+  }
 }
 
 .lp-title-wrap {
@@ -552,17 +783,37 @@ html[dir='rtl'] .lp-progress {
 
 .lp-sticker--a {
   top: -32px;
-  inset-inline-start: -18px;
+  inset-inline-start: -40px;
   transform: rotate(-4deg);
   color: var(--accent);
   border-color: rgba(34, 211, 174, 0.3);
+  animation: lp-sticker-a 6.8s ease-in-out infinite;
 }
 
 .lp-sticker--b {
-  bottom: -34px;
-  inset-inline-end: -14px;
+  bottom: -6px;
+  inset-inline-end: -164px;
   transform: rotate(3deg);
   color: var(--text-dim);
+  animation: lp-sticker-b 7.6s ease-in-out -2.4s infinite;
+}
+
+@keyframes lp-sticker-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(-2.8deg);
+  }
+}
+
+@keyframes lp-sticker-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(3deg);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) rotate(2.2deg);
+  }
 }
 
 @media (max-width: 1160px) {
@@ -596,6 +847,19 @@ html[lang='en'] .lp-title {
   color: var(--accent);
 }
 
+/* لمعة متحركة على الكلمة المميزة في العنوان — gradient مقصوص على الحروف نفسها */
+.lp-title em:not(:has(.lp-blur-ink)),
+.lp-title em .lp-blur-ink {
+  padding-inline: 0.02em;
+  background: linear-gradient(120deg, #6efce8 0%, #22d3ae 44%, #38bdf8 78%, #6efce8 100%);
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lp-title-sheen 9s ease-in-out infinite;
+}
+
 html[lang='en'] .lp-title em {
   font-family: Georgia, 'Times New Roman', serif;
   font-style: italic;
@@ -606,19 +870,22 @@ html[lang='en'] .lp-title em {
 html[lang='en'] .lp-title em:not(:has(.lp-blur-ink)),
 html[lang='en'] .lp-title em .lp-blur-ink {
   padding-inline: 0.06em;
-  background: linear-gradient(120deg, #6efce8 0%, #22d3ae 50%, #06b6d4 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
-:root[data-theme='light'] html[lang='en'] .lp-title em,
-:root[data-theme='light'] html[lang='en'] .lp-title em:not(:has(.lp-blur-ink)),
-:root[data-theme='light'] html[lang='en'] .lp-title em .lp-blur-ink,
-html[data-theme='light'][lang='en'] .lp-title em,
-html[data-theme='light'][lang='en'] .lp-title em .lp-blur-ink {
+@keyframes lp-title-sheen {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+:root[data-theme='light'] .lp-title em,
+:root[data-theme='light'] .lp-title em .lp-blur-ink {
   background: none;
   color: var(--accent);
+  animation: none;
 }
 
 .lp-lead {
@@ -761,6 +1028,7 @@ html[dir='rtl'] .lp-btn-glow:focus-visible .lp-arrow-swap__a {
 /* مسرح العرض السينمائي بعرض الصفحة */
 .lp-workbench {
   position: relative;
+  isolation: isolate;
   border-radius: 22px;
   border: 1px solid rgba(var(--tint), 0.12);
   background: color-mix(in srgb, var(--surface) 92%, var(--bg));
@@ -787,6 +1055,43 @@ html[dir='rtl'] .lp-btn-glow:focus-visible .lp-arrow-swap__a {
   background: linear-gradient(90deg, transparent, rgba(34, 211, 174, 0.7), transparent);
   pointer-events: none;
   z-index: 2;
+}
+
+/* كشاف يتبع المؤشر جوه المسرح — فوق الخلفية وتحت المحتوى */
+.lp-workbench::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    520px circle at var(--wb-x, 50%) var(--wb-y, 0%),
+    rgba(34, 211, 174, 0.12),
+    rgba(6, 182, 212, 0.045) 42%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lp-workbench:hover::after {
+  opacity: 1;
+}
+
+:root[data-theme='light'] .lp-workbench::after {
+  background: radial-gradient(
+    500px circle at var(--wb-x, 50%) var(--wb-y, 0%),
+    rgba(13, 148, 136, 0.09),
+    rgba(6, 182, 212, 0.035) 42%,
+    transparent 72%
+  );
+}
+
+@media (hover: none) {
+  .lp-workbench::after {
+    display: none;
+  }
 }
 
 @property --beam-angle {
@@ -834,6 +1139,8 @@ html[dir='rtl'] .lp-btn-glow:focus-visible .lp-arrow-swap__a {
 }
 
 .lp-workbench__chrome {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -843,6 +1150,91 @@ html[dir='rtl'] .lp-btn-glow:focus-visible .lp-arrow-swap__a {
   border-bottom: 1px solid var(--border);
   background: rgba(var(--tint), 0.025);
 }
+
+.lp-stage__body {
+  position: relative;
+  z-index: 1;
+}
+
+/* شريط تقدّم الجولة التلقائية على تبويبات المسرح */
+.lp-workbench__tour {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(var(--tint), 0.045);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lp-workbench__tour-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0% 50%;
+  background: linear-gradient(90deg, transparent, var(--accent) 10%, var(--accent-strong) 76%, #06b6d4);
+  animation: lp-tour-progress linear 1 both;
+}
+
+html[dir='rtl'] .lp-workbench__tour-fill {
+  transform-origin: 100% 50%;
+}
+
+@keyframes lp-tour-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* صفوف وعناصر المعاينة بتدخل متسلسلة مع كل تبويب في المسرح */
+@keyframes lp-stage-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lp-stage__body .pv-rows > .pv-row,
+.lp-stage__body .pv-hint-step,
+.lp-stage__body .pv-editor__code > span,
+.lp-stage__body .pv-console__rows .console__row,
+.lp-stage__body .pv-table tbody tr,
+.lp-stage__body .pv-timer {
+  animation: lp-stage-item-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lp-stage__body .pv-rows > .pv-row:nth-child(2),
+.lp-stage__body .pv-hint-step:nth-child(2),
+.lp-stage__body .pv-editor__code > span:nth-child(2),
+.lp-stage__body .pv-console__rows .console__row:nth-child(2),
+.lp-stage__body .pv-table tbody tr:nth-child(2) {
+  animation-delay: 0.045s;
+}
+
+.lp-stage__body .pv-rows > .pv-row:nth-child(3),
+.lp-stage__body .pv-hint-step:nth-child(3),
+.lp-stage__body .pv-editor__code > span:nth-child(3),
+.lp-stage__body .pv-console__rows .console__row:nth-child(3),
+.lp-stage__body .pv-table tbody tr:nth-child(3) {
+  animation-delay: 0.09s;
+}
+
+.lp-stage__body .pv-editor__code > span:nth-child(4) { animation-delay: 0.135s; }
+.lp-stage__body .pv-editor__code > span:nth-child(5) { animation-delay: 0.18s; }
+.lp-stage__body .pv-editor__code > span:nth-child(6) { animation-delay: 0.225s; }
+.lp-stage__body .pv-editor__code > span:nth-child(7) { animation-delay: 0.27s; }
+.lp-stage__body .pv-editor__code > span:nth-child(8) { animation-delay: 0.315s; }
+.lp-stage__body .pv-editor__code > span:nth-child(9) { animation-delay: 0.36s; }
+.lp-stage__body .pv-editor__code > span:nth-child(10) { animation-delay: 0.405s; }
+.lp-stage__body .pv-editor__code > span:nth-child(11) { animation-delay: 0.45s; }
+.lp-stage__body .pv-timer { animation-delay: 0.06s; }
 
 .lp-dots {
   display: inline-flex;
@@ -871,8 +1263,26 @@ html[dir='rtl'] .lp-btn-glow:focus-visible .lp-arrow-swap__a {
 
 /* ---------- عناوين الأقسام ---------- */
 .lp-section {
+  position: relative;
   padding-block: var(--lp-section);
   border-top: 1px solid var(--border);
+}
+
+/* خط لهب قصير أعلى كل قسم بدل الحد الفاصل الرمادي الجاف */
+.lp-section::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  inset-inline-start: 0;
+  width: clamp(72px, 10vw, 140px);
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+html[dir='rtl'] .lp-section::before {
+  background: linear-gradient(270deg, var(--accent), transparent);
 }
 
 .lp-section--soft {
@@ -995,16 +1405,25 @@ html[lang='en'] .lp-section__title {
   gap: 18px;
 }
 
+.lp-bento__cell {
+  display: flex;
+  min-width: 0;
+}
+
+.lp-bento__cell > .lp-bento__card {
+  width: 100%;
+}
+
 @media (min-width: 960px) {
   .lp-bento {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 
-  .lp-bento__card--wide {
+  .lp-bento__cell--wide {
     grid-column: span 7;
   }
 
-  .lp-bento__card--narrow {
+  .lp-bento__cell--narrow {
     grid-column: span 5;
   }
 }
@@ -1031,7 +1450,8 @@ html[lang='en'] .lp-section__title {
 }
 
 @media (prefers-reduced-motion: reduce), (hover: none) {
-  .lp-bento__card {
+  .lp-bento__card,
+  .lp-bento__card:hover {
     transform: none;
   }
 }
@@ -1039,6 +1459,25 @@ html[lang='en'] .lp-section__title {
 .lp-bento__card > * {
   position: relative;
   z-index: 1;
+}
+
+/* خط لمعة علوي يظهر مع الهوفر فوق كارت البينتو */
+.lp-bento__card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 174, 0.8), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lp-bento__card:hover::before {
+  transform: scaleX(1);
 }
 
 .lp-bento__card::after {
@@ -1448,23 +1887,35 @@ html[lang='en'] .lp-section__title {
   color: var(--text);
 }
 
+.lp-path__steps-wrap {
+  position: relative;
+}
+
 .lp-path__steps {
   position: relative;
+  z-index: 1;
   display: grid;
   margin: 16px 0 18px;
   padding: 0;
   list-style: none;
 }
 
-/* سكة رفيعة ورا أرقام الخطوات */
-.lp-path__steps::before {
-  content: '';
+/* سكة رفيعة ورا أرقام الخطوات — بتترسم بـ scaleY مع دخول القسم */
+.lp-path__rail {
   position: absolute;
   inset-inline-start: 17px;
-  top: 14px;
-  bottom: 14px;
+  top: 30px;
+  bottom: 32px;
   width: 1px;
-  background: var(--border-strong);
+  background: linear-gradient(
+    180deg,
+    rgba(34, 211, 174, 0.08),
+    rgba(34, 211, 174, 0.6) 28%,
+    rgba(6, 182, 212, 0.48)
+  );
+  transform-origin: 50% 0%;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .lp-path__steps li {
@@ -1622,18 +2073,24 @@ html[lang='en'] .lp-hack__row dt {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.lp-faq__item:hover {
+  border-color: var(--border-strong);
+}
+
 .lp-faq__item[open] {
   border-color: var(--accent-line);
   box-shadow: var(--shadow-glow);
 }
 
 .lp-faq__item summary {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
   min-height: 68px;
   padding: 15px 18px;
+  border-radius: var(--radius-lg);
   color: var(--text);
   font-size: 14.5px;
   font-weight: 700;
@@ -1646,27 +2103,50 @@ html[lang='en'] .lp-hack__row dt {
   display: none;
 }
 
+.lp-faq__item summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* أيقونة + مرسومة بـ background gradients — بتلف 45° تبقى × عند الفتح */
 .lp-faq__item summary::after {
-  content: '+';
-  display: grid;
-  place-items: center;
+  content: '';
+  display: block;
   width: 28px;
   height: 28px;
   flex: none;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
+  background-color: transparent;
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  background-position: center, center;
+  background-size: 11px 1.5px, 1.5px 11px;
+  background-repeat: no-repeat;
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 1;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.lp-faq__item summary:hover::after {
+  border-color: var(--accent-line);
+  color: var(--accent);
+  transform: scale(1.06);
 }
 
 .lp-faq__item[open] summary::after {
-  content: '−';
+  transform: rotate(45deg);
   border-color: var(--accent-line);
-  background: var(--accent-soft);
+  background-color: var(--accent-soft);
   color: var(--accent);
+}
+
+.lp-faq__item[open] summary:hover::after {
+  transform: rotate(45deg) scale(1.06);
 }
 
 .lp-faq__item p {
@@ -1675,7 +2155,7 @@ html[lang='en'] .lp-hack__row dt {
   color: var(--text-dim);
   font-size: 13.5px;
   line-height: 1.85;
-  animation: lp-faq-answer-in 0.2s ease both;
+  animation: lp-faq-answer-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes lp-faq-answer-in {
@@ -2421,6 +2901,19 @@ html[lang='en'] .lp-footer__col h3 {
   font-size: 13.5px;
   line-height: 1.8;
   color: var(--muted);
+}
+
+/* أثناء المقدمة: نوقف أنيميشن الـ CSS جوه المحتوى (من غير المقدمة نفسها) عشان تفضل خفيفة */
+.lp--intro main *,
+.lp--intro main *::before,
+.lp--intro main *::after,
+.lp--intro .ps-nav-wrap *,
+.lp--intro .ps-nav-wrap *::before,
+.lp--intro .ps-nav-wrap *::after,
+.lp--intro .ps-footer *,
+.lp--intro .ps-footer *::before,
+.lp--intro .ps-footer *::after {
+  animation-play-state: paused !important;
 }
 
 /* بلا حركة مبالغ فيها عند تقليل الحركة */

@@ -181,10 +181,10 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
   );
 }
 
-export function PublicFooter() {
+export function PublicFooter({ inert = false }) {
   const t = useT();
   return (
-    <footer className="ps-footer">
+    <footer className="ps-footer" inert={inert}>
       <div className="ps-container">
         <div className="ps-footer__top">
           <div className="ps-footer__brand">

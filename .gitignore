@@ -28,3 +28,6 @@ supabase/.temp/
 
 # Vercel CLI
 .vercel/
+
+# OpenCode local skills/config
+.opencode/

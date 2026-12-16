@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { toDateTimeLocal } from './adminAdapters.js';
 import {
   boardCellText,
   clockText,
@@ -17,7 +18,9 @@ import {
 } from './teamMode.js';
 
 const now = new Date('2026-12-15T12:00:00.000Z');
-const start = '2026-12-15T14:00'; // قيمة input محلية
+// قيمة input محلية محسوبة من نفس اللحظة عشان الاختبار مايعتمدش على توقيت الجهاز
+const start = toDateTimeLocal(new Date(now.getTime() + 2 * 3600000).toISOString());
+const pastStart = toDateTimeLocal(new Date(now.getTime() - 2 * 3600000).toISOString());
 
 test('فورم صحيح بيرجّع جسم جاهز للسيرفر', () => {
   const { body, error } = teamContestForm(
@@ -35,7 +38,7 @@ test('الفورم بيرفض: اسم قصير، وقت عدّى، مدة برّ
   const base = { name: 'جولة', start, duration: 90, problemIds: ['p1'] };
   assert.match(teamContestForm({ ...base, name: 'ab' }, now).error, /3 حروف/);
   assert.match(teamContestForm({ ...base, start: '' }, now).error, /وقت بداية/);
-  assert.match(teamContestForm({ ...base, start: '2026-12-15T10:00', duration: 30 }, now).error, /عدّى/);
+  assert.match(teamContestForm({ ...base, start: pastStart, duration: 30 }, now).error, /عدّى/);
   assert.match(teamContestForm({ ...base, duration: 5 }, now).error, /المدة/);
   assert.match(teamContestForm({ ...base, duration: 400 }, now).error, /المدة/);
   assert.match(teamContestForm({ ...base, problemIds: [] }, now).error, /مسألة/);
