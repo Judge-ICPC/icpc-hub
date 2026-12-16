@@ -9,29 +9,29 @@
    (الكود في public/theme-init.js بيحطه قبل أول رسم عشان ما يحصلش وميض). */
 :root {
   color-scheme: dark;
-  --bg: #0b0f14;
-  --bg-soft: #0d131a;
-  --bg-rgb: 11, 15, 20;
-  --surface: #141b22;
-  --surface-rgb: 20, 27, 34;
-  --surface-2: #18222b;
-  --surface-3: #1d2833;
+  --bg: #06080c;
+  --bg-soft: #090d13;
+  --bg-rgb: 6, 8, 12;
+  --surface: #0e131a;
+  --surface-rgb: 14, 19, 26;
+  --surface-2: #131a23;
+  --surface-3: #18212c;
 
   /* طبقات شفافة للخلفيات والـ hover: أبيض في الداكن وكحلي في الفاتح */
   --tint: 255, 255, 255;
   --accent-2-text: #b9b1ff;
-  --code-bg: #0a0f14;
+  --code-bg: #070a0f;
   --code-text: #cfe3dc;
   --gutter-text: #4a5b66;
   --editor-bg: transparent;
   --editor-gutter: #4a5b66;
-  --avatar-bg: linear-gradient(140deg, rgba(34, 211, 174, 0.9), rgba(34, 211, 174, 0.35));
+  --avatar-bg: linear-gradient(140deg, rgba(34, 211, 174, 0.9), rgba(14, 171, 209, 0.45));
   --avatar-fg: #04231d;
 
   --accent: #22d3ae;
   --accent-strong: #3ee6c4;
   --accent-soft: rgba(34, 211, 174, 0.12);
-  --accent-line: rgba(34, 211, 174, 0.32);
+  --accent-line: rgba(34, 211, 174, 0.34);
   --on-accent: #04231d;
 
   --accent-2: #6c5ce7;
@@ -41,11 +41,9 @@
   --text: #f4f7fa;
   --text-dim: #d6dee5;
   --muted: #9aa7b2;
-  /* كان #6f7d89 = 4.11:1 على --surface (أقل من AA للنص الصغير).
-     القيمة دي = 5.5:1 على --surface و4.76:1 على --surface-3 (أسوأ خلفية). */
-  --muted-2: #8593a0;
+  --muted-2: #8a98a6;
 
-  --border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.16);
 
   --easy: #22d3ae;

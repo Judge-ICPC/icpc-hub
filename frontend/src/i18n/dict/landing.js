@@ -180,4 +180,20 @@ export default {
   'الأمان': 'Security',
   'أقدر أقرأ وأشارك في المجتمع كزائر؟': 'Can I read and join the community as a guest?',
   'المجتمع للمسجلين: تقدر تتابع إعلانات الفريق وتشارك في نقاشات المسائل بعد تسجيل الدخول.': 'The community is for signed-in members: follow team announcements and join problem discussions after signing in.',
+
+  // ---- مسرح العرض التفاعلي ورعاة JudgeCraft 2026 ----
+  'معاينة المنصة': 'Platform preview',
+  'المحرر التفاعلي': 'Interactive IDE',
+  'محاكاة ICPC': 'ICPC Simulation',
+  'سبرينت 5 أيام': '5-Day Sprint',
+  'رعاة وشركاء الهاكاثون': 'Hackathon sponsors & partners',
+  'بدعم رعاة وشركاء Judge Hackathon 2026': 'Backed by Judge Hackathon 2026 sponsors & partners',
+  'بتنظيم لجنة DevSec في مجتمع BATU ICPC — 16 إلى 20 ديسمبر 2026':
+    'Organized by the DevSec Committee at BATU ICPC — December 16–20, 2026',
+  'صفحة الهاكاثون الرسمية ↗': 'Official hackathon page ↗',
+  'المنظمون والشركاء': 'Organizers and partners',
+  'المنظّم الرسمي': 'Official Organizer',
+  'شريك الإطلاق': 'Launch Partner',
+  'الرعاة الرئيسيون والبنية التحتية': 'Featured & infrastructure sponsors',
+  'رعاة ومنح الهاكاثون': 'Official sponsors & perks',
 };

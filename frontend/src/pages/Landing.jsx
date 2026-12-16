@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import Brand from '../components/Brand';
+import HackathonSponsors from '../components/HackathonSponsors';
 import {
   IconArrow,
   IconCheck,
@@ -124,6 +125,9 @@ function FeatureCopy({ t, title, line, bullets, ctaTo, ctaLabel }) {
 export default function Landing() {
   const t = useT();
   const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 160, damping: 28, restDelta: 0.001 });
+  const [heroTab, setHeroTab] = useState('bank');
   const [stats, setStats] = useState(null);
   const [flags, setFlags] = useState(null);
   const [problems, setProblems] = useState([]);
@@ -203,6 +207,7 @@ export default function Landing() {
       <a className="lp__skip" href="#lp-main">{t('تخطي للمحتوى')}</a>
 
       <header className="lp-nav">
+        {!reduceMotion && <motion.div className="lp-progress" style={{ scaleX }} aria-hidden="true" />}
         <div className="lp__container lp-nav__inner">
           <Link to="/" className="lp-nav__brand" aria-label="ICPC Hub">
             <Brand variant="lockup" />
@@ -212,6 +217,10 @@ export default function Landing() {
             {NAV_LINKS.map((link) => (
               <Link key={link.to} to={link.to}>{t(link.label)}</Link>
             ))}
+            <a href="#sponsors" className="lp-nav__hack">
+              <span className="lp-nav__hack-dot" aria-hidden="true" />
+              JudgeCraft 2026
+            </a>
           </nav>
 
           <div className="lp-nav__actions">
@@ -244,6 +253,10 @@ export default function Landing() {
               {NAV_LINKS.map((link) => (
                 <Link key={link.to} to={link.to} onClick={() => setMenuOpen(false)}>{t(link.label)}</Link>
               ))}
+              <a href="#sponsors" className="lp-nav__hack" onClick={() => setMenuOpen(false)}>
+                <span className="lp-nav__hack-dot" aria-hidden="true" />
+                JudgeCraft 2026
+              </a>
               <span className="lp-nav__panel-sep" aria-hidden="true" />
               <Link to="/login" onClick={() => setMenuOpen(false)}>{t('دخول')}</Link>
               <Link to="/login?mode=register&role=student" onClick={() => setMenuOpen(false)}>{t('ابدأ دلوقتي')}</Link>
@@ -272,9 +285,12 @@ export default function Landing() {
               </p>
 
               <div className="lp-cta">
-                <Link to="/login?mode=register&role=student" className="btn btn--primary">
+                <Link to="/login?mode=register&role=student" className="btn btn--primary lp-btn-glow">
                   {t('ابدأ التدريب')}
-                  <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                  <span className="lp-arrow-swap" aria-hidden="true">
+                    <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__a" />
+                    <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__b" />
+                  </span>
                 </Link>
                 <Link to="/problems" className="btn btn--secondary">{t('استكشف المنصة')}</Link>
               </div>
@@ -325,15 +341,42 @@ export default function Landing() {
               className="lp-hero__visual"
               initial={reduceMotion ? false : { opacity: 0, x: document.documentElement.dir === 'rtl' ? -28 : 28, scale: 0.97 }}
               animate={reduceMotion ? undefined : { opacity: 1, x: 0, scale: 1 }}
-              whileHover={reduceMotion ? undefined : { y: -5 }}
               transition={{ duration: 0.72, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             >
-              <ProblemBankPreview
-                problems={problems}
-                loading={problemsLoading}
-                failed={problemsFailed}
-                judgingOn={judgingOn}
-              />
+              <div className="lp-stage">
+                <div className="lp-stage__head">
+                  <div className="lp-stage__tabs" role="tablist" aria-label={t('معاينة المنصة')}>
+                    {[
+                      { id: 'bank', label: t('بنك المسائل') },
+                      { id: 'ide', label: t('المحرر التفاعلي') },
+                      { id: 'contest', label: t('محاكاة ICPC') },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={heroTab === tab.id}
+                        className={`lp-stage__tab${heroTab === tab.id ? ' lp-stage__tab--active' : ''}`}
+                        onClick={() => setHeroTab(tab.id)}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="lp-stage__body" role="tabpanel">
+                  {heroTab === 'bank' && (
+                    <ProblemBankPreview
+                      problems={problems}
+                      loading={problemsLoading}
+                      failed={problemsFailed}
+                      judgingOn={judgingOn}
+                    />
+                  )}
+                  {heroTab === 'ide' && <SolvePreview judgingOn={judgingOn} />}
+                  {heroTab === 'contest' && <ContestPreview />}
+                </div>
+              </div>
             </motion.div>
           </div>
         </section>
@@ -522,7 +565,7 @@ export default function Landing() {
           </div>
         </RevealSection>
 
-        {/* ============ الهاكاثون ============ */}
+        {/* ============ الهاكاثون والرعاة ============ */}
         <RevealSection className="lp-section lp-section--hack" aria-labelledby="lp-hack-title">
           <div className="lp__container">
             <div className="lp-hack">
@@ -534,6 +577,11 @@ export default function Landing() {
                 <p className="lp-hack__line">
                   {t('المنصة دي هي مشروع التقديم لهاكاثون Judge Hackathon 2026 (المعروف في إعلان المنظمين باسم JudgeCraft) اللي بينظّمه مجتمع BATU ICPC من 16 لـ 20 ديسمبر 2026.')}
                 </p>
+                <div className="lp-hack__pills">
+                  <span className="lp-hack__pill">{t('16–20 ديسمبر 2026')}</span>
+                  <span className="lp-hack__pill" dir="ltr">BATU ICPC · DevSec</span>
+                  <span className="lp-hack__pill">{t('سبرينت 5 أيام')}</span>
+                </div>
               </div>
               <dl className="lp-hack__rows">
                 <div className="lp-hack__row">
@@ -550,6 +598,8 @@ export default function Landing() {
                 </div>
               </dl>
             </div>
+
+            <HackathonSponsors />
           </div>
         </RevealSection>
       </main>

@@ -7,7 +7,7 @@ import { contestFromApi, contestClock, minutesToClock } from '../lib/adapters.js
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
-import { useT } from '../i18n/index.js';
+import { useLanguage, useT } from '../i18n/index.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -50,6 +50,7 @@ async function loadContest(slugOverride) {
 
 export default function LiveContest() {
   const t = useT();
+  const lang = useLanguage();
   const [chosenSlug, setChosenSlug] = useState(null);
   const { data: contestList } = useResource(() => listContests().catch(() => ({ items: [] })), {
     pollMs: 60000,
@@ -335,7 +336,7 @@ export default function LiveContest() {
                     </span>
                     <div style={{ minWidth: 0 }}>
                       <div className="feed__text" style={{ fontWeight: 600, color: 'var(--text)' }}>
-                        {p.title}
+                        {lang === 'en' && p.titleEn ? p.titleEn : p.title}
                       </div>
                       <div className="feed__text" style={{ fontSize: 11.5, color: 'var(--muted-2)' }}>
                         {t('حلّها {a} من {b} فرق · أول حل {who}', {

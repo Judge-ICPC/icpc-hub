@@ -336,6 +336,7 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
       code,
       slug: meta?.slug ?? null,
       title: meta?.title ?? `مسألة ${code}`,
+      titleEn: meta?.title_en ?? null,
       solvedBy: solvedBy.length,
       first: first ? { team: first.team, time: first.cells[code].time } : null,
     };
