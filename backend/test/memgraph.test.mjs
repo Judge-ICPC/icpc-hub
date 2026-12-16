@@ -38,14 +38,25 @@ test('من غير MEMGRAPH_URI الميزة مقفولة بهدوء', async () =
 
 test('الاستعلامات بتبعت الـparams الصح وبترجّع شكل موحّد', async () => {
   const { driver, calls } = fakeDriver({
-    rows: [{ id: 'p2', slug: 'two', title: 'Two', topic: 'DP', difficulty: 'Easy', difficulty_gap: 1 }],
+    rows: [{ id: 'p2', slug: 'two', title: 'Two', title_en: 'Two', topic: 'DP', difficulty: 'Easy', difficulty_gap: 1 }],
   });
   const client = createMemgraphClient({ uri: 'bolt://localhost:7687', driverFactory: () => driver });
   const out = await client.similarProblems('one', { limit: 2 });
   assert.equal(out.length, 1);
-  assert.deepEqual(out[0], { id: 'p2', slug: 'two', title: 'Two', topic: 'DP', difficulty: 'Easy', difficulty_gap: 1 });
+  assert.deepEqual(out[0], { id: 'p2', slug: 'two', title: 'Two', title_en: 'Two', topic: 'DP', difficulty: 'Easy', difficulty_gap: 1 });
   assert.deepEqual(calls[0].params, { slug: 'one', limit: 2 });
   assert.match(calls[0].cypher, /IN_TOPIC/);
+  assert.match(calls[0].cypher, /title_en/);
+  assert.match(calls[0].cypher, /toInteger\(\$limit\)/);
+});
+
+test('الاستعلام بيرجّع title_en فاضي لو مش موجود', async () => {
+  const { driver } = fakeDriver({
+    rows: [{ id: 'p2', slug: 'two', title: 'Two', topic: 'DP', difficulty: 'Easy' }],
+  });
+  const client = createMemgraphClient({ uri: 'bolt://localhost:7687', driverFactory: () => driver });
+  const path = await client.learningPath('one', { limit: 2 });
+  assert.equal(path[0].title_en, null);
 });
 
 test('فشل الاستعلام بيرجّع null مش استثناء', async () => {
@@ -56,13 +67,39 @@ test('فشل الاستعلام بيرجّع null مش استثناء', async ()
   assert.equal(client.isHealthy(), false);
 });
 
-test('المزامنة idempotent وبتستخدم MERGE', async () => {
+test('المزامنة idempotent وبتستخدم MERGE وبتحفظ title_en', async () => {
   const { driver, calls } = fakeDriver({ rows: [] });
   const client = createMemgraphClient({ uri: 'bolt://x', driverFactory: () => driver });
-  const ok = await client.syncProblems([{ id: 'p1', slug: 'a', title: 'A', topic: 'DP', difficulty: 'Easy' }]);
+  const ok = await client.syncProblems([{ id: 'p1', slug: 'a', title: 'أ', title_en: 'A', topic: 'DP', difficulty: 'Easy' }]);
   assert.equal(ok, true);
   assert.match(calls[0].cypher, /MERGE/);
+  assert.match(calls[0].cypher, /p\.title_en = row\.title_en/);
   assert.equal(calls[0].params.rows.length, 1);
+});
+
+test('رخصة Memgraph Enterprise بتتطبق مع قيم آمنة وتترفض لو فيها حقن', async () => {
+  const { driver, calls } = fakeDriver({ rows: [] });
+  const cfg = memgraphConfig({
+    MEMGRAPH_URI: 'bolt://x:7687',
+    MEMGRAPH_ORG_NAME: 'Org/Team/Trial',
+    MEMGRAPH_ENTERPRISE_LICENSE: 'mglk-ABCDEFGHIJKLMNOPQRSTUVWX',
+  });
+  const client = createMemgraphClient({ ...cfg, driverFactory: () => driver });
+  const applied = await client.applyLicense();
+  assert.equal(applied, true);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].cypher, /organization\.name.*Org\/Team\/Trial/);
+  assert.match(calls[1].cypher, /enterprise\.license.*mglk-ABCDEFGHIJKLMNOPQRSTUVWX/);
+
+  const bad = fakeDriver({ rows: [] });
+  const unsafe = createMemgraphClient({
+    uri: 'bolt://x:7687',
+    organizationName: "Bad'; DROP DATABASE;",
+    enterpriseLicense: 'mglk-ABCDEFGHIJKLMNOPQRSTUVWX',
+    driverFactory: () => bad.driver,
+  });
+  assert.equal(await unsafe.applyLicense(), false);
+  assert.equal(bad.calls.length, 0);
 });
 
 test('مرشحي التشابه بيرجّعوا ids بس', async () => {

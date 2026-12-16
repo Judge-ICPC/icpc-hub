@@ -17,7 +17,7 @@
 
 **العربية** · [English](#english)
 
-**[الموقع المباشر: icpc-hub.vercel.app](https://icpc-hub.vercel.app)** · **[الـ API: icpc-hub-api-tan.vercel.app](https://icpc-hub-api-tan.vercel.app/healthz)**
+**[الموقع المباشر: icpc-hub.vercel.app](https://icpc-hub.vercel.app)** · **[الـ API (Northflank Always-On): code.run](https://p01--icpc-hub-api--ycqzd97pn9fs.code.run/healthz)**
 
 </div>
 
@@ -45,7 +45,7 @@
 
 ```mermaid
 graph LR
-    UI["Vercel Frontend (React 19 · Vite 8 · Router 7 · Motion 12 · CodeMirror 6)"] -->|"HTTPS + Bearer JWT"| API["Vercel API (Node 20+ · Express 4 · helmet · zod · DbStore Limits)"]
+    UI["Vercel Frontend (React 19 · Vite 8 · Router 7 · Motion 12 · CodeMirror 6)"] -->|"HTTPS + Bearer JWT"| API["Northflank Always-On API (Node 22 · Docker · Express 4 · DbStore Limits)"]
     API -->|"Parameterized pg + TLS"| DB[("Neon Postgres 18 (Migrations 0001..0015)")]
     API --> GRAPH["Knowledge Graph (Neon Cache / Memgraph Bolt)"]
     API --> JUDGE["Judge Engine (Judge0 CE / Docker Sandbox)"]
@@ -65,7 +65,7 @@ graph LR
 | **قاعدة البيانات والمصادقة** | Neon Postgres 18 (`pg` مع TLS متحقق) + `scrypt` + HS256 JWT + تدوير ذري لـ `refresh_tokens` + Google/GitHub OAuth |
 | **الجراف** | `graphStore.js` فوق Neon Postgres مع دعم Memgraph Bolt اختياري (`neo4j-driver`) |
 | **التصحيح** | حاويات Docker معزولة (`security/`) أو Judge0 CE (`JUDGE_BACKEND=judge0`) |
-| **النشر والمراقبة** | Vercel (`frontend/vercel.json` + `backend/vercel.json`) + Sentry |
+| **النشر والمراقبة** | Vercel (`frontend/vercel.json`) · Northflank Docker (`backend/Dockerfile`) + Sentry |
 
 ## التشغيل محليًا
 
@@ -135,7 +135,7 @@ icpc-hub/
 
 </div>
 
-**ICPC Hub V2** is a bilingual (English default / Arabic RTL) competitive programming training and contest platform built for **JudgeCraft 2026** (BATU ICPC community, December 16–20, 2026), live at **[icpc-hub.vercel.app](https://icpc-hub.vercel.app)**.
+**ICPC Hub V2** is a bilingual (English default / Arabic RTL) competitive programming training and contest platform built for **JudgeCraft 2026** (BATU ICPC community, December 16–20, 2026), live at **[icpc-hub.vercel.app](https://icpc-hub.vercel.app)** (API hosted always-on at **[p01--icpc-hub-api--ycqzd97pn9fs.code.run](https://p01--icpc-hub-api--ycqzd97pn9fs.code.run/healthz)**).
 
 ### Core V2 Capabilities
 

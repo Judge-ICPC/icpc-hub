@@ -30,6 +30,8 @@ const memgraphClient = createMemgraphClient({
     MEMGRAPH_URI: config.MEMGRAPH_URI,
     MEMGRAPH_USER: config.MEMGRAPH_USER,
     MEMGRAPH_PASSWORD: config.MEMGRAPH_PASSWORD,
+    MEMGRAPH_ORG_NAME: config.MEMGRAPH_ORG_NAME,
+    MEMGRAPH_ENTERPRISE_LICENSE: config.MEMGRAPH_ENTERPRISE_LICENSE,
   }),
 });
 const graphSource = createGraphSource({ memgraph: memgraphClient });

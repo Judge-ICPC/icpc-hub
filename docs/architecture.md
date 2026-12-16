@@ -161,7 +161,7 @@ sequenceDiagram
 | المكون | الاستضافة الفعلية | الملاحظات |
 | --- | --- | --- |
 | **الواجهة الأمامية (`frontend/`)** | Vercel (`https://icpc-hub.vercel.app`) | `frontend/vercel.json` يفعّل SPA rewrites ورؤوس CSP صريحة (`connect-src` مقيد على الـ API وCodeforces وSentry) و`X-Frame-Options: DENY` وPWA offline caching |
-| **الـ API (`backend/`)** | Vercel Serverless (`https://icpc-hub-api-tan.vercel.app`) | نقطة الدخول `backend/api/index.js` بوضع Node 20+ Express 4 مع `TRUST_PROXY=1` وحدود معدل مخزنة في Postgres (`DbStore`) |
+| **الـ API (`backend/`)** | Northflank Always-On Docker (`https://p01--icpc-hub-api--ycqzd97pn9fs.code.run`, بديل احتياطي `icpc-hub-api-tan.vercel.app`) | حاوية `backend/Dockerfile` (`node:22-alpine`) بنقطة الدخول `backend/src/index.js` وطابور تصحيح حي و`TRUST_PROXY=1` وحدود معدل مخزنة في Postgres (`DbStore`) |
 | **قاعدة البيانات (`backend/neon/`)** | Neon Postgres 18 | 11 ملف ميجريشن (`0001_schema.sql` .. `0015_user_cf_links.sql`) واتصال مشفّر عبر `pg` مع تحقق الشهادة (`rejectUnauthorized: true`) |
 | **جراف المعرفة (`graphStore.js`)** | Neon In-Memory Cache / Memgraph Bolt | يعمل من Neon Postgres فورًا مع كاش 10 دقائق، ويدعم `MEMGRAPH_URI` ديناميكيًا عبر `neo4j-driver` |
 | **محرك التصحيح (`security/`)** | Judge0 CE أو Docker Sandbox على VPS | `JUDGE_BACKEND=judge0` للنشرة العامة (`ce.judge0.com` أو سيرفر Simafri الذاتي)، أو حاويات `--network none --read-only --cap-drop ALL` في `security/` |
@@ -194,7 +194,7 @@ sequenceDiagram
 | `JUDGE_INLINE_BUDGET_MS` · `JUDGE_SWEEP_TOKEN` · `JUDGE_STATUS_TOKEN` | اختياري | ميزانية التصحيح داخل Serverless وتوكن cron الكنس وتوكن تفاصيل `/healthz` |
 | `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET` | اختياري | مفاتيح OAuth 2.0 لتسجيل الدخول بجوجل وجيت هب |
 | `COACH_PROVIDER` · `COACH_MODEL` · `GEMINI_API_KEY` · `GROQ_API_KEY` | اختياري | مزوّد المدرب الذكي (`rules` الافتراضي، أو `gemini` عبر هيدر `x-goog-api-key`، أو `groq`) |
-| `MEMGRAPH_URI` · `MEMGRAPH_USER` · `MEMGRAPH_PASSWORD` | اختياري | ربط محرك Memgraph Enterprise لجراف المعرفة عبر Bolt |
+| `MEMGRAPH_URI` · `MEMGRAPH_USER` · `MEMGRAPH_PASSWORD` · `MEMGRAPH_ORG_NAME` · `MEMGRAPH_ENTERPRISE_LICENSE` | اختياري | ربط محرك Memgraph Enterprise لجراف المعرفة عبر Bolt وتفعيل رخصة الجهة |
 | `EMAIL_PROVIDER` · `RESEND_API_KEY` · `EMAIL_FROM` · `CONTEST_CRON_TOKEN` · `CONTEST_REMINDER_MINUTES` | اختياري | إرسال إيميلات التأكيد والتذكير بالمسابقات via Resend |
 | `SERPAPI_KEY` · `BROWSERLESS_TOKEN` · `BROWSERLESS_URL` | اختياري | مصادر المذاكرة في `/api/resources` مع فحص الروابط |
 | `RATE_LIMIT_STORE` · `DUEL_STORE` · `ALERT_WEBHOOK_URL` · `DD_API_KEY` · `DD_SITE` · `DD_SAMPLE_RATE` | اختياري | مخزن حدود المعدل (`db`/`memory`)، مخزن التحديات، وتنبيهات الأمان والمراقبة |

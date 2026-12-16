@@ -16,13 +16,18 @@ export function memgraphConfig(env = process.env) {
   const uri = String(env.MEMGRAPH_URI ?? '').trim();
   const user = String(env.MEMGRAPH_USER ?? '').trim();
   const password = String(env.MEMGRAPH_PASSWORD ?? '');
-  return { uri, user, password, enabled: Boolean(uri) };
+  const organizationName = String(env.MEMGRAPH_ORG_NAME ?? '').trim();
+  const enterpriseLicense = String(env.MEMGRAPH_ENTERPRISE_LICENSE ?? '').trim();
+  return { uri, user, password, organizationName, enterpriseLicense, enabled: Boolean(uri) };
 }
+
+const SAFE_ORG_RE = /^[A-Za-z0-9._/ -]{1,120}$/;
+const SAFE_LICENSE_RE = /^[A-Za-z0-9+=/_-]{16,512}$/;
 
 const NODES_CYPHER = `
 UNWIND $rows AS row
 MERGE (p:Problem {id: row.id})
-SET p.slug = row.slug, p.title = row.title, p.topic = row.topic, p.difficulty = row.difficulty
+SET p.slug = row.slug, p.title = row.title, p.title_en = row.title_en, p.topic = row.topic, p.difficulty = row.difficulty
 MERGE (t:Topic {name: row.topic})
 MERGE (p)-[:IN_TOPIC]->(t)
 `;
@@ -34,10 +39,11 @@ WITH p, other,
      CASE other.difficulty WHEN 'Easy' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END AS d1,
      CASE p.difficulty   WHEN 'Easy' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END AS d2
 RETURN other.id AS id, other.slug AS slug, other.title AS title,
+       other.title_en AS title_en,
        other.topic AS topic, other.difficulty AS difficulty,
        abs(d1 - d2) AS difficulty_gap
 ORDER BY difficulty_gap ASC, other.slug ASC
-LIMIT $limit
+LIMIT toInteger($limit)
 `;
 
 const PATH_CYPHER = `
@@ -45,16 +51,17 @@ MATCH (p:Problem {slug: $slug})-[:IN_TOPIC]->(t:Topic)
 MATCH (candidate:Problem)-[:IN_TOPIC]->(t)
 WHERE candidate.difficulty = 'Easy'
 RETURN candidate.id AS id, candidate.slug AS slug, candidate.title AS title,
+       candidate.title_en AS title_en,
        candidate.topic AS topic, candidate.difficulty AS difficulty
 ORDER BY candidate.slug ASC
-LIMIT $limit
+LIMIT toInteger($limit)
 `;
 
 const CANDIDATES_CYPHER = `
 MATCH (p:Problem {id: $id})-[:IN_TOPIC]->(t:Topic)<-[:IN_TOPIC]-(other:Problem)
 WHERE other.id <> p.id
 RETURN DISTINCT other.id AS id
-LIMIT $limit
+LIMIT toInteger($limit)
 `;
 
 /**
@@ -64,12 +71,15 @@ export function createMemgraphClient({
   uri,
   user,
   password,
+  organizationName = '',
+  enterpriseLicense = '',
   driverFactory = null,
   timeoutMs = DEFAULT_MEMGRAPH_TIMEOUT_MS,
   log = () => {},
 } = {}) {
   let driver = null;
   let healthy = null;
+  let licenseApplied = false;
 
   async function makeDriver() {
     if (driver) return driver;
@@ -125,9 +135,36 @@ export function createMemgraphClient({
       return healthy === true;
     },
 
+    /** تطبيق رخصة Memgraph Enterprise لو المتغيرات مضبوطة وآمنة. */
+    async applyLicense() {
+      if (!uri || !organizationName || !enterpriseLicense) return false;
+      if (!SAFE_ORG_RE.test(organizationName) || !SAFE_LICENSE_RE.test(enterpriseLicense)) {
+        log({ reason: 'invalid_license_format' }, 'memgraph enterprise license rejected by allowlist');
+        return false;
+      }
+      try {
+        const d = await makeDriver();
+        const session = d.session();
+        try {
+          await session.run(`SET DATABASE SETTING 'organization.name' TO '${organizationName}';`);
+          await session.run(`SET DATABASE SETTING 'enterprise.license' TO '${enterpriseLicense}';`);
+          licenseApplied = true;
+          return true;
+        } finally {
+          await session.close().catch(() => {});
+        }
+      } catch (err) {
+        log({ err: String(err?.message || err) }, 'memgraph applyLicense skipped');
+        return false;
+      }
+    },
+
     /** مزامنة المسائل (idempotent — MERGE). */
     async syncProblems(rows = []) {
       if (!rows.length) return true;
+      if (!licenseApplied && organizationName && enterpriseLicense) {
+        await this.applyLicense();
+      }
       const records = await run(NODES_CYPHER, { rows });
       return records !== null;
     },
@@ -139,6 +176,7 @@ export function createMemgraphClient({
         id: r.get('id'),
         slug: r.get('slug'),
         title: r.get('title'),
+        title_en: r.get('title_en') ?? null,
         topic: r.get('topic'),
         difficulty: r.get('difficulty'),
         difficulty_gap: Number(r.get('difficulty_gap') ?? 0),
@@ -152,6 +190,7 @@ export function createMemgraphClient({
         id: r.get('id'),
         slug: r.get('slug'),
         title: r.get('title'),
+        title_en: r.get('title_en') ?? null,
         topic: r.get('topic'),
         difficulty: r.get('difficulty'),
       }));

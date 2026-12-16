@@ -174,6 +174,8 @@ const schema = z
     MEMGRAPH_URI: z.string().min(6).optional().or(z.literal('')),
     MEMGRAPH_USER: z.string().optional().or(z.literal('')),
     MEMGRAPH_PASSWORD: z.string().optional().or(z.literal('')),
+    MEMGRAPH_ORG_NAME: z.string().optional().or(z.literal('')),
+    MEMGRAPH_ENTERPRISE_LICENSE: z.string().optional().or(z.literal('')),
 
     // ---- OAuth 2.0 (Google / GitHub) --------------------------------------
     GOOGLE_CLIENT_ID: z.string().min(10).optional().or(z.literal('')),
