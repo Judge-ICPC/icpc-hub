@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   PRACTICE_KEY,
   PENALTY_MINUTES,
+  crossedThreshold,
   clearPracticeSession,
   createPracticeSession,
   formatClock,
@@ -193,4 +194,23 @@ test('الجولة بتخلص بالوقت أو بإنهاء الطالب', () =
   assert.equal(isPracticeFinished(session, now + 3600 * 1000), true);
   assert.equal(isPracticeFinished({ ...session, finishedAt: now + 1000 }, now + 2000), true);
   assert.equal(isPracticeFinished(null), false);
+});
+
+// ---- إعلان العدّاد مرة واحدة عند الحد (مش كل ثانية) ----
+test('crossedThreshold: العدّاد عدّى الحد بالظبط', () => {
+  assert.equal(crossedThreshold(302, 300, 300), true);
+  assert.equal(crossedThreshold(301, 299, 300), true);
+});
+
+test('crossedThreshold: لسه فوق الحد أو عدّاه خلاص — مفيش إعلان تاني', () => {
+  assert.equal(crossedThreshold(400, 350, 300), false);
+  assert.equal(crossedThreshold(299, 298, 300), false);
+});
+
+test('crossedThreshold: الحد صفر (انتهى الوقت) ومدخلات غلط', () => {
+  assert.equal(crossedThreshold(2, 0, 0), true);
+  assert.equal(crossedThreshold(0, -5, 0), false);
+  assert.equal(crossedThreshold(null, 100, 300), false);
+  assert.equal(crossedThreshold(302, null, 300), false);
+  assert.equal(crossedThreshold(302, 300, 'مش رقم'), false);
 });

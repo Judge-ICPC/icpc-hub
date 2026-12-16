@@ -4492,3 +4492,17 @@ html[data-vt='lang']::view-transition-new(root) {
 
 /* روابط سريعة تحت شاشة 404. */
 .nf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* نص للقارئ بس: بيتقرا ومش بياخد مساحة على الشاشة (إعلانات الحالة). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
