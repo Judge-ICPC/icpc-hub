@@ -31,3 +31,17 @@ export function historyState({ shown = 0, accepted = 0, total = null, pageSize =
     pageSize: Math.max(1, Number(pageSize) || HISTORY_PAGE),
   };
 }
+
+/**
+ * تصنيف التسليمة عشان فلتر السجل: مقبول / مرفوض / لسه من غير حكم.
+ *
+ * الفلتر قبل كده كان `!accepted` يعني «مرفوض»، فالتسليمات اللي لسه بتتصحح
+ * (pending) والتسليمات اللي التصحيح ماكانش متاح فيها (internal_error) كانت
+ * بتظهر تحت «مرفوض» — الطالب يفتكر إن حله غلط ويعيد الإرسال من غير داعي،
+ * والعداد اللي جانب الفلتر يقول أرقام مش حقيقية.
+ */
+export function submissionBucket(verdict) {
+  if (verdict === 'accepted') return 'accepted';
+  if (verdict === 'pending' || verdict === 'internal_error') return 'unjudged';
+  return 'failed';
+}

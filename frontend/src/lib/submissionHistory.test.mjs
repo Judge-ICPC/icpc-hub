@@ -3,7 +3,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyState, HISTORY_PAGE } from './submissionHistory.js';
+import { historyState, submissionBucket, HISTORY_PAGE } from './submissionHistory.js';
 
 test('سجل أقل من صفحة: مفيش «عرض المزيد» والأرقام هي السجل كله', () => {
   const s = historyState({ shown: 40, accepted: 10, total: 40 });
@@ -40,4 +40,16 @@ test('المقبول مايتعداش المعروض، والسالب بيترج
 test('pageSize الافتراضي = سقف الـAPI', () => {
   assert.equal(HISTORY_PAGE, 100);
   assert.equal(historyState({}).pageSize, HISTORY_PAGE);
+});
+
+test('فلتر «مرفوض» مايضمّش اللي لسه بيتصحح ولا التصحيح المش متاح', () => {
+  assert.equal(submissionBucket('accepted'), 'accepted');
+  for (const v of ['wrong_answer', 'time_limit', 'memory_limit', 'runtime_error', 'compilation_error']) {
+    assert.equal(submissionBucket(v), 'failed', v);
+  }
+  for (const v of ['pending', 'internal_error']) {
+    assert.equal(submissionBucket(v), 'unjudged', v);
+  }
+  // حكم جديد من الباك إند يتعامل كفشل (الأحفظ) مش يختفي من الفلترين
+  assert.equal(submissionBucket('something_new'), 'failed');
 });
