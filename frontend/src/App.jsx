@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import AdminRoute from './components/AdminRoute';
@@ -7,6 +7,8 @@ import RequireAuth from './components/RequireAuth';
 import { useT } from './i18n/index.js';
 import { lazyWithRetry } from './lib/lazyChunk.js';
 import CommandPalette from './components/CommandPalette';
+import DocumentTitle from './components/DocumentTitle';
+import NotFoundPage from './pages/NotFoundPage';
 
 // الصفحة الرئيسية وتسجيل الدخول بيتحمّلوا مع أول تحميل، والباقي عند فتح صفحته
 // بس، عشان الحزمة الأولى تفضل صغيرة على الموبايل.
@@ -113,6 +115,7 @@ export default function App() {
     <>
       <RecoveryRedirect />
       <SessionExpiryRedirect />
+      <DocumentTitle />
       <CommandPalette />
       <Suspense fallback={<div className="route-loading" role="status">{t('جاري التحميل…')}</div>}>
       <Routes>
@@ -172,7 +175,7 @@ export default function App() {
         }
       />
       <Route path="/team/live" element={<RequireAuth><TeamLive /></RequireAuth>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
     </>

@@ -11,12 +11,13 @@ export default function NotFound({
   message,
   backTo = '/problems',
   backLabel,
+  titleTag: TitleTag = 'h2',
 }) {
   const t = useT();
   return (
     <div className="card notfound" role="status">
       <div className="notfound__code num">{code}</div>
-      <h2 className="notfound__title">{title ? t(title) : t('الصفحة مش موجودة')}</h2>
+      <TitleTag className="notfound__title">{title ? t(title) : t('الصفحة مش موجودة')}</TitleTag>
       {message && <p className="notfound__text" dir="auto">{t(message)}</p>}
       <Link to={backTo} className="btn btn--primary btn--sm">
         <IconArrow width={14} height={14} />

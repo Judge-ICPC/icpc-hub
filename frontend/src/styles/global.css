@@ -4432,3 +4432,6 @@ html[data-vt='lang']::view-transition-new(root) {
   font-size: 12.5px;
 }
 .crash__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* روابط سريعة تحت شاشة 404. */
+.nf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
