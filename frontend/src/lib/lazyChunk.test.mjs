@@ -43,7 +43,8 @@ test('lazyWithRetry returns a real React.lazy component, not a bare function', a
 test('every source file that calls lazyWithRetry imports it', async () => {
   const { readdir, readFile } = await import('node:fs/promises');
   const { join } = await import('node:path');
-  const root = new URL('../', import.meta.url).pathname;
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
   const offenders = [];
   async function walk(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
