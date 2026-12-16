@@ -29,6 +29,10 @@ export default {
     'No teams registered in this simulation yet. The first submission will show up here.',
   'بيانات تجريبية': 'Sample data',
   'لحظي': 'Live',
+  'التسليمات بعد بداية التجميد مش بتظهر لحد ما المسابقة تخلص.':
+    'Submissions after the freeze started are hidden until the contest ends.',
+  'مفيش تسليمات ظاهرة دلوقتي — التجميد شغال، والجديد بيظهر بعد المسابقة.':
+    'Nothing visible right now — the freeze is on, and new submissions show up after the contest.',
   'لسه مفيش تسليمات في المحاكاة دي.': 'No submissions in this simulation yet.',
   'أول حل': 'First solve',
   'خطأ': 'Wrong',
