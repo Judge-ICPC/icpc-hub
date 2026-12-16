@@ -70,4 +70,14 @@ export default {
     'Something broke in the browser, not something you did. The code you wrote is still saved; reloading the page is all it takes.',
   'رقم الحالة': 'Case number',
   'إعادة تحميل الصفحة': 'Reload page',
+  'الرابط اللي فتحته مش موجود — يمكن اتغيّر أو فيه غلطة في الكتابة.':
+    'That link does not exist. It may have moved, or there is a typo in it.',
+  'روابط سريعة': 'Quick links',
+  'نسيت كلمة المرور': 'Forgot password',
+  'ملف متسابق': 'Contestant profile',
+  'مراجعة تسليم': 'Submission review',
+  'غرفة تحدي': 'Duel room',
+  'فحص النزاهة': 'Integrity check',
+  'توزيع البالونات': 'Balloon handout',
+  'متابعة الفريق': 'Team live',
 };

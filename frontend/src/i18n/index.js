@@ -34,6 +34,11 @@ function applyDocument(lang) {
 
 applyDocument(current);
 
+/** عنوان المنصة الأساسي باللغة الحالية (المسار اللي مش ليه اسم صفحة بيرجع له). */
+export function baseTitle() {
+  return TITLES[current];
+}
+
 export function getLanguage() {
   return current;
 }
