@@ -1,4 +1,4 @@
-// مساحة الحل التفاعلية (تشغيل/تسليم/مسودات) + لوحة الأوامر Ctrl+K
+﻿// مساحة الحل التفاعلية (تشغيل/تسليم/مسودات) + لوحة الأوامر Ctrl+K
 export default {
   // نسخ وتجربة
   'نسخ': 'Copy',
@@ -55,4 +55,10 @@ export default {
   'للتنقل': 'to navigate',
   'للفتح': 'to open',
   'للإغلاق': 'to close',
+  // معاينات الصفحة الرئيسية (بيانات توضيحية)
+  'بيانات توضيحية': 'Sample data',
+  'مقبول': 'Accepted',
+  'نشط': 'Active',
+  'خامل': 'Idle',
+  'كده بتبان النتيجة بعد التصحيح: الحكم، الزمن، الذاكرة، والنقاط على كل تسليم.': 'This is how a result looks after judging: verdict, runtime, memory and points for every submission.',
 };

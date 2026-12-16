@@ -9,8 +9,6 @@ import {
   IconCode,
   IconMenu,
   IconClose,
-  IconTarget,
-  IconTrophy,
   IconUsers,
 } from '../components/Icons';
 import {
@@ -105,12 +103,9 @@ function RevealSection({ children, ...props }) {
   );
 }
 
-function FeatureCopy({ t, icon: Icon, title, line, bullets, ctaTo, ctaLabel }) {
+function FeatureCopy({ t, title, line, bullets, ctaTo, ctaLabel }) {
   return (
     <div className="lp-feature__copy">
-      <div className="lp-feature__head">
-        <span className="lp-feature__icon"><Icon width={18} height={18} /></span>
-      </div>
       <h3 className="lp-feature__title">{title}</h3>
       <p className="lp-feature__line">{line}</p>
       <ul className="lp-feature__list">
@@ -411,7 +406,6 @@ export default function Landing() {
             <div className="lp-feature lp-feature--wide">
               <FeatureCopy
                 t={t}
-                icon={IconCode}
                 title={t('من البنك للمحرر في خطوتين')}
                 line={t('كل مسألة ليها موضوع ومستوى ونقاط، ونسبة الحل بتتحسب من التسليمات الفعلية. التلميحات تلات مستويات، وكل فتح بيتسجل على السيرفر وبيخصم من نقاط التسليم.')}
                 bullets={[
@@ -441,7 +435,6 @@ export default function Landing() {
             <div className="lp-feature lp-feature--flip">
               <FeatureCopy
                 t={t}
-                icon={IconTarget}
                 title={t('من غير ما تسأل حد وصل لفين')}
                 line={t('لوحة المدرب بتتجمع من تسليمات الأعضاء الفعلية: مين حل إيه، ونسبة القبول، وآخر نشاط، وخريطة إتقان لكل عضو في كل موضوع.')}
                 bullets={[
@@ -471,7 +464,6 @@ export default function Landing() {
             <div className="lp-feature">
               <FeatureCopy
                 t={t}
-                icon={IconTrophy}
                 title={t('نفس قواعد الترتيب — من غير جدول يدوي')}
                 line={t('محاكاة كاملة من وقت البداية للنهاية الحقيقيين: ترتيب بعدد الحلول ثم الجزاء (+20 لكل محاولة غلط)، وتجميد للوحة قبل النهاية، وتغذية بآخر التسليمات.')}
                 bullets={[

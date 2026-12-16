@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+﻿import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import DifficultyBadge from './DifficultyBadge';
 import { IconCheck, IconLock, IconPlay, IconSearch, IconSend } from './Icons';
@@ -15,6 +15,23 @@ import { starterCode } from '../lib/uiMaps.js';
 
 const COACH_TOPICS = ['DP', 'Graphs', 'Greedy', 'Strings', 'Math', 'DS'];
 const CONTEST_COLUMNS = ['A', 'B', 'C', 'D', 'E'];
+
+// بيانات توضيحية ثابتة (مش من المستخدمين): شكل اللوحة بعد ما فريق يشتغل عليها.
+const SAMPLE_MEMBERS = [
+  { name: 'Omar K.', solved: 54, rate: 72, active: true, week: [2, 4, 3, 6, 1, 5, 7], mastery: [82, 64, 71, 58, 77, 69] },
+  { name: 'Sara M.', solved: 41, rate: 65, active: true, week: [1, 0, 4, 3, 2, 5, 3], mastery: [55, 73, 48, 80, 62, 51] },
+  { name: 'Youssef A.', solved: 27, rate: 48, active: false, week: [0, 0, 1, 0, 0, 0, 0], mastery: [31, 22, 45, 38, 27, 19] },
+];
+const SAMPLE_BOARD = [
+  { team: 'Team Alpha', solved: 4, penalty: 212, cells: ['0:12', '0:31', '1:05', '−1', null] },
+  { team: 'Team Beta', solved: 3, penalty: 168, cells: ['0:18', '0:44', '−2', '1:32', null] },
+  { team: 'Team Gamma', solved: 2, penalty: 97, cells: ['0:25', '−1', '0:58', null, null] },
+];
+
+function SampleTag() {
+  const t = useT();
+  return <span className="badge badge--muted">{t('بيانات توضيحية')}</span>;
+}
 
 function WindowBar({ title, end }) {
   return (
@@ -135,12 +152,12 @@ export function ProblemBankPreview({ problems = [], loading = false, failed = fa
 
 /* ============ معاينة الحل: المحرر + وحدة النتيجة ============ */
 
-export function SolvePreview({ judgingOn = null }) {
+export function SolvePreview() {
   const t = useT();
   const lines = starterCode.cpp.split('\n').slice(0, 11);
   return (
     <div className="pv-window">
-      <WindowBar title={t('حل مسألة')} />
+      <WindowBar title={t('حل مسألة')} end={<SampleTag />} />
       {/* شريط المحرر بنفس تركيب editor-bar الحقيقي: لغة، حفظ تلقائي، تشغيل، تسليم.
           عناصر غير تفاعلية (spans) جوه aria-hidden — المعاينة مش بتتفاعل. */}
       <div className="editor-bar" aria-hidden="true">
@@ -177,17 +194,18 @@ export function SolvePreview({ judgingOn = null }) {
       <div className="pv-console">
         <div className="pv-console__head">
           <span>{t('النتيجة')}</span>
+          <span className="badge badge--live">
+            <IconCheck width={12} height={12} /> {t('مقبول')}
+          </span>
           <span className="badge badge--muted num" dir="ltr">C++17</span>
         </div>
         <div className="pv-console__rows">
-          <div className="console__row"><span>{t('زمن التنفيذ')}</span><span className="num">—</span></div>
-          <div className="console__row"><span>{t('الذاكرة')}</span><span className="num">—</span></div>
-          <div className="console__row"><span>{t('النقاط')}</span><span className="num">—</span></div>
+          <div className="console__row"><span>{t('زمن التنفيذ')}</span><span className="num">42ms</span></div>
+          <div className="console__row"><span>{t('الذاكرة')}</span><span className="num">3.1MB</span></div>
+          <div className="console__row"><span>{t('النقاط')}</span><span className="num">+100</span></div>
         </div>
         <p className="pv-caption">
-          {judgingOn === false
-            ? t('النتيجة الحقيقية بتظهر هنا بعد ما التصحيح يشتغل على النسخة دي — والتسليم بيتحفظ في سجلك.')
-            : t('الحكم وزمن التنفيذ والنقاط بتظهر هنا بعد تصحيح التسليم على اختبارات المسألة.')}
+          {t('كده بتبان النتيجة بعد التصحيح: الحكم، الزمن، الذاكرة، والنقاط على كل تسليم.')}
         </p>
       </div>
     </div>
@@ -199,19 +217,19 @@ export function SolvePreview({ judgingOn = null }) {
 export function CoachPreview() {
   const t = useT();
   const kpis = [
-    t('أعضاء نشطين'),
-    t('مسائل الفريق'),
-    t('متوسط نسبة القبول'),
-    t('ترتيب الفريق'),
+    [t('أعضاء نشطين'), '6'],
+    [t('مسائل الفريق'), '142'],
+    [t('متوسط نسبة القبول'), '68%'],
+    [t('ترتيب الفريق'), '#3'],
   ];
   return (
     <div className="pv-window">
-      <WindowBar title={t('لوحة المدرب')} />
+      <WindowBar title={t('لوحة المدرب')} end={<SampleTag />} />
       <div className="pv-kpis">
-        {kpis.map((label) => (
+        {kpis.map(([label, value]) => (
           <div className="pv-kpi" key={label}>
             <span className="pv-kpi__label">{label}</span>
-            <span className="pv-kpi__value num">—</span>
+            <span className="pv-kpi__value pv-kpi__value--on num">{value}</span>
           </div>
         ))}
       </div>
@@ -222,17 +240,30 @@ export function CoachPreview() {
               <th>{t('العضو')}</th>
               <th>{t('مسائل محلولة')}</th>
               <th>{t('نسبة القبول')}</th>
-              <th>{t('آخر نشاط')}</th>
               <th>{t('الحالة')}</th>
               <th>{t('آخر 7 أيام')}</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td colSpan={6} className="pv-table__empty">
-                {t('سجّل دخول بحساب مدرب — وهتشوف الفريق الحقيقي بتاعك هنا، عضو عضو.')}
-              </td>
-            </tr>
+            {SAMPLE_MEMBERS.map((m) => (
+              <tr key={m.name}>
+                <td dir="ltr">{m.name}</td>
+                <td className="num">{m.solved}</td>
+                <td className="num">{m.rate}%</td>
+                <td>
+                  <span className={`badge ${m.active ? 'badge--live' : 'badge--muted'}`}>
+                    {m.active ? t('نشط') : t('خامل')}
+                  </span>
+                </td>
+                <td>
+                  <span className="pv-spark" aria-hidden="true">
+                    {m.week.map((v, i) => (
+                      <span key={i} style={{ height: `${Math.max(2, v * 3)}px` }} />
+                    ))}
+                  </span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -246,11 +277,17 @@ export function CoachPreview() {
         {COACH_TOPICS.map((topic) => (
           <span key={topic} className="pv-heat__col" dir="ltr">{topic}</span>
         ))}
-        {[0, 1].map((row) => (
-          <Fragment key={row}>
-            <span className="pv-heat__row-label">{t('عضو الفريق')}</span>
-            {COACH_TOPICS.map((topic) => (
-              <span key={`${row}-${topic}`} className="pv-heat__cell">·</span>
+        {SAMPLE_MEMBERS.map((m) => (
+          <Fragment key={m.name}>
+            <span className="pv-heat__row-label" dir="ltr">{m.name}</span>
+            {m.mastery.map((v, i) => (
+              <span
+                key={`${m.name}-${COACH_TOPICS[i]}`}
+                className="pv-heat__cell pv-heat__cell--on num"
+                style={{ background: `rgba(34, 211, 174, ${(0.08 + (v / 100) * 0.42).toFixed(2)})` }}
+              >
+                {v}
+              </span>
             ))}
           </Fragment>
         ))}
@@ -266,7 +303,7 @@ export function ContestPreview() {
   const t = useT();
   return (
     <div className="pv-window">
-      <WindowBar title={t('المحاكاة الحية')} />
+      <WindowBar title={t('المحاكاة الحية')} end={<SampleTag />} />
       <div className="pv-contest-head">
         <div className="pv-contest-meta">
           <span className="badge badge--muted">{t('جزاء')} · +20</span>
@@ -274,7 +311,7 @@ export function ContestPreview() {
         </div>
         <div className="pv-timer">
           <span className="pv-timer__label">{t('الوقت المتبقي')}</span>
-          <span className="pv-timer__value num" dir="ltr">--:--:--</span>
+          <span className="pv-timer__value num" dir="ltr">02:14:36</span>
         </div>
       </div>
       <div className="pv-table-wrap">
@@ -291,11 +328,23 @@ export function ContestPreview() {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td colSpan={9} className="pv-table__empty">
-                {t('مفيش فرق مسجّلة في المحاكاة دي لسه — أول تسليم هيظهر هنا.')}
-              </td>
-            </tr>
+            {SAMPLE_BOARD.map((row, i) => (
+              <tr key={row.team}>
+                <td className={`scoreboard__rank ${i === 0 ? 'scoreboard__rank--top' : ''}`}>{i + 1}</td>
+                <td dir="ltr">{row.team}</td>
+                <td className="num">{row.solved}</td>
+                <td className="num">{row.penalty}</td>
+                {row.cells.map((cell, ci) => (
+                  <td key={CONTEST_COLUMNS[ci]}>
+                    {cell ? (
+                      <span className={`cell ${cell.startsWith('−') ? 'cell--tried' : 'cell--solved'}`}>{cell}</span>
+                    ) : (
+                      <span className="cell">—</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
