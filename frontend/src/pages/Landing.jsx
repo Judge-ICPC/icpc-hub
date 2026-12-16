@@ -589,7 +589,13 @@ export default function Landing() {
                     <dt className="num" dir="ltr">
                       <NumberTicker value={Number(stats?.contests) > 0 ? Number(stats.contests) : 3} />
                     </dt>
-                    <dd>{Number(stats?.contests) > 0 ? t('مسابقة عامة') : t('لغات برمجة مدعومة')}</dd>
+                    <dd>
+                      {Number(stats?.contests) === 1
+                        ? t('مسابقة عامة واحدة')
+                        : Number(stats?.contests) > 0
+                          ? t('مسابقة عامة')
+                          : t('لغات برمجة مدعومة')}
+                    </dd>
                   </div>
                 </dl>
               )}

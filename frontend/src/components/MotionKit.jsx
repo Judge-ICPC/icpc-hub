@@ -200,16 +200,17 @@ export function BlurText({ text, delay = 0, step = 0.045, className = '' }) {
         return (
           <motion.span
             key={`${currentIdx}-${tok}`}
+            className="lp-blur-word"
             style={{ display: 'inline-block' }}
-            initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'none' }}
             transition={{
-              duration: 0.5,
+              duration: 0.48,
               delay: delay + currentIdx * step,
               ease: [0.22, 1, 0.36, 1],
             }}
           >
-            {tok}
+            <span className="lp-blur-ink">{tok}</span>
           </motion.span>
         );
       })}

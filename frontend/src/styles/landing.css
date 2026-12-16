@@ -600,6 +600,11 @@ html[lang='en'] .lp-title em {
   font-family: Georgia, 'Times New Roman', serif;
   font-style: italic;
   font-weight: 500;
+  color: var(--accent);
+}
+
+html[lang='en'] .lp-title em:not(:has(.lp-blur-ink)),
+html[lang='en'] .lp-title em .lp-blur-ink {
   padding-inline: 0.06em;
   background: linear-gradient(120deg, #6efce8 0%, #22d3ae 50%, #06b6d4 100%);
   -webkit-background-clip: text;
@@ -608,7 +613,10 @@ html[lang='en'] .lp-title em {
 }
 
 :root[data-theme='light'] html[lang='en'] .lp-title em,
-html[data-theme='light'][lang='en'] .lp-title em {
+:root[data-theme='light'] html[lang='en'] .lp-title em:not(:has(.lp-blur-ink)),
+:root[data-theme='light'] html[lang='en'] .lp-title em .lp-blur-ink,
+html[data-theme='light'][lang='en'] .lp-title em,
+html[data-theme='light'][lang='en'] .lp-title em .lp-blur-ink {
   background: none;
   color: var(--accent);
 }
