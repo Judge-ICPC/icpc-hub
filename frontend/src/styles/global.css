@@ -2377,6 +2377,24 @@ button {
   pointer-events: none;
 }
 
+.auth-legal {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--muted-2);
+  text-align: center;
+  line-height: 1.7;
+}
+
+.auth-legal a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-legal a:hover {
+  color: var(--accent);
+}
+
 /* ============================================================
    11) أدوات مساعدة
    ============================================================ */

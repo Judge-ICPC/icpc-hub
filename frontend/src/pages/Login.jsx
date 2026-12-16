@@ -11,7 +11,6 @@ import {
   register,
   resendConfirmation,
 } from '../lib/endpoints.js';
-import { API_CONFIGURED, API_HOST } from '../lib/api.js';
 import { request } from '../lib/api.js';
 import { useT } from '../i18n/index.js';
 import { landingPathFor } from '../lib/roles.js';
@@ -447,9 +446,11 @@ export default function Login() {
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
               <span>{t('افتكرني على الجهاز ده')}</span>
             </label>
-            <Link to="/forgot-password" className="auth-row__link">
-              {t('نسيت كلمة المرور؟')}
-            </Link>
+            {mode === 'login' && (
+              <Link to="/forgot-password" className="auth-row__link">
+                {t('نسيت كلمة المرور؟')}
+              </Link>
+            )}
           </div>
 
           <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
@@ -536,14 +537,12 @@ export default function Login() {
             </div>
           )}
 
-          <div className="auth-note">
-            <span style={{ color: 'var(--accent)' }}>●</span>
-            <span>
-              {API_CONFIGURED
-                ? t('تسجيل الدخول وإنشاء الحساب بيتبعتوا للـ API الحقيقي على {host}. مفيش أي مفتاح أو سر مخزّن في كود الواجهة، والتوكن بيتخزن في الجلسة بس.', { host: API_HOST })
-                : t('تسجيل الدخول وإنشاء الحساب بيتبعتوا لسيرفر المنصة. مفيش أي مفتاح أو سر مخزّن في كود الواجهة، والتوكن بيتخزن في الجلسة بس.')}
-            </span>
-          </div>
+          <p className="auth-legal">
+            {t('بالمتابعة أنت توافق على')}{' '}
+            <Link to="/terms">{t('شروط الاستخدام')}</Link>{' '}
+            {t('و')}{' '}
+            <Link to="/privacy">{t('سياسة الخصوصية')}</Link>.
+          </p>
         </form>
       </section>
     </div>

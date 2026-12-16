@@ -108,4 +108,8 @@ export default {
   'انتهت صلاحية محاولة الدخول، جرّب تاني.': 'Your sign-in attempt expired — please try again.',
   'تعذر تسجيل الدخول بالحساب الخارجي، جرّب تاني.': 'Could not sign in with that provider — please try again.',
   'جاري إكمال تسجيل الدخول…': 'Completing sign-in…',
+  'بالمتابعة أنت توافق على': 'By continuing, you agree to the',
+  'شروط الاستخدام': 'Terms of Service',
+  'و': 'and',
+  'سياسة الخصوصية': 'Privacy Policy',
 };
