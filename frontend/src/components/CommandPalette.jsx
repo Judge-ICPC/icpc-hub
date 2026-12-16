@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { listAllProblems } from '../lib/endpoints.js';
 import { useT, useLanguage, toggleLanguage } from '../i18n/index.js';
 import { toggleTheme } from '../theme/index.js';
+import { isPaletteShortcut } from '../lib/paletteShortcut.js';
 import {
   IconBolt,
   IconClock,
@@ -90,18 +91,19 @@ export default function CommandPalette() {
 
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      if (isPaletteShortcut(e)) {
         e.preventDefault();
+        e.stopPropagation();
         setOpen((was) => {
           if (!was) returnFocus.current = document.activeElement;
           return !was;
         });
       }
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, { capture: true });
     window.addEventListener(OPEN_PALETTE_EVENT, openPalette);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, { capture: true });
       window.removeEventListener(OPEN_PALETTE_EVENT, openPalette);
     };
   }, [openPalette]);
@@ -376,7 +378,7 @@ export default function CommandPalette() {
                 <span><kbd className="kbd">↵</kbd> {t('للفتح')}</span>
                 <span><kbd className="kbd">Esc</kbd> {t('للإغلاق')}</span>
               </div>
-              <span className="cmdk__foot-brand" dir="ltr">Ctrl + K</span>
+              <span className="cmdk__foot-brand" dir="ltr">Ctrl + K · /</span>
             </div>
           </motion.div>
         </motion.div>
