@@ -1,7 +1,7 @@
 name: CI
 
-# كل PR وكل دفعة على main و dev/frontend: تركيب، اختبارات، وبناء. أي فشل بيبان
-# قبل الدمج، مش بعد النشر. النشر على Vercel ماشي زي ما هو ومش متغير هنا.
+# كل PR وكل دفعة على main و dev/frontend: تركيب، اختبارات، وبناء لهيكل
+# frontend/ + backend/ + Neon Postgres. أي فشل يبان قبل الدمج.
 
 on:
   push:
@@ -27,38 +27,45 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Deployment guard fixtures (no network)
         run: bash .github/scripts/test-vercel-production-guard.sh
-      - run: npm ci
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
       - name: Lint (undefined identifiers)
+        working-directory: frontend
         run: npm run lint
       - name: Unit tests
+        working-directory: frontend
         run: npm test
       - name: Production build
+        working-directory: frontend
         run: npm run build
 
   api:
     name: API — tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
-        working-directory: server
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: server/package-lock.json
-      - run: npm ci
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
       - name: Tests
         run: npm test
 
   bank:
     name: Bank guards
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,24 +76,36 @@ jobs:
       - name: BigInt + time limits + bilingual coverage
         run: >-
           node --test
-          server/test/bank-bigint.test.mjs
-          server/test/bank-timelimit.test.mjs
-          server/test/bilingual-bank.test.mjs
+          backend/test/bank-bigint.test.mjs
+          backend/test/bank-timelimit.test.mjs
+          backend/test/bilingual-bank.test.mjs
 
-  rls:
-    name: Database — RLS tests
+  db:
+    name: Database — Neon migrations & security
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     defaults:
       run:
-        working-directory: supabase/tests
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: supabase/tests/package-lock.json
-      - run: npm ci
-      - name: Row-level security tests on an embedded Postgres
-        run: npm test
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Verify Neon migration files
+        run: >-
+          node -e "const fs=require('fs'),path=require('path');const dir='neon/migrations';const req=['0001_schema.sql','0011_durable_rate_limits.sql','0012_auth_tables.sql','0014_oauth_identities.sql','0015_user_cf_links.sql'];const files=fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort();if(!files.length)throw new Error('no migrations found');for(const f of files){if(!fs.readFileSync(path.join(dir,f),'utf8').trim())throw new Error('empty migration: '+f);}for(const r of req){if(!files.includes(r))throw new Error('missing required migration: '+r);}console.log('Verified Neon migrations:',files.length);"
+      - name: Database, Auth & Security tests
+        run: >-
+          node --env-file=test/env.test --test
+          test/db.test.mjs
+          test/auth-service.test.mjs
+          test/oauth.test.mjs
+          test/cf-auth.test.mjs
+          test/coach.test.mjs
+          test/cache-headers.test.mjs
+          test/avatar.test.mjs

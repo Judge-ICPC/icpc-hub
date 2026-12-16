@@ -49,6 +49,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       # The newest deployment can be blocked or rolled back. Check the exact
       # deployment serving the canonical alias, with the original GitHub SHA.
@@ -71,20 +72,24 @@ jobs:
 
       - name: Install
         if: steps.guard.outputs.skip != 'true'
+        working-directory: frontend
         run: npm ci
 
       - name: Unit tests
         if: steps.guard.outputs.skip != 'true'
+        working-directory: frontend
         run: npm test
 
       - name: Pull Vercel project settings
         if: steps.guard.outputs.skip != 'true'
+        working-directory: frontend
         run: npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Build with Vercel
         if: steps.guard.outputs.skip != 'true'
+        working-directory: frontend
         run: npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -94,6 +99,7 @@ jobs:
       # annotation واضح بدل ما نفشّل الـrun كله ونلبّس الـmain أحمر.
       - name: Deploy prebuilt output
         if: steps.guard.outputs.skip != 'true'
+        working-directory: frontend
         run: |
           set +e
           OUT=$(npx --yes vercel@latest deploy --prebuilt --prod --yes --meta "icpcHubSourceSha=$GITHUB_SHA" --token="$VERCEL_TOKEN" 2>&1)
