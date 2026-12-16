@@ -27,6 +27,11 @@ export const problemsRouter = Router();
 const LIST_COLUMNS =
   'id, slug, code, title, title_en, topic, difficulty, points, source, tags, time_limit_ms, memory_limit_mb';
 
+function setPublicCache(res, { maxAge = 30, sMaxAge = 60, swr = 300 } = {}) {
+  res.setHeader('Cache-Control', `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`);
+  res.setHeader('Vary', 'Authorization, Origin');
+}
+
 problemsRouter.get('/', optionalAuth, async (req, res, next) => {
   try {
     const query = parse(problemFilterSchema, req.query);
@@ -123,7 +128,73 @@ problemsRouter.get('/', optionalAuth, async (req, res, next) => {
     if (query.solved === 'yes') rows = rows.filter((p) => p.solved);
     if (query.solved === 'no') rows = rows.filter((p) => !p.solved);
 
+    if (!req.user) setPublicCache(res, { maxAge: 30, sMaxAge: 60, swr: 300 });
     res.json({ items: rows, total: count ?? rows.length, limit: query.limit, offset: query.offset });
+  } catch (err) {
+    next(err);
+  }
+});
+
+problemsRouter.get('/catalog', optionalAuth, async (req, res, next) => {
+  try {
+    const base = await remember(
+      'problems:catalog:base',
+      async () => {
+        const [problemsRes, statsRes] = await Promise.all([
+          db.query(
+            `SELECT ${LIST_COLUMNS}
+             FROM public.problems
+             WHERE is_published = true
+             ORDER BY code ASC, id ASC`,
+          ),
+          db.query(
+            `SELECT problem_id,
+                    count(*)::int AS attempts,
+                    count(*) FILTER (WHERE verdict = 'accepted')::int AS accepted
+             FROM public.submissions
+             GROUP BY problem_id`,
+          ),
+        ]);
+        const counts = {};
+        for (const row of statsRes.rows ?? []) {
+          counts[row.problem_id] = {
+            attempts: Number(row.attempts ?? 0),
+            accepted: Number(row.accepted ?? 0),
+          };
+        }
+        return { problems: problemsRes.rows ?? [], counts };
+      },
+      { ttlMs: 30_000, max: 4 },
+    );
+
+    const sealedIds = await loadSealedProblemIds(db, {
+      userId: req.user?.id ?? null,
+      isAdminUser: isAdmin(req.user),
+    });
+
+    let solvedIds = new Set();
+    if (req.user) {
+      const solvedRes = await db.query(
+        "SELECT DISTINCT problem_id FROM public.submissions WHERE user_id = $1 AND verdict = 'accepted'",
+        [req.user.id],
+      );
+      solvedIds = new Set((solvedRes.rows ?? []).map((row) => row.problem_id));
+    }
+
+    const items = base.problems.map((p) => {
+      const entry = base.counts[p.id] ?? { attempts: 0, accepted: 0 };
+      return {
+        ...p,
+        sealed: sealedIds.has(p.id),
+        solved: solvedIds.has(p.id),
+        attempts: entry.attempts,
+        accepted: entry.accepted,
+        acceptance_rate: entry.attempts ? Math.round((entry.accepted / entry.attempts) * 100) : null,
+      };
+    });
+
+    if (!req.user) setPublicCache(res, { maxAge: 30, sMaxAge: 120, swr: 300 });
+    res.json({ items, total: items.length });
   } catch (err) {
     next(err);
   }

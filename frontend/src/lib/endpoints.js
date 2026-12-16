@@ -207,14 +207,26 @@ export async function listAllProblems(params = {}) {
   }
 
   const run = async () => {
-    const first = await listProblems({ limit: 100, offset: 0, ...params });
-    const items = [...(first.items ?? [])];
-    const total = Number(first.total ?? items.length);
-    const offsets = [];
-    for (let offset = 100; offset < total; offset += 100) offsets.push(offset);
-    const rest = await Promise.all(offsets.map((offset) => listProblems({ limit: 100, offset, ...params })));
-    for (const page of rest) items.push(...(page.items ?? []));
-    const result = { items, total };
+    let result;
+    if (!hasParams) {
+      try {
+        const data = await api.get('/api/problems/catalog');
+        const items = data?.items ?? [];
+        result = { items, total: Number(data?.total ?? items.length) };
+      } catch (err) {
+        if (err?.status !== 404) throw err;
+      }
+    }
+    if (!result) {
+      const first = await listProblems({ limit: 100, offset: 0, ...params });
+      const items = [...(first.items ?? [])];
+      const total = Number(first.total ?? items.length);
+      const offsets = [];
+      for (let offset = 100; offset < total; offset += 100) offsets.push(offset);
+      const rest = await Promise.all(offsets.map((offset) => listProblems({ limit: 100, offset, ...params })));
+      for (const page of rest) items.push(...(page.items ?? []));
+      result = { items, total };
+    }
     if (!hasParams) {
       problemsCache = { userId, value: result, expiresAt: Date.now() + PROBLEMS_CACHE_TTL_MS };
     }
