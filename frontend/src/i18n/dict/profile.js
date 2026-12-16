@@ -101,6 +101,10 @@ export default {
   'مش عارفين نحذف الحساب دلوقتي. جرّب تاني.': "We can't delete the account right now. Try again.",
   'كلمة المرور غلط.': 'Wrong password.',
   'تأكيد الإيميل': 'Email confirmation',
+  'بتعرض آخر {s} من {n} تسليم — {a} مقبول في المعروض ({p}%)':
+    'Showing the latest {s} of {n} submissions — {a} accepted among those shown ({p}%)',
+  'عرض تسليمات أقدم': 'Show older submissions',
+  'مش قادر أجيب تسليمات أقدم دلوقتي.': "I can't load older submissions right now.",
   'إيميلك متأكد. مفيش حاجة مطلوبة منك.': 'Your email is confirmed. Nothing to do.',
   'حسابك شغال عادي بالإيميل ده — التأكيد اختياري، وبيظهر كبادج بس.':
     'Your account works normally with this email - confirmation is optional and shows as a badge only.',

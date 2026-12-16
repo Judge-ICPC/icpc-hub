@@ -269,7 +269,8 @@ export const setSubmissionSharing = (id, shared) =>
 // بتطلب من السيرفر ياخد التسليم المعلّق تاني (التصحيح اللي عدّى ميزانية وقته).
 export const recheckSubmission = (id) => api.post(`/api/submissions/${encodeURIComponent(id)}/recheck`, {});
 
-export const mySubmissions = (limit = 100) => api.get(`/api/submissions/mine?limit=${limit}`);
+export const mySubmissions = (limit = 100, offset = 0) =>
+  api.get(`/api/submissions/mine?limit=${limit}&offset=${offset}`);
 
 export const requestCodeReview = (submissionId) =>
   api.post(`/api/submissions/${encodeURIComponent(submissionId)}/review`, {});
