@@ -6,7 +6,8 @@ import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, minutesToClock } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
-import { IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
+import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
+import { IconCalendar, IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import { motion, useReducedMotion } from 'motion/react';
 import { NumberTicker, OdometerDigits } from '../components/MotionKit';
@@ -113,6 +114,25 @@ export default function LiveContest() {
   const contestItems = contestList?.items ?? [];
   const activeSlug = chosenSlug ?? contest?.slug;
 
+  // قبل البداية بس: ملف تقويم بيفكّر الطالب بربع ساعة قبل المسابقة، بدل ما
+  // يقفل التاب وينساها. بعد البداية الزرار مش بيضيف أي حاجة.
+  const addToCalendar = () => {
+    const ics = buildContestIcs({
+      slug: contest.slug,
+      // اسم المسابقة بيتترجم في الملف زي ما بيتترجم في عنوان الصفحة.
+      name: t(contest.name),
+      startAt: contest.startAt,
+      endAt: contest.endAt,
+      url: `${window.location.origin}/contest`,
+      description: t('مسابقة {name} على ICPC Hub — {n} مسائل، {m} دقيقة.', {
+        name: contest.name,
+        n: contest.problemList.length,
+        m: contest.durationMinutes,
+      }),
+    });
+    downloadIcs(ics, icsFilename(contest.slug));
+  };
+
   return (
     <AppShell title={t('المحاكاة الحية')} crumb="المحاكاة الحية">
       {contestItems.length > 1 && (
@@ -174,6 +194,16 @@ export default function LiveContest() {
             <span>
               <IconTrophy width={14} height={14} /> {t('المركز الحالي')}: {myRow ? `#${myRow.rank}` : '—'}
             </span>
+            {notStarted && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={addToCalendar}
+                title={t('ينزّل ملف تقويم بيفكّرك قبل البداية بربع ساعة')}
+              >
+                <IconCalendar width={14} height={14} /> {t('أضف للتقويم')}
+              </button>
+            )}
           </div>
         </div>
 

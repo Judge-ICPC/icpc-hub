@@ -137,6 +137,14 @@ export const IconClock = (p) => (
   </svg>
 );
 
+/** تقويم — زرار «أضف للتقويم» في صفحة المسابقة. */
+export const IconCalendar = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M8 3v4M16 3v4M3 10h18" />
+  </svg>
+);
+
 /** دورة/تكرار — رابط «مراجعة اليوم» (المراجعة المتباعدة). */
 export const IconRepeat = (p) => (
   <svg {...base} {...p}>
