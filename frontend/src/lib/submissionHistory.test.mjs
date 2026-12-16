@@ -1,0 +1,43 @@
+/**
+ * أرقام سجل التسليمات لازم تقول الحقيقة لما السجل أطول من الصفحة.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { historyState, HISTORY_PAGE } from './submissionHistory.js';
+
+test('سجل أقل من صفحة: مفيش «عرض المزيد» والأرقام هي السجل كله', () => {
+  const s = historyState({ shown: 40, accepted: 10, total: 40 });
+  assert.equal(s.total, 40);
+  assert.equal(s.hasMore, false);
+  assert.equal(s.acceptanceOfShown, 25);
+});
+
+test('سجل أطول من صفحة: بيقول إن فيه أقدم + أوفست الصح', () => {
+  const s = historyState({ shown: 100, accepted: 30, total: 234 });
+  assert.equal(s.total, 234);
+  assert.equal(s.hasMore, true);
+  assert.equal(s.nextOffset, 100);
+  assert.equal(s.acceptanceOfShown, 30);
+});
+
+test('الإجمالي المجهول أو الأقل من المعروض مايخليش الأرقام تكدب', () => {
+  assert.equal(historyState({ shown: 100, accepted: 5, total: null }).total, 100);
+  assert.equal(historyState({ shown: 100, accepted: 5, total: 40 }).total, 100);
+  assert.equal(historyState({ shown: 100, accepted: 5 }).hasMore, false);
+});
+
+test('سجل فاضي: صفر من غير قسمة على صفر', () => {
+  const s = historyState({ shown: 0, accepted: 0, total: 0 });
+  assert.equal(s.acceptanceOfShown, 0);
+  assert.equal(s.hasMore, false);
+});
+
+test('المقبول مايتعداش المعروض، والسالب بيترجع صفر', () => {
+  assert.equal(historyState({ shown: 10, accepted: 99, total: 10 }).acceptanceOfShown, 100);
+  assert.equal(historyState({ shown: -5, accepted: -2, total: 10 }).shown, 0);
+});
+
+test('pageSize الافتراضي = سقف الـAPI', () => {
+  assert.equal(HISTORY_PAGE, 100);
+  assert.equal(historyState({}).pageSize, HISTORY_PAGE);
+});

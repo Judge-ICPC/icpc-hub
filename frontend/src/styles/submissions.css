@@ -21,6 +21,8 @@
 .sb-row__when { font-size: 11.5px; color: var(--muted-2); white-space: nowrap; }
 .sb-empty { margin: 0; padding: 18px; text-align: center; font-size: 13.5px; color: var(--muted); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
 .sb-empty--error { border-color: rgba(242, 100, 90, 0.4); color: var(--danger); }
+/* زرار «عرض تسليمات أقدم» تحت القايمة */
+.sb-more { display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 6px 0 2px; }
 @media (max-width: 560px) {
   .sb-row { grid-template-columns: 1fr; gap: 6px; }
   .sb-row__when { justify-self: start; }

@@ -4,6 +4,7 @@ import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
+import { historyState, HISTORY_PAGE } from '../lib/submissionHistory.js';
 import { verdictKey, whenLabel } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
@@ -38,10 +39,10 @@ async function loadHistory({ signedIn }) {
   if (!signedIn) return { mine: [], problems: [] };
   try {
     const [mine, list] = await Promise.all([
-      mySubmissions(100),
+      mySubmissions(HISTORY_PAGE),
       listAllProblems().catch(() => ({ items: [] })),
     ]);
-    return { mine: mine?.items ?? [], problems: list?.items ?? [] };
+    return { mine: mine?.items ?? [], total: mine?.total ?? null, problems: list?.items ?? [] };
   } catch (err) {
     if (err?.status === 401) return { mine: [], problems: [] };
     throw err;
@@ -54,10 +55,14 @@ export default function Submissions() {
   const signedIn = Boolean(user);
   const { data, loading, error } = useResource(() => loadHistory({ signedIn }), { deps: [signedIn] });
   const [filter, setFilter] = useState('all');
+  // السجل بيجي ١٠٠ في المرة؛ الزرار بيجيب اللي أقدم منهم.
+  const [older, setOlder] = useState([]);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [moreError, setMoreError] = useState(false);
 
   const rows = useMemo(() => {
     const byId = new Map((data?.problems ?? []).map((p) => [p.id, p]));
-    return (data?.mine ?? [])
+    return [...(data?.mine ?? []), ...older]
       .map((s) => {
         const problem = byId.get(s.problem_id);
         return {
@@ -74,11 +79,27 @@ export default function Submissions() {
         };
       })
       .filter((r) => (filter === 'all' ? true : filter === 'accepted' ? r.accepted : !r.accepted));
-  }, [data, filter, t]);
+  }, [data, older, filter, t]);
 
-  const all = data?.mine ?? [];
+  const all = [...(data?.mine ?? []), ...older];
   const accepted = all.filter((s) => s.verdict === 'accepted').length;
-  const acceptance = all.length ? Math.round((accepted / all.length) * 100) : 0;
+  const history = historyState({ shown: all.length, accepted, total: data?.total ?? null });
+
+  async function loadOlder() {
+    if (moreBusy) return;
+    setMoreBusy(true);
+    setMoreError(false);
+    try {
+      const page = await mySubmissions(HISTORY_PAGE, history.nextOffset);
+      const known = new Set(all.map((s) => s.id));
+      const fresh = (page?.items ?? []).filter((s) => !known.has(s.id));
+      setOlder((prev) => [...prev, ...fresh]);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setMoreBusy(false);
+    }
+  }
 
   return (
     <AppShell title={t('سجل التسليمات')} crumb={t('ملفي الشخصي')}>
@@ -90,9 +111,18 @@ export default function Submissions() {
           <div>
             <h1 className="sb-head__title">{t('سجل التسليمات')}</h1>
             <p className="sb-head__line">
-              {all.length
-                ? t('{n} تسليم — {a} مقبول ({p}%)', { n: all.length, a: accepted, p: acceptance })
-                : t('كل تسليم بتبعت بيظهر هنا بحالته.')}
+                            {history.shown === 0
+                ? t('كل تسليم بتبعت بيظهر هنا بحالته.')
+                : history.hasMore
+                  ? t(
+                      'بتعرض آخر {s} من {n} تسليم — {a} مقبول في المعروض ({p}%)',
+                      { s: history.shown, n: history.total, a: accepted, p: history.acceptanceOfShown },
+                    )
+                  : t('{n} تسليم — {a} مقبول ({p}%)', {
+                      n: history.total,
+                      a: accepted,
+                      p: history.acceptanceOfShown,
+                    })}
             </p>
           </div>
         </header>
@@ -124,6 +154,17 @@ export default function Submissions() {
         {signedIn && error && <p className="sb-empty sb-empty--error">{t('مش قادر أجيب سجل التسليمات دلوقتي.')}</p>}
         {signedIn && !loading && !error && rows.length === 0 && (
           <p className="sb-empty">{t('مفيش تسليمات في القسم ده لسه.')}</p>
+        )}
+
+        {signedIn && history.hasMore && (
+          <div className="sb-more">
+            {moreError && (
+              <p className="sb-empty sb-empty--error">{t('مش قادر أجيب تسليمات أقدم دلوقتي.')}</p>
+            )}
+            <button className="btn btn--ghost btn--sm" type="button" onClick={loadOlder} disabled={moreBusy}>
+              {moreBusy ? t('بيحمّل…') : t('عرض تسليمات أقدم')}
+            </button>
+          </div>
         )}
 
         <ul className="sb-list">
