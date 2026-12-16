@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { selectAllRows } from '../src/lib/supabase.js';
+import { selectAllRows } from '../src/lib/db.js';
 
 /** استعلام مزيف بيحاكي PostgREST: أقصى 1000 صف في الرد الواحد. */
 function fakeQuery(total, { cap = 1000, failOnCall = 0 } = {}) {

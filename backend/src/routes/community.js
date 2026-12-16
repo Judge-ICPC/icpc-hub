@@ -11,7 +11,7 @@
  *   • حد استخدام لكل مستخدم (postLimiter) ضد السبام.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { parse, postSchema, announcementSchema, postPatchSchema, paginationSchema } from '../lib/validate.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { requireAuth } from '../lib/auth.js';
@@ -28,7 +28,7 @@ const SELECT = 'id, kind, problem_id, parent_id, title, body, is_deleted, edited
 /** بيرمي 403 لو المسألة مقفولة على المستخدم ده. */
 async function assertProblemOpen(req, problemId) {
   if (!problemId) return;
-  const sealedIds = await loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null });
+  const sealedIds = await loadSealedProblemIds(db, { userId: req.user?.id ?? null });
   if (sealedForUser({ problemId, sealedIds, user: req.user })) {
     await securityEvent('community.sealed_write_attempt', { user_id: req.user.id, problem_id: problemId });
     throw forbidden(SEALED_MESSAGE);
@@ -40,7 +40,7 @@ async function assertProblemOpen(req, problemId) {
 communityRouter.get('/announcements', requireAuth, async (req, res, next) => {
   try {
     const { limit, offset } = parse(paginationSchema, req.query);
-    const { data, error, count } = await supabaseAdmin
+    const { data, error, count } = await db
       .from('posts')
       .select(SELECT, { count: 'exact' })
       .eq('kind', 'announcement')
@@ -61,7 +61,7 @@ communityRouter.post('/announcements', requireAuth, postLimiter, async (req, res
       await securityEvent('community.announce_forbidden', { user_id: req.user.id, role: req.user.role });
       throw forbidden('الإعلانات للمدرب أو الأدمن بس');
     }
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('posts')
       .insert({
         kind: 'announcement',
@@ -90,10 +90,10 @@ communityRouter.post('/announcements', requireAuth, postLimiter, async (req, res
 communityRouter.get('/posts', requireAuth, async (req, res, next) => {
   try {
     const { limit, offset } = parse(paginationSchema, req.query);
-    const sealedIds = await loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null });
+    const sealedIds = await loadSealedProblemIds(db, { userId: req.user?.id ?? null });
     const fetchSize = Math.min(Math.max(limit * 3, limit), 200);
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('posts')
       .select(SELECT)
       .eq('kind', 'question')
@@ -105,7 +105,7 @@ communityRouter.get('/posts', requireAuth, async (req, res, next) => {
     const ids = [...new Set((data ?? []).map((row) => row.problem_id).filter(Boolean))];
     let problems = [];
     if (ids.length) {
-      const { data: problemRows, error: problemError } = await supabaseAdmin
+      const { data: problemRows, error: problemError } = await db
         .from('problems')
         .select('id, slug, title')
         .in('id', ids);
@@ -128,14 +128,14 @@ communityRouter.get('/problems/:problemId/posts', requireAuth, async (req, res, 
     const { limit, offset } = parse(paginationSchema, req.query);
     await assertProblemOpen(req, problemId);
 
-    const { data: problem } = await supabaseAdmin
+    const { data: problem } = await db
       .from('problems')
       .select('id')
       .eq('id', problemId)
       .maybeSingle();
     if (!problem) throw notFound('المسألة مش موجودة');
 
-    const { data: questions, error, count } = await supabaseAdmin
+    const { data: questions, error, count } = await db
       .from('posts')
       .select(SELECT, { count: 'exact' })
       .eq('kind', 'question')
@@ -148,7 +148,7 @@ communityRouter.get('/problems/:problemId/posts', requireAuth, async (req, res, 
     const ids = (questions ?? []).map((q) => q.id);
     let replies = [];
     if (ids.length) {
-      const { data: replyRows, error: replyError } = await supabaseAdmin
+      const { data: replyRows, error: replyError } = await db
         .from('posts')
         .select(SELECT)
         .eq('kind', 'reply')
@@ -175,7 +175,7 @@ communityRouter.post('/posts', requireAuth, postLimiter, async (req, res, next) 
     const body = parse(postSchema, req.body);
     await assertProblemOpen(req, body.problem_id);
 
-    const { data: problem } = await supabaseAdmin
+    const { data: problem } = await db
       .from('problems')
       .select('id')
       .eq('id', body.problem_id)
@@ -184,7 +184,7 @@ communityRouter.post('/posts', requireAuth, postLimiter, async (req, res, next) 
 
     let parent = null;
     if (body.parent_id) {
-      const { data } = await supabaseAdmin
+      const { data } = await db
         .from('posts')
         .select('id, kind, problem_id, is_deleted')
         .eq('id', body.parent_id)
@@ -195,7 +195,7 @@ communityRouter.post('/posts', requireAuth, postLimiter, async (req, res, next) 
       parent = data;
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('posts')
       .insert({
         kind: postKindFor({ parentId: parent?.id }),
@@ -216,7 +216,7 @@ communityRouter.post('/posts', requireAuth, postLimiter, async (req, res, next) 
 communityRouter.patch('/posts/:id', requireAuth, async (req, res, next) => {
   try {
     const body = parse(postPatchSchema, req.body);
-    const { data: post } = await supabaseAdmin
+    const { data: post } = await db
       .from('posts')
       .select('id, kind, problem_id, author_id, is_deleted')
       .eq('id', req.params.id)
@@ -230,7 +230,7 @@ communityRouter.patch('/posts/:id', requireAuth, async (req, res, next) => {
       patch.title = cleanText(body.title, { max: 140, multiline: false });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('posts')
       .update(patch)
       .eq('id', post.id)
@@ -245,7 +245,7 @@ communityRouter.patch('/posts/:id', requireAuth, async (req, res, next) => {
 
 communityRouter.delete('/posts/:id', requireAuth, async (req, res, next) => {
   try {
-    const { data: post } = await supabaseAdmin
+    const { data: post } = await db
       .from('posts')
       .select('id, kind, problem_id, author_id, is_deleted')
       .eq('id', req.params.id)
@@ -255,7 +255,7 @@ communityRouter.delete('/posts/:id', requireAuth, async (req, res, next) => {
     if (post.problem_id) await assertProblemOpen(req, post.problem_id);
 
     // حذف ناعم: النص بيختفي، والسجل بيفضل (مهم للتحقيق في إساءة استخدام).
-    const { error } = await supabaseAdmin
+    const { error } = await db
       .from('posts')
       .update({ is_deleted: true, updated_at: new Date().toISOString() })
       .eq('id', post.id);

@@ -1,28 +1,32 @@
 /**
- * Auth routes — غلاف رفيع حوالين Supabase Auth.
- *
- * ليه غلاف أصلًا؟ عشان نقدر نحط قفل المحاولات (5 محاولات) وتسجيل المحاولات
- * في audit_log. Supabase Auth نفسه بيعمل تحديد معدل على مشروعه، لكن ده مش
- * كافي لحماية حساب واحد من تخمين مركّز.
- *
- * حد معروف ومكتوب في docs/security.md: أي حد يقدر يكلم مشروع Supabase
- * مباشرة من غير ما يعدي على الـ API، فالقفل ده بيحمي المسار الرسمي بتاعنا بس.
- * الحل الكامل = قفل في قاعدة البيانات أو WAF على مستوى الـ project.
+ * Auth routes — مصادقة خاصة بينا على Neon (authService) بعد النقل من
+ * Supabase Auth. قفل المحاولات وتسجيلها في audit_log زي ما هما، والردود
+ * ما بتكشفش إن كان الإيميل مسجلًا ولا لأ.
  */
 import { Router } from 'express';
-import { supabaseAdmin, supabaseAuth } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
+import {
+  consumeAuthToken, createAuthToken, hashPassword, issueSession,
+  refreshSession, revokeAllSessions, revokeRefreshToken, verifyPassword,
+} from '../lib/authService.js';
+import { createMailer } from '../lib/mailer.js';
 import { forgotPasswordSchema, loginSchema, parse, refreshSchema, registerSchema, resetPasswordSchema } from '../lib/validate.js';
 import { badRequest, conflict, tooMany, unauthorized, unavailable } from '../lib/errors.js';
-import { clientIp } from '../lib/sanitize.js';
+import { cleanText, clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
 import { loginEmailThrottle, loginIpLimiter, loginThrottle, refreshLimiter, registerLimiter, teamActionLimiter } from '../lib/rateLimit.js';
-import { buildCreateUserPayload, buildSignupConfirmRequest, registerResponseBody } from '../lib/registration.js';
+import { registerResponseBody } from '../lib/registration.js';
 import { validateDeleteRequest, teamBlockMessage } from '../lib/accountDeletion.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
 import { config } from '../config.js';
-import { createClient } from '@supabase/supabase-js';
 
-const RESET_REDIRECT = `${config.PUBLIC_SITE_URL}/reset-password`;
+const mailerConfigured = Boolean(config.RESEND_API_KEY && config.EMAIL_FROM);
+const mailer = createMailer({
+  provider: mailerConfigured ? 'resend' : 'none',
+  apiKey: config.RESEND_API_KEY ?? '',
+  from: config.EMAIL_FROM ?? '',
+});
+
 // رد واحد للحالتين: الإيميل موجود أو لأ. مفيش أي فرق في الحالة ولا النص.
 const RESET_REQUEST_MESSAGE =
   'لو الإيميل ده عليه حساب، هيوصلك رابط لإعادة تعيين كلمة المرور. افتح الرابط وحدد كلمة مرور جديدة.';
@@ -33,7 +37,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function audit(action, { userId, ip, meta }) {
   try {
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: userId ?? null,
       action,
       client_ip: ip ?? null,
@@ -44,147 +48,112 @@ async function audit(action, { userId, ip, meta }) {
   }
 }
 
+async function findUserByEmail(email) {
+  const { data, error } = await db
+    .from('users')
+    .select('id, email, handle, name, role, password_hash, email_confirmed_at')
+    .eq('email', String(email).toLowerCase())
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 authRouter.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const body = parse(registerSchema, req.body);
     const ip = clientIp(req);
-    const emailDomain = body.email.split('@')[1];
+    const email = body.email.toLowerCase();
+    const emailDomain = email.split('@')[1];
 
-    const { data, error } = await supabaseAdmin.auth.admin.createUser(buildCreateUserPayload(body));
-
-    if (error) {
-      // مفيش تمييز بين "الإيميل مسجّل" وأي فشل تاني، لا في الرسالة ولا في
-      // الكود ولا في الحالة: الاتنين 202 بنفس النص. قبل كده كان 409
-      // "الإيميل ده مسجّل بالفعل" وده كان بيكشف مين عنده حساب.
+    const existing = await findUserByEmail(email);
+    if (existing) {
+      // نفس الرد بالحرف: ما نكشفش إن الإيميل مسجل.
       log.warn('auth.register_rejected', { ip, email_domain: emailDomain });
       await audit('auth.register_rejected', { ip, meta: { email_domain: emailDomain } });
       return res.status(202).json(registerResponseBody());
     }
 
-    await audit('auth.registered', { userId: data.user.id, ip, meta: { role: 'student' } });
-    log.info('auth.registered', { user_id: data.user.id });
-    // الحساب اتعمل من الـ admin API، والـ API ده مش بيبعت رسالة تأكيد لوحده —
-    // فبنطلبها هنا صريح، وإلا الحساب بيفضل مقفول ومفيش حاجة بتوصل للطالب.
-    const { error: confirmError } = await supabaseAuth.auth.resend(
-      buildSignupConfirmRequest(body.email, config.PUBLIC_SITE_URL),
-    );
-    if (confirmError) {
-      // السبب في اللوج بس؛ الرد للعميل واحد في كل الحالات.
-      log.warn('auth.confirm_email_failed', {
-        email_domain: emailDomain,
-        reason: String(confirmError.message ?? confirmError),
-      });
+    const handle = body.handle ?? null;
+    const { data: created, error } = await db.from('users').insert({
+      email,
+      password_hash: await hashPassword(body.password),
+      handle: handle ?? `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`.slice(0, 32),
+      name: cleanText(body.name, { max: 80, multiline: false }),
+      role: 'student',
+      university: body.university ? cleanText(body.university, { max: 120, multiline: false }) : null,
+      email_confirmed_at: mailerConfigured ? null : new Date().toISOString(),
+    }).select('id').single();
+
+    if (error) {
+      log.warn('auth.register_rejected', { ip, email_domain: emailDomain });
+      await audit('auth.register_rejected', { ip, meta: { email_domain: emailDomain } });
+      return res.status(202).json(registerResponseBody());
     }
-    // مفيش session هنا: الحساب مقفول لحد ما الإيميل يتأكد.
+
+    await audit('auth.registered', { userId: created.id, ip, meta: { role: 'student' } });
+    log.info('auth.registered', { user_id: created.id });
+
+    if (mailerConfigured) {
+      const token = await createAuthToken(created.id, 'confirm_email', 24 * 60 * 60 * 1000);
+      const sent = await mailer.send({
+        to: email,
+        subject: 'تأكيد حسابك في ICPC Hub',
+        text: `أهلًا بيك في ICPC Hub. أكّد حسابك من الرابط ده:\n${config.PUBLIC_SITE_URL}/confirm-email?token=${token}`,
+      });
+      if (sent.status !== 'sent') {
+        log.warn('auth.confirm_email_failed', { email_domain: emailDomain, reason: sent.status });
+      }
+    }
     return res.status(202).json(registerResponseBody());
   } catch (err) {
     next(err);
   }
 });
 
-authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
+authRouter.post('/confirm-email', registerLimiter, async (req, res, next) => {
   try {
-    const body = parse(loginSchema, req.body);
-    const ip = clientIp(req);
-
-    const lock = await loginThrottle.check(body.email, ip);
-    if (lock.locked) {
-      await securityEvent('auth.login_locked', { email_domain: body.email.split('@')[1], ip });
-      throw tooMany('الحساب مقفول مؤقتًا بعد محاولات فاشلة كتير', {
-        retry_after_ms: lock.retryAfterMs,
-      });
-    }
-
-    // عدّاد الإيميل لوحده: بيبطّئ المحاولات الموزّعة على IPs مختلفة (من غير قفل).
-    const emailDelay = (await loginEmailThrottle.check(body.email)).delayMs;
-    if (emailDelay) await sleep(emailDelay);
-
-    const { data, error } = await supabaseAuth.auth.signInWithPassword({
-      email: body.email,
-      password: body.password,
-    });
-
-    if (error) {
-      // إيميل مش متأكد ≠ باسورد غلط. Supabase بيرجّع السبب في error.code،
-      // وقبل كده كنا بنرمي رسالة واحدة للكل فالطالب يفضل يدوّر على باسورد
-      // مش غلط أصلًا. الرسالة دلوقتي بتقول له يعمل إيه، وفيه مسار لإعادة
-      // إرسال التأكيد.
-      if (error.code === 'email_not_confirmed' || error.code === 'email_not_verified') {
-        await audit('auth.login_unconfirmed', { ip, meta: { email_domain: body.email.split('@')[1] } });
-        return res.status(403).json({
-          error: {
-            code: 'email_not_confirmed',
-            message: 'لازم تأكد إيميلك الأول. افتح الرسالة اللي بعتناها على بريدك، أو اطلب واحدة جديدة.',
-            resend: '/api/auth/resend-confirmation',
-          },
-        });
-      }
-      const state = await loginThrottle.fail(body.email, ip);
-      await loginEmailThrottle.fail(body.email);
-      await audit('auth.login_failed', { ip, meta: { email_domain: body.email.split('@')[1] } });
-      log.warn('auth.login_failed', { ip, email_domain: body.email.split('@')[1] });
-      if (state.locked) {
-        await securityEvent('auth.bruteforce_suspected', {
-          email_domain: body.email.split('@')[1],
-          ip,
-          lockout_ms: state.retryAfterMs,
-        });
-      }
-      throw unauthorized('الإيميل أو الباسورد غلط');
-    }
-
-    await loginThrottle.reset(body.email, ip);
-    await loginEmailThrottle.reset(body.email);
-    await audit('auth.login', { userId: data.user.id, ip });
-    log.info('auth.login', { user_id: data.user.id, ip });
-
-    res.json({
-      user: { id: data.user.id, email: data.user.email },
-      session: {
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_at: data.session.expires_at,
-      },
-    });
+    const userId = await consumeAuthToken(String(req.body?.token ?? ''), 'confirm_email');
+    if (!userId) throw badRequest('رابط التأكيد انتهى أو مش صالح. سجّل من جديد أو اطلب رابطًا جديدًا.');
+    const { error } = await db.from('users')
+      .update({ email_confirmed_at: new Date().toISOString() })
+      .eq('id', userId);
+    if (error) throw error;
+    await audit('auth.email_confirmed', { userId, ip: clientIp(req) });
+    return res.json({ ok: true });
   } catch (err) {
     next(err);
   }
 });
 
-/**
- * نسيت كلمة المرور — بيطلب من Supabase يبعت رابط الاستعادة (Supabase Auth نفسه،
- * مفيش جدول توكنات عندنا). الرد دايمًا 202 بنفس النص عشان ما نكشفش مين عنده حساب.
- */
-/**
- * POST /api/auth/resend-confirmation — إعادة إرسال رسالة تأكيد الإيميل.
- * نفس قاعدة التسجيل: الرد واحد دايمًا (202) عشان ما نكشفش مين عنده حساب.
- */
 authRouter.post('/resend-confirmation', loginIpLimiter, optionalAuth, async (req, res, next) => {
   try {
-    // لو الطالب مسجّل دخول، إحنا عارفين إيميله — فبنقدر نقول له الحقيقة:
-    // اتبعتت ولا فشلت وليه. للزائر الرد بيفضل 202 دايمًا عشان ما نكشفش
-    // مين عنده حساب.
     const signedInEmail = String(req.user?.email ?? '').trim().toLowerCase();
     const email = signedInEmail || String(req.body?.email ?? '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       throw badRequest('الإيميل مش صالح');
     }
-    const { error } = await supabaseAuth.auth.resend(
-      buildSignupConfirmRequest(email, config.PUBLIC_SITE_URL),
-    );
 
-    if (error) {
-      log.warn('auth.resend_confirmation_failed', {
-        email_domain: email.split('@')[1],
-        reason: String(error.message ?? error),
+    const user = await findUserByEmail(email);
+    if (user && !user.email_confirmed_at) {
+      const token = await createAuthToken(user.id, 'confirm_email', 24 * 60 * 60 * 1000);
+      const sent = await mailer.send({
+        to: email,
+        subject: 'تأكيد حسابك في ICPC Hub',
+        text: `أهلًا بيك في ICPC Hub. أكّد حسابك من الرابط ده:\n${config.PUBLIC_SITE_URL}/confirm-email?token=${token}`,
       });
-      if (!signedInEmail) {
-        return res.status(202).json({ message: 'لو الإيميل ده محتاج تأكيد، رسالة جديدة في الطريق.' });
+      if (sent.status === 'error') {
+        log.warn('auth.resend_confirmation_failed', {
+          email_domain: email.split('@')[1],
+          reason: String(sent.error ?? sent.status),
+        });
+        if (!signedInEmail) {
+          return res.status(202).json({ message: 'لو الإيميل ده محتاج تأكيد، رسالة جديدة في الطريق.' });
+        }
+        throw unavailable(
+          'email_delivery_failed',
+          'الإيميل اتبعت للمزوّد بس الإرسال فشل — غالبًا عنوان البريد نفسه مش موجود أو النطاق غلط. راجع الإيميل أو كلّم الأدمن يفعّل حسابك يدويًا.',
+        );
       }
-      throw unavailable(
-        'email_delivery_failed',
-        'الإيميل اتبعت للمزوّد بس الإرسال فشل — غالبًا عنوان البريد نفسه مش موجود أو النطاق غلط. راجع الإيميل أو كلّم الأدمن يفعّل حسابك يدويًا.',
-      );
     }
 
     if (!signedInEmail) {
@@ -196,54 +165,106 @@ authRouter.post('/resend-confirmation', loginIpLimiter, optionalAuth, async (req
   }
 });
 
+authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
+  try {
+    const body = parse(loginSchema, req.body);
+    const ip = clientIp(req);
+    const email = body.email.toLowerCase();
+
+    const lock = await loginThrottle.check(email, ip);
+    if (lock.locked) {
+      await securityEvent('auth.login_locked', { email_domain: email.split('@')[1], ip });
+      throw tooMany('الحساب مقفول مؤقتًا بعد محاولات فاشلة كتير', {
+        retry_after_ms: lock.retryAfterMs,
+      });
+    }
+    const emailDelay = (await loginEmailThrottle.check(email)).delayMs;
+    if (emailDelay) await sleep(emailDelay);
+
+    const user = await findUserByEmail(email);
+    const passwordOk = user ? await verifyPassword(body.password, user.password_hash) : false;
+
+    if (!passwordOk) {
+      const state = await loginThrottle.fail(email, ip);
+      await loginEmailThrottle.fail(email);
+      await audit('auth.login_failed', { ip, meta: { email_domain: email.split('@')[1] } });
+      log.warn('auth.login_failed', { ip, email_domain: email.split('@')[1] });
+      if (state.locked) {
+        await securityEvent('auth.bruteforce_suspected', {
+          email_domain: email.split('@')[1], ip, lockout_ms: state.retryAfterMs,
+        });
+      }
+      throw unauthorized('الإيميل أو الباسورد غلط');
+    }
+
+    if (!user.email_confirmed_at) {
+      await audit('auth.login_unconfirmed', { userId: user.id, ip, meta: { email_domain: email.split('@')[1] } });
+      return res.status(403).json({
+        error: {
+          code: 'email_not_confirmed',
+          message: 'لازم تأكد إيميلك الأول. افتح الرسالة اللي بعتناها على بريدك، أو اطلب واحدة جديدة.',
+          resend: '/api/auth/resend-confirmation',
+        },
+      });
+    }
+
+    await loginThrottle.reset(email, ip);
+    await loginEmailThrottle.reset(email);
+    await audit('auth.login', { userId: user.id, ip });
+    log.info('auth.login', { user_id: user.id, ip });
+
+    res.json({
+      user: { id: user.id, email: user.email, role: user.role },
+      session: await issueSession(user),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 authRouter.post('/forgot-password', loginIpLimiter, async (req, res, next) => {
   try {
     const body = parse(forgotPasswordSchema, req.body);
     const ip = clientIp(req);
-    const emailDomain = body.email.split('@')[1];
-
-    const { error } = await supabaseAuth.auth.resetPasswordForEmail(body.email, {
-      redirectTo: RESET_REDIRECT,
-    });
-    if (error) {
-      // بنسجّل السبب من غير ما نبعته للعميل: الرد واحد في كل الحالات.
-      log.warn('auth.reset_request_failed', { ip, email_domain: emailDomain, reason: String(error.message ?? error) });
+    const email = body.email.toLowerCase();
+    const user = await findUserByEmail(email);
+    if (user) {
+      const token = await createAuthToken(user.id, 'reset_password', 60 * 60 * 1000);
+      // نفس شكل رابط الواجهة الحالي: التوكن في هاش صفحة reset-password.
+      const link = `${config.PUBLIC_SITE_URL}/reset-password#access_token=${token}&refresh_token=reset`;
+      const sent = await mailer.send({
+        to: email,
+        subject: 'إعادة تعيين كلمة المرور في ICPC Hub',
+        text: `طلبت إعادة تعيين كلمة المرور. افتح الرابط ده وحدد كلمة مرور جديدة:\n${link}`,
+      });
+      if (sent.status !== 'sent') {
+        log.warn('auth.reset_request_failed', { ip, email_domain: email.split('@')[1], reason: sent.status });
+      }
     }
-    await audit('auth.password_reset_requested', { ip, meta: { email_domain: emailDomain } });
+    await audit('auth.password_reset_requested', { ip, meta: { email_domain: email.split('@')[1] } });
     return res.status(202).json({ message: RESET_REQUEST_MESSAGE });
   } catch (err) {
     next(err);
   }
 });
 
-/**
- * تعيين كلمة مرور جديدة: بنستخدم توكنات الاستعادة اللي Supabase بعتها في
- * الرابط، بنفتح بيها جلسة، وبنحدّث الباسورد. مفيش توكن خاص بينا.
- */
 authRouter.post('/reset-password', registerLimiter, async (req, res, next) => {
   try {
     const body = parse(resetPasswordSchema, req.body);
     const ip = clientIp(req);
-
-    const client = createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    });
-    const { data: sessionData, error: sessionError } = await client.auth.setSession({
-      access_token: body.access_token,
-      refresh_token: body.refresh_token,
-    });
-    if (sessionError || !sessionData?.session) {
+    const userId = await consumeAuthToken(body.access_token, 'reset_password');
+    if (!userId) {
       throw badRequest('الرابط انتهى أو مش صالح. اطلب رابط جديد من صفحة نسيت كلمة المرور.');
     }
-
-    const { data: updated, error } = await client.auth.updateUser({ password: body.password });
-    if (error) {
-      log.warn('auth.reset_failed', { ip, reason: String(error.message ?? error) });
-      throw badRequest('مش قادرين نغيّر كلمة المرور بالرابط ده. اطلب رابط جديد وجرّب تاني.');
-    }
-
-    await audit('auth.password_reset', { userId: updated?.user?.id, ip });
-    return res.json({ ok: true, email: updated?.user?.email ?? null });
+    const { data: user, error } = await db.from('users')
+      .update({ password_hash: await hashPassword(body.password) })
+      .eq('id', userId)
+      .select('id, email')
+      .single();
+    if (error) throw error;
+    await revokeAllSessions(userId);
+    await audit('auth.password_reset', { userId, ip });
+    return res.json({ ok: true, email: user?.email ?? null });
   } catch (err) {
     next(err);
   }
@@ -252,15 +273,9 @@ authRouter.post('/reset-password', registerLimiter, async (req, res, next) => {
 authRouter.post('/refresh', refreshLimiter, async (req, res, next) => {
   try {
     const body = parse(refreshSchema, req.body);
-    const { data, error } = await supabaseAuth.auth.refreshSession({ refresh_token: body.refresh_token });
-    if (error || !data.session) throw unauthorized('الجلسة انتهت، سجل دخول تاني');
-    res.json({
-      session: {
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_at: data.session.expires_at,
-      },
-    });
+    const refreshed = await refreshSession(body.refresh_token);
+    if (!refreshed) throw unauthorized('الجلسة انتهت، سجل دخول تاني');
+    res.json({ session: refreshed.session });
   } catch (err) {
     next(err);
   }
@@ -268,8 +283,7 @@ authRouter.post('/refresh', refreshLimiter, async (req, res, next) => {
 
 authRouter.post('/logout', requireAuth, async (req, res, next) => {
   try {
-    // إلغاء الجلسة عند Supabase — التوكن مايفضلش صالح بعد الخروج
-    await supabaseAdmin.auth.admin.signOut(req.user.token).catch(() => {});
+    await revokeRefreshToken(req.body?.refresh_token);
     await audit('auth.logout', { userId: req.user.id, ip: clientIp(req) });
     res.status(204).end();
   } catch (err) {
@@ -277,18 +291,13 @@ authRouter.post('/logout', requireAuth, async (req, res, next) => {
   }
 });
 
-/**
- * طلب تفعيل دور مدرب — الطالب بيطلبه من ملفه الشخصي، والأدمن هو اللي
- * يوافق من لوحة الإدارة (PATCH /api/admin/users/:id/role). الطلب بيتسجل
- * في audit_log بس ومابيغيّرش الدور: محدش يرقّي نفسه.
- */
 authRouter.post('/coach-request', requireAuth, teamActionLimiter, async (req, res, next) => {
   try {
     if (req.user.role !== 'student') {
       throw conflict('حسابك دوره مش طالب — دور المدرب مفعّل عندك بالفعل أو أعلى');
     }
 
-    const { data: existing, error } = await supabaseAdmin
+    const { data: existing, error } = await db
       .from('audit_log')
       .select('id')
       .eq('user_id', req.user.id)
@@ -310,40 +319,19 @@ authRouter.post('/coach-request', requireAuth, teamActionLimiter, async (req, re
   }
 });
 
-authRouter.get('/me', requireAuth, async (req, res, next) => {
-  try {
-    // طلب دور مدرب لسه مستني موافقة؟ التنقّل بيوري تنبيه، والملف الشخصي
-    // بيقول «الطلب اتبعت».
-    let coachRequestPending = false;
-    if (req.user.role === 'student') {
-      const { data } = await supabaseAdmin
-        .from('audit_log')
-        .select('id')
-        .eq('action', 'coach.requested')
-        .eq('user_id', req.user.id)
-        .limit(1)
-        .maybeSingle();
-      coachRequestPending = Boolean(data);
-    }
-
-    res.json({
-      // الإيميل غير المؤكد مش بيمنع أي حاجة في المنصة — بيظهر بادج بس.
-      email_confirmed: req.user.email_confirmed !== false,
-      coach_request_pending: coachRequestPending,
-      user: {
-        id: req.user.id,
-        email: req.user.email,
-        handle: req.user.handle,
-        name: req.user.name,
-        role: req.user.role,
-        university: req.user.university,
-        faculty: req.user.faculty,
-        created_at: req.user.created_at,
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
+authRouter.get('/me', requireAuth, (req, res) => {
+  res.json({
+    user: {
+      id: req.user.id,
+      email: req.user.email,
+      handle: req.user.handle,
+      name: req.user.name,
+      role: req.user.role,
+      university: req.user.university,
+      faculty: req.user.faculty,
+      created_at: req.user.created_at,
+    },
+  });
 });
 
 /**
@@ -356,7 +344,7 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
  *      فالسيرفر بيرفض برسالة واضحة بدل ما يفشل بخطأ قاعدة بيانات.
  *
  * الباقي كله بيتشال مع الحساب بالـ cascade: التسليمات، عضوية الفرق،
- * المنشورات، والمراجعات. البروفايل نفسه بيتشال مع مستخدم الـ auth.
+ * المنشورات، والمراجعات.
  */
 authRouter.post('/delete-account', loginIpLimiter, requireAuth, async (req, res, next) => {
   try {
@@ -374,18 +362,16 @@ authRouter.post('/delete-account', loginIpLimiter, requireAuth, async (req, res,
       });
     }
 
-    const { error: passwordError } = await supabaseAuth.auth.signInWithPassword({
-      email: req.user.email,
-      password,
-    });
-    if (passwordError) {
+    const account = await findUserByEmail(req.user.email);
+    const passwordOk = account ? await verifyPassword(password, account.password_hash) : false;
+    if (!passwordOk) {
       await audit('auth.delete_account_wrong_password', { userId: req.user.id, ip });
       return res.status(400).json({
         error: { code: 'invalid_credentials', message: 'كلمة المرور غلط.' },
       });
     }
 
-    const { data: teams, error: teamsError } = await supabaseAdmin
+    const { data: teams, error: teamsError } = await db
       .from('teams')
       .select('id, name')
       .eq('coach_id', req.user.id);
@@ -395,7 +381,8 @@ authRouter.post('/delete-account', loginIpLimiter, requireAuth, async (req, res,
       return res.status(409).json({ error: { code: 'team_owned', message: blocked } });
     }
 
-    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(req.user.id);
+    await revokeAllSessions(req.user.id);
+    const { error: deleteError } = await db.from('users').delete().eq('id', req.user.id);
     if (deleteError) throw deleteError;
 
     await audit('auth.account_deleted', { userId: req.user.id, ip });

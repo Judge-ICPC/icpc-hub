@@ -11,9 +11,8 @@ import assert from 'node:assert/strict';
 
 process.env.NODE_ENV = 'test';
 process.env.RATE_LIMIT_STORE = 'memory';
-process.env.SUPABASE_URL = 'https://test.supabase.co';
-process.env.SUPABASE_ANON_KEY = 'a'.repeat(40);
-process.env.SUPABASE_SERVICE_ROLE_KEY = 'b'.repeat(40);
+process.env.DATABASE_URL = 'postgres://test:test@127.0.0.1:5432/icpc_test';
+process.env.JWT_SECRET = 'a'.repeat(40);
 process.env.JUDGE_SERVICE_TOKEN = 'c'.repeat(32);
 process.env.ALLOWED_ORIGINS = 'http://localhost:5199';
 

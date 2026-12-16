@@ -11,7 +11,7 @@
  */
 import { teamSummary } from '../lib/teamView.js';
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { createTeamSchema, joinTeamSchema, parse } from '../lib/validate.js';
 import { forbidden, notFound, conflict } from '../lib/errors.js';
 import { teamActionLimiter } from '../lib/rateLimit.js';
@@ -25,14 +25,14 @@ export const teamsRouter = Router();
 
 async function canViewTeam(user, teamId) {
   if (isAdmin(user)) return true;
-  const { data: team } = await supabaseAdmin
+  const { data: team } = await db
     .from('teams')
     .select('coach_id')
     .eq('id', teamId)
     .maybeSingle();
   if (!team) return false;
   if (team.coach_id === user.id) return true;
-  const { data: member } = await supabaseAdmin
+  const { data: member } = await db
     .from('team_members')
     .select('user_id')
     .eq('team_id', teamId)
@@ -51,12 +51,12 @@ function viewerRoleFor(team, user) {
 async function loadDashboard(team, viewer) {
   const viewerRole = viewerRoleFor(team, viewer);
   const [{ data: memberRows }, { data: coach }, { data: problems }] = await Promise.all([
-    supabaseAdmin
+    db
       .from('team_members')
       .select('user_id, role, joined_at, user:users(id, name, handle)')
       .eq('team_id', team.id),
-    supabaseAdmin.from('users').select('name').eq('id', team.coach_id).maybeSingle(),
-    supabaseAdmin.from('problems').select('id, topic'),
+    db.from('users').select('name').eq('id', team.coach_id).maybeSingle(),
+    db.from('problems').select('id, topic'),
   ]);
 
   const mappedMembers = (memberRows ?? []).map((row) => ({
@@ -72,7 +72,7 @@ async function loadDashboard(team, viewer) {
   const memberIds = members.map((m) => m.user_id);
 
   const { data: submissions } = memberIds.length
-    ? await supabaseAdmin
+    ? await db
         .from('submissions')
         .select('user_id, problem_id, verdict, created_at')
         .in('user_id', memberIds)
@@ -85,9 +85,9 @@ async function loadDashboard(team, viewer) {
   });
 
   const [{ data: allTeams }, { data: allMembers }, { data: accepted }] = await Promise.all([
-    supabaseAdmin.from('teams').select('id'),
-    supabaseAdmin.from('team_members').select('team_id, user_id'),
-    supabaseAdmin.from('submissions').select('user_id, problem_id, verdict').eq('verdict', 'accepted').limit(5000),
+    db.from('teams').select('id'),
+    db.from('team_members').select('team_id, user_id'),
+    db.from('submissions').select('user_id, problem_id, verdict').eq('verdict', 'accepted').limit(5000),
   ]);
 
   const rank = teamLeaderboard({
@@ -111,7 +111,7 @@ teamsRouter.get('/mine', requireAuth, async (req, res, next) => {
     // فريق بيدرّبه هو الأول (لو مدرب وعضو في فريق تاني، لوحته هي فريقه هو)،
     // وبعدها الفريق اللي هو عضو فيه كطالب.
     let team = null;
-    const { data: owned } = await supabaseAdmin
+    const { data: owned } = await db
       .from('teams')
       .select('id, name, university, coach_id, created_at, invite_code')
       .eq('coach_id', req.user.id)
@@ -120,14 +120,14 @@ teamsRouter.get('/mine', requireAuth, async (req, res, next) => {
     team = owned ?? null;
 
     if (!team) {
-      const { data: membership } = await supabaseAdmin
+      const { data: membership } = await db
         .from('team_members')
         .select('team_id')
         .eq('user_id', req.user.id)
         .limit(1)
         .maybeSingle();
       if (membership?.team_id) {
-        const { data } = await supabaseAdmin
+        const { data } = await db
           .from('teams')
           .select('id, name, university, coach_id, created_at')
           .eq('id', membership.team_id)
@@ -170,7 +170,7 @@ teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
     const contestId = String(req.query.contest ?? '').trim();
     if (!contestId) throw badRequest('محتاج رقم المسابقة');
 
-    const { data: memberRows, error: membersError } = await supabaseAdmin
+    const { data: memberRows, error: membersError } = await db
       .from('team_members')
       .select('user_id, users (id, name)')
       .eq('team_id', req.params.id);
@@ -179,7 +179,7 @@ teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
     const ids = (memberRows ?? []).map((m) => m.user_id);
     if (!ids.length) return res.json({ members: [], trap: null, coverage: [], advice: ['الفريق لسه من غير أعضاء.'] });
 
-    const { data: subs, error: subsError } = await supabaseAdmin
+    const { data: subs, error: subsError } = await db
       .from('submissions')
       .select('id, user_id, problem_id, verdict, created_at')
       .eq('contest_id', contestId)
@@ -201,7 +201,7 @@ teamsRouter.get('/:id', requireAuth, async (req, res, next) => {
   try {
     if (!(await canViewTeam(req.user, req.params.id))) throw forbidden('مش عضو في الفريق ده');
 
-    const { data: team, error } = await supabaseAdmin
+    const { data: team, error } = await db
       .from('teams')
       .select('id, name, university, coach_id, created_at')
       .eq('id', req.params.id)
@@ -240,7 +240,7 @@ teamsRouter.post('/', requireAuth, teamActionLimiter, async (req, res, next) => 
   try {
     const body = parse(createTeamSchema, req.body);
 
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await db
       .from('teams')
       .select('id, name')
       .eq('coach_id', req.user.id)
@@ -249,7 +249,7 @@ teamsRouter.post('/', requireAuth, teamActionLimiter, async (req, res, next) => 
     if (existing) throw conflict('عندك فريق بالفعل');
 
     // عضو في فريق تاني؟ ما ينفعش يبقى مالك فريق وعضو في واحد تاني في نفس الوقت.
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await db
       .from('team_members')
       .select('team_id')
       .eq('user_id', req.user.id)
@@ -257,7 +257,7 @@ teamsRouter.post('/', requireAuth, teamActionLimiter, async (req, res, next) => 
       .maybeSingle();
     if (membership) throw conflict('إنت عضو في فريق بالفعل — سيب فريقك الحالي الأول');
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('teams')
       .insert({
         name: body.name,
@@ -271,7 +271,7 @@ teamsRouter.post('/', requireAuth, teamActionLimiter, async (req, res, next) => 
     // الطالب اللي عمل الفريق بيبقى قائده. المدرب/الأدمن مش بينضم كعضو —
     // هو مدير الفريق من teams.coach_id، وعضويته كانت هتخلي الدور ملخبط.
     if (!['coach', 'admin'].includes(req.user.role)) {
-      const { error: memberError } = await supabaseAdmin
+      const { error: memberError } = await db
         .from('team_members')
         .insert({ team_id: data.id, user_id: req.user.id, role: 'captain' });
       if (memberError) throw memberError;
@@ -286,7 +286,7 @@ teamsRouter.post('/', requireAuth, teamActionLimiter, async (req, res, next) => 
 
 teamsRouter.post('/leave', requireAuth, teamActionLimiter, async (req, res, next) => {
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('team_members')
       .delete()
       .eq('user_id', req.user.id)
@@ -305,7 +305,7 @@ teamsRouter.post('/join', requireAuth, teamActionLimiter, async (req, res, next)
   try {
     const { invite_code } = parse(joinTeamSchema, req.body);
 
-    const { data: team } = await supabaseAdmin
+    const { data: team } = await db
       .from('teams')
       .select('id, name, coach_id')
       .eq('invite_code', invite_code)
@@ -315,7 +315,7 @@ teamsRouter.post('/join', requireAuth, teamActionLimiter, async (req, res, next)
     // مدرب الفريق مش بينضم له كعضو (هو مديره من teams.coach_id)
     if (team.coach_id === req.user.id) throw conflict('إنت مدرب الفريق ده بالفعل');
 
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await db
       .from('team_members')
       .select('team_id')
       .eq('team_id', team.id)
@@ -325,7 +325,7 @@ teamsRouter.post('/join', requireAuth, teamActionLimiter, async (req, res, next)
 
     // عضوية واحدة بس: /mine بيرجّع فريق واحد، فالانضمام التاني بيبقى غامض.
     // الطالب يسيب فريقه الحالي الأول (POST /leave) وبعدها ينضم.
-    const { data: otherMembership } = await supabaseAdmin
+    const { data: otherMembership } = await db
       .from('team_members')
       .select('team_id')
       .eq('user_id', req.user.id)
@@ -335,7 +335,7 @@ teamsRouter.post('/join', requireAuth, teamActionLimiter, async (req, res, next)
       throw conflict('إنت عضو في فريق بالفعل — سيب فريقك الحالي الأول وبعدها انضم');
     }
 
-    const { error } = await supabaseAdmin
+    const { error } = await db
       .from('team_members')
       .insert({ team_id: team.id, user_id: req.user.id, role: 'member' });
     if (error) throw error;

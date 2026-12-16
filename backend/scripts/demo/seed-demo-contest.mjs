@@ -4,21 +4,17 @@
  *
  * الحماية قبل أي كتابة:
  *   • لازم DEMO_SCRATCH=1 (يعني إنت قاصد بيئة تجريبية).
- *   • بيرفض يشتغل على مشروع Supabase الإنتاجي (معرّفه ثابت تحت).
+ *   • بيشتغل على DATABASE_URL اللي في البيئة بس — اتأكد إنها بيئة تجريبية.
  *   • كلمة مرور المستخدمين بتتقرا من DEMO_PASSWORD ومابتتطبعش أبدًا.
  *
  * الاستخدام:
- *   DEMO_SCRATCH=1 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
+ *   DEMO_SCRATCH=1 DATABASE_URL=... JWT_SECRET=... \
  *   DEMO_PASSWORD='...' node scripts/demo/seed-demo-contest.mjs
  *   ... --teardown   # يشيل كل حاجة أنشأها
  */
-import { createRequire } from 'node:module';
+import { db, pool } from '../../src/lib/db.js';
+import { hashPassword } from '../../src/lib/authService.js';
 
-// بنحمّل العميل من node_modules بتاع السيرفر عشان السكربت يشتغل من جذر الريبو.
-const requireFromServer = createRequire(new URL('../../', import.meta.url));
-const { createClient } = requireFromServer('@supabase/supabase-js');
-
-const PRODUCTION_PROJECT_REF = 'steyqdnnwnbgrfixvzcx';
 const SLUG = 'demo-run';
 const EMAIL_PREFIX = 'demo+';
 const TEAMS = [
@@ -27,8 +23,7 @@ const TEAMS = [
 ];
 const MEMBERS_PER_TEAM = 3;
 
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const url = process.env.DATABASE_URL;
 const password = process.env.DEMO_PASSWORD;
 const teardown = process.argv.includes('--teardown');
 
@@ -38,11 +33,10 @@ function fail(message) {
 }
 
 if (process.env.DEMO_SCRATCH !== '1') fail('حط DEMO_SCRATCH=1 لو إنت متأكد إن دي بيئة تجريبية.');
-if (!url || !key) fail('SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY مطلوبين.');
-if (String(url).includes(PRODUCTION_PROJECT_REF)) fail('ده مشروع الإنتاج — الديمو مايتعملش عليه.');
+if (!url) fail('DATABASE_URL مطلوب.');
 if (!teardown && (!password || password.length < 12)) fail('DEMO_PASSWORD لازم ١٢ حرف على الأقل.');
 
-const admin = createClient(url, key, { auth: { persistSession: false } });
+const admin = db;
 const slug = `${SLUG}-${Date.now().toString(36)}`;
 
 async function teardownAll() {
@@ -59,9 +53,8 @@ async function teardownAll() {
     await admin.from('team_members').delete().in('team_id', teamIds);
     await admin.from('teams').delete().in('id', teamIds);
   }
-  const { data: list } = await admin.auth.admin.listUsers({ perPage: 200 });
-  const demoUsers = (list?.users ?? []).filter((u) => String(u.email ?? '').startsWith(EMAIL_PREFIX));
-  for (const u of demoUsers) await admin.auth.admin.deleteUser(u.id);
+  const { data: demoUsers } = await admin.from('users').select('id, email').like('email', `${EMAIL_PREFIX}%`);
+  for (const u of demoUsers ?? []) await admin.from('users').delete().eq('id', u.id);
   console.log(`teardown: contests ${ids.length}, teams ${teamIds.length}, users ${demoUsers.length}`);
 }
 
@@ -89,14 +82,18 @@ async function seed() {
     if (te) fail('team: ' + te.message);
     for (let i = 0; i < MEMBERS_PER_TEAM; i += 1) {
       const email = `${EMAIL_PREFIX}${team.handle}-${i}@example.com`;
-      const { data: created, error } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true,
-        user_metadata: { name: `${team.name} ${i + 1}`, handle: `${team.handle}-${i + 1}` },
-      });
+      const { data: created, error } = await admin.from('users').insert({
+        email,
+        password_hash: await hashPassword(password),
+        email_confirmed_at: new Date().toISOString(),
+        name: `${team.name} ${i + 1}`,
+        handle: `${team.handle.replaceAll('-', '_')}_${i + 1}`,
+        role: 'student',
+      }).select('id').single();
       if (error) fail('user: ' + error.message);
-      users.push(created.user.id);
+      users.push(created.id);
       await admin.from('team_members').insert({
-        team_id: t.id, user_id: created.user.id, role: i === 0 ? 'captain' : 'member',
+        team_id: t.id, user_id: created.id, role: i === 0 ? 'captain' : 'member',
       });
       void ti;
     }
@@ -123,3 +120,4 @@ async function seed() {
 
 if (teardown) await teardownAll();
 else await seed();
+await pool.end();

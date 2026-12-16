@@ -10,7 +10,7 @@
  * الطابور هنا في الذاكرة (مناسب لنسخة واحدة). لو المنصة اتوسّعت، البديل
  * معروف: pg-boss أو جدول jobs في Postgres. مكتوب في docs/backend.md.
  */
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { log, securityEvent } from '../lib/logger.js';
 import { judgeSubmission, judgeBackendStatus, pistonBudgetStatus, judge0BudgetStatus } from './index.js';
 import { aggregateVerdict, publicTestSummary } from './verdict.js';
@@ -30,7 +30,7 @@ const stats = { queued: 0, running: 0, done: 0, failed: 0 };
 const inFlight = new Set();
 
 async function loadSubmissionContext(submissionId) {
-  const { data: submission, error } = await supabaseAdmin
+  const { data: submission, error } = await db
     .from('submissions')
     .select('id, user_id, problem_id, contest_id, language, code, verdict, hint_level')
     .eq('id', submissionId)
@@ -38,7 +38,7 @@ async function loadSubmissionContext(submissionId) {
   if (error) throw error;
   if (!submission) throw new Error(`التسليم ${submissionId} مش موجود`);
 
-  const { data: problem, error: problemError } = await supabaseAdmin
+  const { data: problem, error: problemError } = await db
     .from('problems')
     .select('id, points, time_limit_ms, memory_limit_mb')
     .eq('id', submission.problem_id)
@@ -46,7 +46,7 @@ async function loadSubmissionContext(submissionId) {
   if (problemError) throw problemError;
   if (!problem) throw new Error(`المسألة ${submission.problem_id} مش موجودة`);
 
-  const { data: tests, error: testsError } = await supabaseAdmin
+  const { data: tests, error: testsError } = await db
     .from('problem_tests')
     .select('ordinal, input, expected_output, is_sample')
     .eq('problem_id', submission.problem_id)
@@ -54,7 +54,7 @@ async function loadSubmissionContext(submissionId) {
   if (testsError) throw testsError;
 
   // تلميحات المسألة: النقاط بتتحسب هنا في السيرفر، مش في العميل
-  const { data: hints, error: hintsError } = await supabaseAdmin
+  const { data: hints, error: hintsError } = await db
     .from('problem_hints')
     .select('level, penalty_pct')
     .eq('problem_id', submission.problem_id)
@@ -65,7 +65,7 @@ async function loadSubmissionContext(submissionId) {
 }
 
 async function persistResult(submissionId, aggregated, backend, testSummary = null) {
-  const { error } = await supabaseAdmin
+  const { error } = await db
     .from('submissions')
     .update({
       verdict: aggregated.verdict,
@@ -81,7 +81,7 @@ async function persistResult(submissionId, aggregated, backend, testSummary = nu
     .eq('id', submissionId);
   if (error) throw error;
 
-  await supabaseAdmin.from('audit_log').insert({
+  await db.from('audit_log').insert({
     action: 'submission.judged',
     target: submissionId,
     meta: { backend, verdict: aggregated.verdict, tests: `${aggregated.tests_passed}/${aggregated.tests_total}` },
@@ -161,7 +161,7 @@ export async function processSubmission(submissionId) {
       // رد الـ runner اتزوّر أو الحاوية ماتت بغير إذن — ده مش عطل، ده هجوم.
       await securityEvent('judge.integrity_failure', { submission_id: submissionId });
     }
-    await supabaseAdmin
+    await db
       .from('submissions')
       .update({ verdict: 'internal_error', judged_at: new Date().toISOString() })
       .eq('id', submissionId);
@@ -205,7 +205,7 @@ export async function judgeNow(submissionId, { budgetMs = config.JUDGE_INLINE_BU
  */
 export async function sweepPending({ budgetMs = 25000, limit = 5 } = {}) {
   const started = Date.now();
-  const { data: rows, error } = await supabaseAdmin
+  const { data: rows, error } = await db
     .from('submissions')
     .select('id, created_at')
     .eq('verdict', 'pending')

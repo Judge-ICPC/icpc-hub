@@ -9,7 +9,7 @@
 import { Router } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { judgeStatus } from '../judge/worker.js';
 
 export const healthRouter = Router();
@@ -25,16 +25,16 @@ function statusTokenOk(header) {
 
 healthRouter.get('/', async (req, res) => {
   const started = Date.now();
-  let db = false;
+  let dbOk = false;
   try {
-    const { error } = await supabaseAdmin.from('problems').select('id', { head: true, count: 'exact' }).limit(1);
-    db = !error;
+    const { error } = await db.from('problems').select('id', { head: true, count: 'exact' }).limit(1);
+    dbOk = !error;
   } catch {
-    db = false;
+    dbOk = false;
   }
 
   if (!statusTokenOk(req.get('x-judge-status-token'))) {
-    return res.status(db ? 200 : 503).json({ ok: db });
+    return res.status(dbOk ? 200 : 503).json({ ok: dbOk });
   }
 
   let judge = null;
@@ -44,9 +44,9 @@ healthRouter.get('/', async (req, res) => {
     judge = null;
   }
 
-  return res.status(db ? 200 : 503).json({
-    ok: db,
-    db,
+  return res.status(dbOk ? 200 : 503).json({
+    ok: dbOk,
+    db: dbOk,
     judge,
     uptime_s: Math.round(process.uptime()),
     latency_ms: Date.now() - started,

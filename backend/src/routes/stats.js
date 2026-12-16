@@ -6,7 +6,7 @@
  * بدل ما تقول رقم غلط.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { createStatsCache, loadStats } from '../lib/stats.js';
 import { createPlatformCache, loadPlatformNumbers } from '../lib/platformStats.js';
 
@@ -19,7 +19,7 @@ const platformCache = createPlatformCache();
 
 statsRouter.get('/', async (_req, res) => {
   try {
-    const stats = await loadStats({ client: supabaseAdmin, cache });
+    const stats = await loadStats({ client: db, cache });
     // كاش قصير على الحدود كمان: الصفحة عامة والزوار كتير.
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json(stats);
@@ -40,7 +40,7 @@ statsRouter.get('/', async (_req, res) => {
  */
 statsRouter.get('/platform', async (_req, res) => {
   try {
-    const numbers = await loadPlatformNumbers({ client: supabaseAdmin, cache: platformCache });
+    const numbers = await loadPlatformNumbers({ client: db, cache: platformCache });
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json(numbers);
   } catch {

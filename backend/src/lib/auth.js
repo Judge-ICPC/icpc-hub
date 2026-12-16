@@ -1,17 +1,16 @@
 /**
- * المصادقة: Supabase Auth هو مصدر الهوية الوحيد (مفيش نظام تسجيل دخول مكتوب
- * من الصفر — ده كان شرط دليل الأمان).
+ * المصادقة: JWT خاص بينا (authService) بعد النقل من Supabase Auth إلى Neon.
  *
  * requireAuth بيعمل 3 حاجات بالترتيب:
  *   1) يقرأ التوكن من هيدر Authorization: Bearer
- *   2) يتأكد منه عند Supabase نفسه (getUser) — مش بيفك الـ JWT محليًا،
- *      عشان لو مستخدم اتقفل أو التوكن اتلغى، الطلب يترفض فورًا.
+ *   2) يتحقق من توقيع الـ JWT وصلاحيته محليًا.
  *   3) يجيب الدور من جدول users ويحطه على req.user.
  *
- * الفحص هنا مش بديل عن RLS: ده الفحص اللي بيقول "مين بيعمل إيه" قبل أي
- * عملية، وRLS هو الشبكة التانية لو الكود نسى شرط.
+ * مفيش RLS بعد النقل: العميل مالوش وصول مباشر لقاعدة البيانات، فالفحص
+ * هنا هو خط الدفاع الأساسي وكل استعلام لازم يعدي عليه.
  */
-import { supabaseAdmin, supabaseAuth } from './supabase.js';
+import { db } from './db.js';
+import { verifyAccessToken } from './authService.js';
 import { forbidden, unauthorized } from './errors.js';
 import { log } from './logger.js';
 
@@ -45,13 +44,13 @@ export async function requireAuth(req, _res, next) {
 }
 
 async function resolveUser(token) {
-  const { data, error } = await supabaseAuth.auth.getUser(token);
-  if (error || !data?.user) throw unauthorized('التوكن غلط أو انتهت صلاحيته');
+  const claims = verifyAccessToken(token);
+  if (!claims) throw unauthorized('التوكن غلط أو انتهت صلاحيته');
 
-  const { data: profile, error: profileError } = await supabaseAdmin
+  const { data: profile, error: profileError } = await db
     .from('users')
-    .select('id, handle, name, role, university, faculty, created_at')
-    .eq('id', data.user.id)
+    .select('id, email, handle, name, role, university, faculty, created_at')
+    .eq('id', claims.id)
     .maybeSingle();
 
   if (profileError) throw profileError;
@@ -62,10 +61,7 @@ async function resolveUser(token) {
 
   return {
     id: profile.id,
-    email: data.user.email,
-    // Supabase بيقول إن الإيميل اتأكد ولا لأ — بنمرّره للواجهة كبادج،
-    // مش كحاجز: أي حساب مسجّل بيستخدم المنصة عادي.
-    email_confirmed: Boolean(data.user.email_confirmed_at || data.user.confirmed_at),
+    email: profile.email,
     handle: profile.handle,
     name: profile.name,
     role: profile.role,

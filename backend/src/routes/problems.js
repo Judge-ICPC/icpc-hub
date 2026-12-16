@@ -4,7 +4,7 @@
  * problem_tests المخفية ولا problem_solutions غير المنشورة.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { parse, problemFilterSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound } from '../lib/errors.js';
 import { optionalAuth, requireAuth, isAdmin } from '../lib/auth.js';
@@ -38,12 +38,12 @@ problemsRouter.get('/', optionalAuth, async (req, res, next) => {
     // القفل الحقيقي في مسار المسألة نفسه (problemSealDecision).
     // القفل بيتحسب لكل مستخدم (وضع الفريق بيفتح مسائل لفريقه)، والقرار:
     // المقفولة بتظهر في البنك متعلّمة `sealed` ومحسوبة في الإجمالي.
-    const sealedIds = await loadSealedProblemIds(supabaseAdmin, {
+    const sealedIds = await loadSealedProblemIds(db, {
       userId: req.user?.id ?? null,
       isAdminUser: isAdmin(req.user),
     });
 
-    let builder = supabaseAdmin
+    let builder = db
       .from('problems')
       .select(LIST_COLUMNS, { count: 'exact' })
       .eq('is_published', true);
@@ -70,7 +70,7 @@ problemsRouter.get('/', optionalAuth, async (req, res, next) => {
     let items = data ?? [];
     let solvedIds = new Set();
     if (req.user && items.length) {
-      const { data: accepted } = await supabaseAdmin
+      const { data: accepted } = await db
         .from('submissions')
         .select('problem_id')
         .eq('user_id', req.user.id)
@@ -89,7 +89,7 @@ problemsRouter.get('/', optionalAuth, async (req, res, next) => {
       const cached = await remember(
         key,
         async () => {
-          const { data: submissions } = await supabaseAdmin
+          const { data: submissions } = await db
             .from('submissions')
             .select('problem_id, verdict')
             .in('problem_id', ids);
@@ -131,7 +131,7 @@ problemsRouter.get('/', optionalAuth, async (req, res, next) => {
 
 problemsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
   try {
-    const { data: problem, error } = await supabaseAdmin
+    const { data: problem, error } = await db
       .from('problems')
       .select(
         `${LIST_COLUMNS}, statement_ar, statement_en, input_format, input_format_en, output_format, output_format_en, constraints, constraints_en, is_published`,
@@ -143,15 +143,15 @@ problemsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
 
     // مسألة مسابقة لسه مابدأتش: مفيش نص ولا أمثلة ولا تلميحات لحد غير الأدمن.
     const [sealedIds, samplesAndHints] = await Promise.all([
-      loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null, isAdminUser: isAdmin(req.user) }),
+      loadSealedProblemIds(db, { userId: req.user?.id ?? null, isAdminUser: isAdmin(req.user) }),
       Promise.all([
-        supabaseAdmin
+        db
           .from('problem_tests')
           .select('ordinal, input, expected_output, explanation_ar, explanation_en')
           .eq('problem_id', problem.id)
           .eq('is_sample', true)
           .order('ordinal'),
-        supabaseAdmin
+        db
           .from('problem_hints')
           .select('level, title, text, penalty_pct')
           .eq('problem_id', problem.id)
@@ -163,13 +163,13 @@ problemsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
 
     // التلميحات: نص التلميح مايظهرش غير لو اتفتح فعلًا، والفتح مسجّل في
     // السيرفر (audit_log). اللي بيتبعت للعميل = المفتوح بس + العدد الكلي.
-    const openedLevel = req.user ? await loadOpenedLevel(supabaseAdmin, { userId: req.user.id, problemId: problem.id }) : 0;
+    const openedLevel = req.user ? await loadOpenedLevel(db, { userId: req.user.id, problemId: problem.id }) : 0;
     const visibleHints = openedHints(hints ?? [], openedLevel);
 
     // نسبة الحل من التسليمات الفعلية (مجاميع بس — مفيش أي بيانات تسليم)
     const [{ count: attempts }, { count: accepted }] = await Promise.all([
-      supabaseAdmin.from('submissions').select('id', { count: 'exact', head: true }).eq('problem_id', problem.id),
-      supabaseAdmin
+      db.from('submissions').select('id', { count: 'exact', head: true }).eq('problem_id', problem.id),
+      db
         .from('submissions')
         .select('id', { count: 'exact', head: true })
         .eq('problem_id', problem.id)
@@ -201,7 +201,7 @@ problemsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
 
 problemsRouter.get('/:slug/stats', optionalAuth, async (req, res, next) => {
   try {
-    const { data: problem, error } = await supabaseAdmin
+    const { data: problem, error } = await db
       .from('problems')
       .select('id, points')
       .eq('slug', req.params.slug)
@@ -214,15 +214,15 @@ problemsRouter.get('/:slug/stats', optionalAuth, async (req, res, next) => {
     // مايطلعش إحصاؤها كمان. من غير الفحص ده المسار (من غير تسجيل دخول)
     // كان يأكد وجود المسألة ويرجّع الـid الداخلي وعدد المحاولات والقبول.
     if (!isAdmin(req.user)) {
-      const sealedIds = await loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null });
+      const sealedIds = await loadSealedProblemIds(db, { userId: req.user?.id ?? null });
       if (problemSealDecision({ problemId: problem.id, sealedIds }).sealed) {
         throw forbidden(SEALED_MESSAGE);
       }
     }
 
     const [{ count: attempts }, { count: accepted }] = await Promise.all([
-      supabaseAdmin.from('submissions').select('id', { count: 'exact', head: true }).eq('problem_id', problem.id),
-      supabaseAdmin
+      db.from('submissions').select('id', { count: 'exact', head: true }).eq('problem_id', problem.id),
+      db
         .from('submissions')
         .select('id', { count: 'exact', head: true })
         .eq('problem_id', problem.id)
@@ -249,7 +249,7 @@ problemsRouter.get('/:slug/stats', optionalAuth, async (req, res, next) => {
  */
 problemsRouter.post('/:slug/hints', requireAuth, submissionLimiter, async (req, res, next) => {
   try {
-    const { data: problem, error } = await supabaseAdmin
+    const { data: problem, error } = await db
       .from('problems')
       .select('id, slug, is_published')
       .eq('slug', req.params.slug)
@@ -260,27 +260,27 @@ problemsRouter.post('/:slug/hints', requireAuth, submissionLimiter, async (req, 
     // مسألة مسابقة لسه مابدأتش: التلميحات زي النص بالظبط — مقفولة لحد
     // البداية (كان أي مسجّل يقدر يفتح تلميحاتها من هنا من غير القفل ده).
     if (!isAdmin(req.user)) {
-      const sealedIds = await loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null });
+      const sealedIds = await loadSealedProblemIds(db, { userId: req.user?.id ?? null });
       if (problemSealDecision({ problemId: problem.id, sealedIds }).sealed) {
         throw forbidden(SEALED_MESSAGE);
       }
     }
 
-    const { data: hints, error: hintsError } = await supabaseAdmin
+    const { data: hints, error: hintsError } = await db
       .from('problem_hints')
       .select('level, title, text, penalty_pct')
       .eq('problem_id', problem.id)
       .order('level');
     if (hintsError) throw hintsError;
 
-    const openedLevel = await loadOpenedLevel(supabaseAdmin, { userId: req.user.id, problemId: problem.id });
+    const openedLevel = await loadOpenedLevel(db, { userId: req.user.id, problemId: problem.id });
     const level = nextHintLevel({ hints: hints ?? [], openedLevel });
     if (level === null) throw conflict('كل التلميحات مفتوحة خلاص');
 
     const hint = (hints ?? []).find((row) => Number(row.level) === level);
     if (!hint) throw notFound('التلميح مش موجود');
 
-    const { error: logError } = await supabaseAdmin.from('audit_log').insert({
+    const { error: logError } = await db.from('audit_log').insert({
       user_id: req.user.id,
       action: HINT_ACTION,
       target: problem.id,
@@ -307,7 +307,7 @@ problemsRouter.post('/:slug/hints', requireAuth, submissionLimiter, async (req, 
 
 problemsRouter.get('/:slug/solution', requireAuth, async (req, res, next) => {
   try {
-    const { data: problem } = await supabaseAdmin
+    const { data: problem } = await db
       .from('problems')
       .select('id, is_published')
       .eq('slug', req.params.slug)
@@ -316,14 +316,14 @@ problemsRouter.get('/:slug/solution', requireAuth, async (req, res, next) => {
 
     // نفس قفل المسابقة: حل مسألة لسه مابدأتش مايظهرش حتى للي حلّها في البنك
     if (!isAdmin(req.user)) {
-      const sealedIds = await loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null });
+      const sealedIds = await loadSealedProblemIds(db, { userId: req.user?.id ?? null });
       if (problemSealDecision({ problemId: problem.id, sealedIds }).sealed) {
         throw forbidden(SEALED_MESSAGE);
       }
     }
 
     if (!isAdmin(req.user)) {
-      const { count } = await supabaseAdmin
+      const { count } = await db
         .from('submissions')
         .select('id', { count: 'exact', head: true })
         .eq('problem_id', problem.id)
@@ -336,7 +336,7 @@ problemsRouter.get('/:slug/solution', requireAuth, async (req, res, next) => {
       }
     }
 
-    const { data: solutions, error } = await supabaseAdmin
+    const { data: solutions, error } = await db
       .from('problem_solutions')
       .select('language, code')
       .eq('problem_id', problem.id)

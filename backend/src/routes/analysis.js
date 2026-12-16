@@ -12,7 +12,7 @@
  * البيانات بس. مفيش أي رقم بيتولّد من عندنا: كل حاجة من submissions/problems.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { forbidden, notFound } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
 import { canAccessContest } from '../lib/contestAccess.js';
@@ -29,7 +29,7 @@ const BANK_LIMIT = 2000;
 const BANK_COLUMNS = 'id, slug, title, topic, difficulty, points';
 
 async function loadBank() {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await db
     .from('problems')
     .select(BANK_COLUMNS)
     .eq('is_published', true)
@@ -41,14 +41,14 @@ async function loadBank() {
 
 analysisRouter.get('/contests/:slug/analysis', requireAuth, async (req, res, next) => {
   try {
-    const { data: contest, error } = await supabaseAdmin
+    const { data: contest, error } = await db
       .from('contests')
       .select('id, slug, name, start_time, end_time, freeze_minutes, is_public, created_by')
       .eq('slug', req.params.slug)
       .maybeSingle();
     if (error) throw error;
     if (!contest) throw notFound('المسابقة مش موجودة');
-    if (!(await canAccessContest(supabaseAdmin, req.user, contest))) throw notFound('المسابقة مش موجودة');
+    if (!(await canAccessContest(db, req.user, contest))) throw notFound('المسابقة مش موجودة');
 
     // مسابقة لسه مابدأتش: قايمة مسائلها نفسها سر — نفس اللي بيعمله
     // /api/contests/:slug (problems: sealed ? [] : …) و/api/teams/contests/:id.
@@ -62,12 +62,12 @@ analysisRouter.get('/contests/:slug/analysis', requireAuth, async (req, res, nex
     const viewerSeesAll = isAdmin(req.user) || contest.created_by === req.user.id;
 
     const [{ data: links, error: linksError }, { data: subs, error: subsError }] = await Promise.all([
-      supabaseAdmin
+      db
         .from('contest_problems')
         .select('code, ordinal, problem:problems(id, slug, title, topic, difficulty, points)')
         .eq('contest_id', contest.id)
         .order('ordinal'),
-      supabaseAdmin
+      db
         .from('submissions')
         .select('user_id, problem_id, verdict, created_at')
         .eq('contest_id', contest.id)
@@ -85,7 +85,7 @@ analysisRouter.get('/contests/:slug/analysis', requireAuth, async (req, res, nex
 
     let people = [];
     if (visibleIds.length) {
-      const { data: users, error: usersError } = await supabaseAdmin
+      const { data: users, error: usersError } = await db
         .from('users')
         .select('id, name, handle')
         .in('id', visibleIds);
@@ -116,7 +116,7 @@ analysisRouter.get('/contests/:slug/analysis', requireAuth, async (req, res, nex
 analysisRouter.get('/me/skill-map', requireAuth, async (req, res, next) => {
   try {
     const [{ data: subs, error: subsError }, bank] = await Promise.all([
-      supabaseAdmin
+      db
         .from('submissions')
         .select('problem_id, verdict, created_at, contest_id')
         .eq('user_id', req.user.id)

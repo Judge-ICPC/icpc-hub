@@ -13,7 +13,7 @@
  * بيتشال في الفاليديشن (zod strict في parse) — مفيش تمرير أعمدة من العميل.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { parse, paginationSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
@@ -48,7 +48,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
     const body = parse(submissionSchema, req.body);
     const ip = clientIp(req);
 
-    const { data: problem, error: problemError } = await supabaseAdmin
+    const { data: problem, error: problemError } = await db
       .from('problems')
       .select('id, points, is_published')
       .eq('id', body.problem_id)
@@ -60,7 +60,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
     // من برّه البنك (لينك قديم، تبويب مفتوح، أو مسابقة شافها). من غير الفحص
     // ده كان أي حد يقدر يبعت ويستنتج من عدد الاختبارات اللي عدّت.
     if (!isAdmin(req.user)) {
-      const sealedIds = await loadSealedProblemIds(supabaseAdmin, { userId: req.user.id });
+      const sealedIds = await loadSealedProblemIds(db, { userId: req.user.id });
       if (problemSealDecision({ problemId: problem.id, sealedIds }).sealed) {
         await securityEvent('problem.sealed_submission', {
           user_id: req.user.id,
@@ -71,7 +71,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
     }
 
     if (body.contest_id) {
-      const { data: contest } = await supabaseAdmin
+      const { data: contest } = await db
         .from('contests')
         .select('id, start_time, end_time, is_public, created_by, team_id')
         .eq('id', body.contest_id)
@@ -80,7 +80,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
 
       // مسابقة مش بتاعته (خاصة لمدرب تاني) = مش موجودة بالنسبة له. من غير
       // الفحص ده أي حد معاه الـ contest_id كان يبعت تسليم جواها.
-      if (!(await canAccessContest(supabaseAdmin, req.user, contest))) {
+      if (!(await canAccessContest(db, req.user, contest))) {
         await securityEvent('contest.unauthorized_submission', {
           user_id: req.user.id,
           contest_id: contest.id,
@@ -92,7 +92,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
       if (now < new Date(contest.start_time).getTime()) throw conflict('المسابقة لسه مابدأتش');
       if (now > new Date(contest.end_time).getTime()) throw conflict('المسابقة خلصت');
 
-      const { data: link } = await supabaseAdmin
+      const { data: link } = await db
         .from('contest_problems')
         .select('problem_id')
         .eq('contest_id', body.contest_id)
@@ -104,7 +104,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
     // التلميحات: بنقرا المستوى من سجل السيرفر (audit_log) مش من الـ body.
     // `body.hint_level` لسه مقبول في الفاليديشن للتوافق، بس بيتجاهل تمامًا —
     // من غير كده أي طالب يقرا التلميحات ويبعت 0 وياخد النقاط كاملة.
-    const hintLevel = await loadOpenedLevel(supabaseAdmin, {
+    const hintLevel = await loadOpenedLevel(db, {
       userId: req.user.id,
       problemId: problem.id,
     });
@@ -116,7 +116,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
       throw tooMany('الطابور مليان دلوقتي، جرّب تاني بعد شوية');
     }
 
-    const { data: inserted, error: insertError } = await supabaseAdmin
+    const { data: inserted, error: insertError } = await db
       .from('submissions')
       .insert({
         user_id: req.user.id,
@@ -132,7 +132,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
       .single();
     if (insertError) throw insertError;
 
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: req.user.id,
       action: 'submission.created',
       target: inserted.id,
@@ -159,7 +159,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
     // الكنس (/api/internal/judge/sweep) بتاخده.
     if (isServerlessEnv()) {
       const inline = await judgeNow(inserted.id, { budgetMs: config.JUDGE_INLINE_BUDGET_MS });
-      const { data: fresh } = await supabaseAdmin
+      const { data: fresh } = await db
         .from('submissions')
         .select('id, verdict, points, judged_at')
         .eq('id', inserted.id)
@@ -188,7 +188,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
     } catch {
       // سباق نادر: الطابور امتلا بين الفحص والـ enqueue. الصف موجود، فبنقفله
       // بحالة نهائية بدل ما يفضل pending للأبد.
-      await supabaseAdmin
+      await db
         .from('submissions')
         .update({ verdict: 'internal_error', judged_at: new Date().toISOString() })
         .eq('id', inserted.id);
@@ -210,7 +210,7 @@ submissionsRouter.post('/', requireAuth, submissionLimiter, async (req, res, nex
 submissionsRouter.get('/mine', requireAuth, async (req, res, next) => {
   try {
     const { limit, offset } = parse(paginationSchema, req.query);
-    const { data, error, count } = await supabaseAdmin
+    const { data, error, count } = await db
       .from('submissions')
       .select('id, problem_id, contest_id, language, verdict, points, runtime_ms, tests_passed, tests_total, created_at', {
         count: 'exact',
@@ -229,7 +229,7 @@ submissionsRouter.get('/:id', requireAuth, async (req, res, next) => {
   try {
     // ملاحظة IDOR: بنجيب الصف بالـ id وبعدين بنفحص الصلاحية — مفيش أي
     // اعتماد على إن المستخدم "مش هيعرف" الـ id. والـ id نفسه uuid عشوائي.
-    const { data: submission, error } = await supabaseAdmin
+    const { data: submission, error } = await db
       .from('submissions')
       .select(
         'id, user_id, problem_id, contest_id, language, code, verdict, points, runtime_ms, memory_kb, tests_passed, tests_total, compile_output, test_summary, judged_at, created_at, shared_with_team, shared_at',
@@ -239,7 +239,7 @@ submissionsRouter.get('/:id', requireAuth, async (req, res, next) => {
     if (error) throw error;
     if (!submission) throw notFound('التسليم مش موجود');
 
-    const access = await resolveSubmissionAccess(supabaseAdmin, req.user, submission);
+    const access = await resolveSubmissionAccess(db, req.user, submission);
     if (!access.canView) {
       await securityEvent('submission.idor_attempt', {
         user_id: req.user.id,
@@ -271,7 +271,7 @@ submissionsRouter.patch('/:id/sharing', requireAuth, async (req, res, next) => {
   try {
     const body = parse(sharingSchema, req.body);
 
-    const { data: submission, error } = await supabaseAdmin
+    const { data: submission, error } = await db
       .from('submissions')
       .select('id, user_id, shared_with_team')
       .eq('id', req.params.id)
@@ -280,7 +280,7 @@ submissionsRouter.patch('/:id/sharing', requireAuth, async (req, res, next) => {
     // 404 مش 403: نفس قاعدة باقي المسارات، مانأكدش وجود تسليم لحد.
     if (!submission || submission.user_id !== req.user.id) throw notFound('التسليم مش موجود');
 
-    const { data, error: updateError } = await supabaseAdmin
+    const { data, error: updateError } = await db
       .from('submissions')
       .update({
         shared_with_team: body.shared,
@@ -291,7 +291,7 @@ submissionsRouter.patch('/:id/sharing', requireAuth, async (req, res, next) => {
       .single();
     if (updateError) throw updateError;
 
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: req.user.id,
       action: body.shared ? 'submission.sharing_on' : 'submission.sharing_off',
       target: submission.id,
@@ -323,7 +323,7 @@ submissionsRouter.post('/:id/review', requireAuth, async (req, res, next) => {
       );
     }
 
-    const { data: submission, error } = await supabaseAdmin
+    const { data: submission, error } = await db
       .from('submissions')
       .select('id, user_id, language, code, verdict')
       .eq('id', req.params.id)
@@ -337,7 +337,7 @@ submissionsRouter.post('/:id/review', requireAuth, async (req, res, next) => {
 
     const review = generateReview({ code: submission.code, language: submission.language });
 
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: req.user.id,
       action: 'submission.reviewed',
       target: submission.id,
@@ -359,7 +359,7 @@ submissionsRouter.post('/:id/review', requireAuth, async (req, res, next) => {
  */
 submissionsRouter.get('/:id/coach', requireAuth, async (req, res, next) => {
   try {
-    const { data: submission, error } = await supabaseAdmin
+    const { data: submission, error } = await db
       .from('submissions')
       .select('id, user_id, language, verdict, tests_passed, tests_total, problem_id, problems(topic, difficulty)')
       .eq('id', req.params.id)
@@ -404,7 +404,7 @@ submissionsRouter.post('/:id/recheck', requireAuth, recheckLimiter, async (req, 
       );
     }
 
-    const { data: row, error } = await supabaseAdmin
+    const { data: row, error } = await db
       .from('submissions')
       .select('id, user_id, verdict, judged_at, created_at')
       .eq('id', req.params.id)
@@ -414,7 +414,7 @@ submissionsRouter.post('/:id/recheck', requireAuth, recheckLimiter, async (req, 
     if (row.user_id !== req.user.id && !isAdmin(req.user)) throw notFound('التسليم مش موجود');
 
     const readFresh = async () => {
-      const { data: fresh } = await supabaseAdmin
+      const { data: fresh } = await db
         .from('submissions')
         .select('id, verdict, judged_at')
         .eq('id', row.id)
@@ -427,7 +427,7 @@ submissionsRouter.post('/:id/recheck', requireAuth, recheckLimiter, async (req, 
       return res.json({ id: fresh.id, verdict: fresh.verdict, claimed: false });
     }
 
-    const { data: claimed, error: claimError } = await supabaseAdmin
+    const { data: claimed, error: claimError } = await db
       .from('submissions')
       .update({ judged_at: new Date().toISOString() })
       .eq('id', row.id)

@@ -39,19 +39,17 @@ const schema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(8787),
     TRUST_PROXY: trustProxy,
 
-    SUPABASE_URL: z.string().url(),
-    SUPABASE_ANON_KEY: z.string().min(20),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
+    DATABASE_URL: z.string().min(10, 'DATABASE_URL لازم يكون رابط Postgres صحيح'),
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET لازم 32 حرف على الأقل'),
 
     ALLOWED_ORIGINS: csv('http://localhost:5199'),
 
-    // عنوان الموقع العام اللي لينكات استعادة كلمة المرور بترجع له.
-    // لازم يطابق Site URL في إعدادات Supabase Auth.
+    // عنوان الموقع العام اللي لينكات استعادة كلمة المرور وتأكيد الإيميل بترجع له.
     PUBLIC_SITE_URL: z.string().url().default('https://icpc-hub.vercel.app'),
 
     JUDGE_BACKEND: z.enum(['auto', 'docker', 'piston', 'judge0', 'none']).default('auto'),
     JUDGE_SERVICE_URL: z.string().url().default('http://127.0.0.1:2358'),
-    JUDGE_SERVICE_TOKEN: z.string().min(16, 'توكن الـ judge service لازم 16 حرف على الأقل'),
+    JUDGE_SERVICE_TOKEN: z.string().min(16, 'توكن الـ judge service لازم 16 حرف على الأقل').optional().or(z.literal('')),
     JUDGE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300000).default(60000),
     // الافتراضي false: أي فشل في الـ judge = judge_error واضح، ومفيش إرسال
     // تستات لأي خدمة برّه. حتى لو اتفتح، التستات المخفية مش بتعدي (شوف
@@ -178,12 +176,6 @@ const schema = z
     MEMGRAPH_PASSWORD: z.string().optional().or(z.literal('')),
   })
   .superRefine((cfg, ctx) => {
-    if (cfg.SUPABASE_SERVICE_ROLE_KEY === cfg.SUPABASE_ANON_KEY) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'SERVICE_ROLE_KEY و ANON_KEY نفس القيمة — ده معناه إنك حطيت المفتاح الغلط',
-      });
-    }
     if (cfg.ALLOWED_ORIGINS.includes('*')) {
       ctx.addIssue({ code: 'custom', message: 'CORS بـ * ممنوع. حدد الدومين بالاسم.' });
     }

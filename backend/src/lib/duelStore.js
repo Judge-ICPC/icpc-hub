@@ -15,7 +15,7 @@
  * الاختبارات بتشتغل على الذاكرة دايمًا (NODE_ENV=test) عشان تبقى من غير شبكة.
  */
 import { randomUUID } from 'node:crypto';
-import { supabaseAdmin } from './supabase.js';
+import { db } from './db.js';
 import { config } from '../config.js';
 import { log } from './logger.js';
 
@@ -98,7 +98,7 @@ export async function createDuel(row) {
   };
 
   if (useDb()) {
-    const { data, error } = await supabaseAdmin.from(TABLE).insert(record).select('*').single();
+    const { data, error } = await db.from(TABLE).insert(record).select('*').single();
     if (!error && data) return data;
     if (!isMissingTable(error)) throw error;
     noteFallback(error?.message ?? 'missing_table');
@@ -112,7 +112,7 @@ export async function createDuel(row) {
 export async function getDuel(id) {
   if (!id) return null;
   if (useDb()) {
-    const { data, error } = await supabaseAdmin.from(TABLE).select('*').eq('id', id).maybeSingle();
+    const { data, error } = await db.from(TABLE).select('*').eq('id', id).maybeSingle();
     if (!error) return data ?? null;
     if (!isMissingTable(error)) throw error;
     noteFallback(error?.message ?? 'missing_table');
@@ -127,7 +127,7 @@ export async function getDuel(id) {
 export async function updateDuel(id, patch, { expectStatus = null } = {}) {
   if (!id) return null;
   if (useDb()) {
-    let query = supabaseAdmin.from(TABLE).update(patch).eq('id', id);
+    let query = db.from(TABLE).update(patch).eq('id', id);
     if (expectStatus) query = query.eq('status', expectStatus);
     const { data, error } = await query.select('*').maybeSingle();
     if (!error) return data ?? null;
@@ -148,7 +148,7 @@ export async function listDuels({ statuses = [], limit = 20 } = {}) {
   const cap = Math.min(Math.max(Number(limit) || 20, 1), 200);
 
   if (useDb()) {
-    let query = supabaseAdmin.from(TABLE).select('*');
+    let query = db.from(TABLE).select('*');
     if (statuses.length) query = query.in('status', statuses);
     const { data, error } = await query.order('created_at', { ascending: false }).limit(cap);
     if (!error) return data ?? [];
@@ -169,7 +169,7 @@ export async function listDuelsForUser(userId, { statuses = [], limit = 20 } = {
   const cap = Math.min(Math.max(Number(limit) || 20, 1), 200);
 
   if (useDb()) {
-    let query = supabaseAdmin.from(TABLE).select('*').or(`host_id.eq.${userId},guest_id.eq.${userId}`);
+    let query = db.from(TABLE).select('*').or(`host_id.eq.${userId},guest_id.eq.${userId}`);
     if (statuses.length) query = query.in('status', statuses);
     const { data, error } = await query.order('created_at', { ascending: false }).limit(cap);
     if (!error) return data ?? [];

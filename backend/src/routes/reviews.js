@@ -8,7 +8,7 @@
  * في React + CSP.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { parse, paginationSchema, reviewSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound } from '../lib/errors.js';
 import { requireAuth } from '../lib/auth.js';
@@ -31,20 +31,20 @@ reviewsRouter.get('/', requireAuth, async (req, res, next) => {
       });
     }
 
-    const { data: submission } = await supabaseAdmin
+    const { data: submission } = await db
       .from('submissions')
       .select('id, user_id, shared_with_team')
       .eq('id', submissionId)
       .maybeSingle();
     if (!submission) throw notFound('التسليم مش موجود');
 
-    const access = await resolveSubmissionAccess(supabaseAdmin, req.user, submission);
+    const access = await resolveSubmissionAccess(db, req.user, submission);
     if (!access.canView) {
       if (access.teammateOfOwner) throw forbidden(NOT_SHARED);
       throw forbidden('مش مسموح تشوف مراجعات التسليم ده');
     }
 
-    const { data, error, count } = await supabaseAdmin
+    const { data, error, count } = await db
       .from('reviews')
       .select('id, submission_id, reviewer_id, comment, rating, created_at, reviewer:users(name, handle)', {
         count: 'exact',
@@ -64,7 +64,7 @@ reviewsRouter.post('/', requireAuth, reviewLimiter, async (req, res, next) => {
   try {
     const body = parse(reviewSchema, req.body);
 
-    const { data: submission } = await supabaseAdmin
+    const { data: submission } = await db
       .from('submissions')
       .select('id, user_id, verdict, shared_with_team')
       .eq('id', body.submission_id)
@@ -72,7 +72,7 @@ reviewsRouter.post('/', requireAuth, reviewLimiter, async (req, res, next) => {
     if (!submission) throw notFound('التسليم مش موجود');
     if (submission.user_id === req.user.id) throw forbidden('مينفعش تراجع حل نفسك');
 
-    const access = await resolveSubmissionAccess(supabaseAdmin, req.user, submission);
+    const access = await resolveSubmissionAccess(db, req.user, submission);
     if (!access.canReview) {
       await securityEvent('review.outsider_attempt', {
         user_id: req.user.id,
@@ -82,7 +82,7 @@ reviewsRouter.post('/', requireAuth, reviewLimiter, async (req, res, next) => {
       throw forbidden(access.teammateOfOwner ? NOT_SHARED : 'المراجعة لزمايلك في الفريق بس');
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('reviews')
       .insert({
         submission_id: body.submission_id,

@@ -5,7 +5,7 @@
  * المصدر: جراف Postgres في الذاكرة، أو Memgraph لو `MEMGRAPH_URI` متظبط.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { config } from '../config.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { optionalAuth, requireAuth, isAdmin } from '../lib/auth.js';
@@ -46,11 +46,11 @@ let syncedToMemgraph = false;
  */
 async function sealedIdsFor(req) {
   if (isAdmin(req.user)) return new Set();
-  return loadSealedProblemIds(supabaseAdmin, { userId: req.user?.id ?? null });
+  return loadSealedProblemIds(db, { userId: req.user?.id ?? null });
 }
 
 async function graph() {
-  const g = await loadGraphFromDb({ supabase: supabaseAdmin, cache });
+  const g = await loadGraphFromDb({ supabase: db, cache });
   if (!syncedToMemgraph && memgraphClient.enabled) {
     syncedToMemgraph = true;
     const rows = [...g.nodes.values()].map((n) => ({
@@ -115,7 +115,7 @@ graphRouter.get('/next', optionalAuth, async (req, res, next) => {
 graphRouter.get('/path', requireAuth, async (req, res, next) => {
   try {
     const g = await graph();
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('submissions')
       .select('problem_id')
       .eq('user_id', req.user.id)

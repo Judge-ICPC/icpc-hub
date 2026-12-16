@@ -25,3 +25,6 @@ content/
 
 # Supabase CLI
 supabase/.temp/
+
+# Vercel CLI
+.vercel/

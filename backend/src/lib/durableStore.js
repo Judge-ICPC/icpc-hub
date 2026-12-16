@@ -10,7 +10,7 @@
  *
  * الدوال نفسها متعرّفة في server/sql/2026-12-08-durable-rate-limits.sql.
  */
-import { supabaseAdmin } from './supabase.js';
+import { db } from './db.js';
 import { config } from '../config.js';
 import { log } from './logger.js';
 
@@ -31,7 +31,7 @@ function noteError(operation, message) {
 
 async function rpc(name, args, operation) {
   try {
-    const { data, error } = await supabaseAdmin.rpc(name, args);
+    const { data, error } = await db.rpc(name, args);
     if (error) {
       noteError(operation, error.message);
       return null;

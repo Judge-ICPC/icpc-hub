@@ -8,7 +8,7 @@
  * PostgREST مباشرة، فالـ RLS مش خط الدفاع الوحيد هنا.
  */
 import { Router } from 'express';
-import { selectAllRows, supabaseAdmin } from '../lib/supabase.js';
+import { selectAllRows, db } from '../lib/db.js';
 import { requireAuth, requireRole } from '../lib/auth.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import {
@@ -49,7 +49,7 @@ function checkId(id, label = 'المعرّف') {
 /** سطر في audit_log لكل تعديل إداري. الفشل هنا مايوقفش العملية. */
 async function audit(req, action, target, meta) {
   try {
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: req.user.id,
       action,
       target: target ? String(target).slice(0, 200) : null,
@@ -71,12 +71,12 @@ async function audit(req, action, target, meta) {
 adminRouter.get('/users', async (_req, res, next) => {
   try {
     const [{ data: users, error }, { data: requests, error: reqError }] = await Promise.all([
-      supabaseAdmin
+      db
         .from('users')
-        .select('id, handle, name, role, university, faculty, created_at')
+        .select('id, handle, name, role, university, faculty, created_at, email_confirmed_at')
         .order('created_at', { ascending: false })
         .limit(200),
-      supabaseAdmin
+      db
         .from('audit_log')
         .select('user_id')
         .eq('action', 'coach.requested')
@@ -86,25 +86,11 @@ adminRouter.get('/users', async (_req, res, next) => {
     if (error) throw error;
     if (reqError) throw reqError;
 
-    // الإيميل متأكد ولا لأ؟ الحقيقة عند Supabase Auth مش عند جدول users،
-    // فبنجيبها من admin API مرة واحدة. لو النداء فشل بنكمل من غير الفلاج
-    // بدل ما نكسر صفحة الإدارة.
-    const confirmed = new Map();
-    try {
-      const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      for (const u of authUsers?.users ?? []) {
-        confirmed.set(u.id, Boolean(u.email_confirmed_at || u.confirmed_at));
-      }
-    } catch (err) {
-      log.warn('admin.users_email_state_unavailable', { reason: String(err?.message ?? err) });
-    }
-
     const requested = new Set((requests ?? []).map((r) => r.user_id));
-    const items = (users ?? []).map((u) => ({
+    const items = (users ?? []).map(({ email_confirmed_at, ...u }) => ({
       ...u,
       coach_requested: requested.has(u.id),
-      // null = مش عارفين (نداء Supabase فشل) — الواجهة مايعرضش زرار التأكيد ساعتها.
-      email_confirmed: confirmed.has(u.id) ? confirmed.get(u.id) : null,
+      email_confirmed: Boolean(email_confirmed_at),
     }));
     res.json({
       items,
@@ -126,7 +112,7 @@ adminRouter.patch('/users/:id/role', async (req, res, next) => {
     const id = checkId(req.params.id, 'معرّف المستخدم');
     const { role: nextRole } = parse(adminUserRoleSchema, req.body);
 
-    const { data: target, error } = await supabaseAdmin
+    const { data: target, error } = await db
       .from('users')
       .select('id, handle, name, role')
       .eq('id', id)
@@ -134,7 +120,7 @@ adminRouter.patch('/users/:id/role', async (req, res, next) => {
     if (error) throw error;
     if (!target) throw notFound('المستخدم مش موجود');
 
-    const { count: adminCount } = await supabaseAdmin
+    const { count: adminCount } = await db
       .from('users')
       .select('id', { count: 'exact', head: true })
       .eq('role', 'admin');
@@ -154,7 +140,7 @@ adminRouter.patch('/users/:id/role', async (req, res, next) => {
       return res.json({ user: target, changed: false });
     }
 
-    const { data, error: updateError } = await supabaseAdmin
+    const { data, error: updateError } = await db
       .from('users')
       .update({ role: nextRole })
       .eq('id', id)
@@ -180,28 +166,27 @@ adminRouter.post('/users/:id/verify-email', async (req, res, next) => {
   try {
     const id = checkId(req.params.id, 'معرّف المستخدم');
 
-    const { data: target, error } = await supabaseAdmin
+    const { data: target, error } = await db
       .from('users')
-      .select('id, handle, name, role')
+      .select('id, handle, name, role, email_confirmed_at')
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
     if (!target) throw notFound('المستخدم مش موجود');
 
-    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(id);
-    if (authError) throw authError;
-    if (!authUser?.user) throw notFound('حساب الدخول مش موجود');
-    if (authUser.user.email_confirmed_at || authUser.user.confirmed_at) {
-      return res.json({ user: target, changed: false, email_confirmed: true });
+    const user = { id: target.id, handle: target.handle, name: target.name, role: target.role };
+    if (target.email_confirmed_at) {
+      return res.json({ user, changed: false, email_confirmed: true });
     }
 
-    const { error: confirmError } = await supabaseAdmin.auth.admin.updateUserById(id, {
-      email_confirm: true,
-    });
+    const { error: confirmError } = await db
+      .from('users')
+      .update({ email_confirmed_at: new Date().toISOString() })
+      .eq('id', id);
     if (confirmError) throw confirmError;
 
     await audit(req, 'admin.email_verified', id, { handle: target.handle });
-    res.json({ user: target, changed: true, email_confirmed: true });
+    res.json({ user, changed: true, email_confirmed: true });
   } catch (err) {
     next(err);
   }
@@ -215,17 +200,17 @@ adminRouter.get('/problems', async (_req, res, next) => {
     // من PostgREST بيقصّ عند 1000 — من غير الصفحات دي مسائل كتير بتطلع 0.
     const [problems, tests, hints] = await Promise.all([
       selectAllRows(() =>
-        supabaseAdmin
+        db
           .from('problems')
           .select('id, slug, title, topic, difficulty, points, is_published, created_at, updated_at')
           .order('created_at', { ascending: true })
           .order('id', { ascending: true }),
       ),
       selectAllRows(() =>
-        supabaseAdmin.from('problem_tests').select('id, problem_id').order('id', { ascending: true }),
+        db.from('problem_tests').select('id, problem_id').order('id', { ascending: true }),
       ),
       selectAllRows(() =>
-        supabaseAdmin.from('problem_hints').select('id, problem_id').order('id', { ascending: true }),
+        db.from('problem_hints').select('id, problem_id').order('id', { ascending: true }),
       ),
     ]);
 
@@ -253,15 +238,15 @@ adminRouter.get('/problems/:id', async (req, res, next) => {
   try {
     const id = checkId(req.params.id, 'معرّف المسألة');
     const [{ data: problem, error }, { data: tests }, { data: hints }] = await Promise.all([
-      supabaseAdmin.from('problems').select('*').eq('id', id).maybeSingle(),
-      supabaseAdmin
+      db.from('problems').select('*').eq('id', id).maybeSingle(),
+      db
         .from('problem_tests')
         .select('id, ordinal, input, expected_output, is_sample')
         .eq('problem_id', id)
         .order('ordinal', { ascending: true }),
-      supabaseAdmin
+      db
         .from('problem_hints')
-        .select('id, level, text, penalty_pct, is_published')
+        .select('id, level, title, text, penalty_pct')
         .eq('problem_id', id)
         .order('level', { ascending: true }),
     ]);
@@ -281,14 +266,14 @@ adminRouter.patch('/problems/:id', async (req, res, next) => {
     if (Object.keys(patch).length === 0) throw badRequest('مفيش حاجة تتعدّل');
     patch.updated_at = new Date().toISOString();
 
-    const { data: before } = await supabaseAdmin
+    const { data: before } = await db
       .from('problems')
       .select('id, is_published')
       .eq('id', id)
       .maybeSingle();
     if (!before) throw notFound('المسألة مش موجودة');
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('problems')
       .update(patch)
       .eq('id', id)
@@ -313,11 +298,11 @@ adminRouter.patch('/problems/:id', async (req, res, next) => {
 
 async function loadContestRows() {
   const [{ data: contests, error }, { data: links, error: linkError }] = await Promise.all([
-    supabaseAdmin
+    db
       .from('contests')
       .select('id, slug, name, start_time, end_time, freeze_minutes, is_public, created_at')
       .order('start_time', { ascending: false }),
-    supabaseAdmin
+    db
       .from('contest_problems')
       .select('contest_id, problem_id, code, ordinal, problem:problems(title, slug)')
       .order('ordinal', { ascending: true }),
@@ -353,7 +338,7 @@ adminRouter.get('/contests', async (_req, res, next) => {
 adminRouter.post('/contests', async (req, res, next) => {
   try {
     const body = parse(adminContestSchema, req.body);
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('contests')
       .insert({
         slug: body.slug,
@@ -384,7 +369,7 @@ adminRouter.patch('/contests/:id', async (req, res, next) => {
     const id = checkId(req.params.id, 'معرّف المسابقة');
     const patch = parse(adminContestPatchSchema, req.body);
 
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await db
       .from('contests')
       .select('id, slug, name, start_time, end_time, freeze_minutes, is_public')
       .eq('id', id)
@@ -396,7 +381,7 @@ adminRouter.patch('/contests/:id', async (req, res, next) => {
       throw badRequest('وقت النهاية لازم يكون بعد وقت البداية');
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await db
       .from('contests')
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq('id', id)
@@ -416,14 +401,14 @@ adminRouter.put('/contests/:id/problems', async (req, res, next) => {
     const id = checkId(req.params.id, 'معرّف المسابقة');
     const { problem_ids: problemIds } = parse(adminContestProblemsSchema, req.body);
 
-    const { data: contest } = await supabaseAdmin.from('contests').select('id').eq('id', id).maybeSingle();
+    const { data: contest } = await db.from('contests').select('id').eq('id', id).maybeSingle();
     if (!contest) throw notFound('المسابقة مش موجودة');
 
     const dupes = duplicateProblemIds(problemIds);
     if (dupes.length) throw badRequest('فيه مسألة مكررة في الاختيار');
 
     if (problemIds.length) {
-      const { data: found, error: findError } = await supabaseAdmin
+      const { data: found, error: findError } = await db
         .from('problems')
         .select('id')
         .in('id', problemIds);
@@ -431,7 +416,7 @@ adminRouter.put('/contests/:id/problems', async (req, res, next) => {
       if ((found ?? []).length !== problemIds.length) throw badRequest('فيه مسألة مش موجودة');
     }
 
-    const { error: clearError } = await supabaseAdmin
+    const { error: clearError } = await db
       .from('contest_problems')
       .delete()
       .eq('contest_id', id);
@@ -439,7 +424,7 @@ adminRouter.put('/contests/:id/problems', async (req, res, next) => {
 
     const rows = contestProblemRows(problemIds);
     if (rows.length) {
-      const { error: insertError } = await supabaseAdmin
+      const { error: insertError } = await db
         .from('contest_problems')
         .insert(rows.map((row) => ({ ...row, contest_id: id })));
       if (insertError) throw insertError;
@@ -463,7 +448,7 @@ adminRouter.get('/integrity/contests/:id', async (req, res, next) => {
     const id = String(req.params.id ?? '');
     if (!UUID_RE.test(id)) throw badRequest('معرّف المسابقة مش صالح');
 
-    const { data: contest, error: contestError } = await supabaseAdmin
+    const { data: contest, error: contestError } = await db
       .from('contests')
       .select('id, name, slug, start_time, end_time')
       .eq('id', id)
@@ -472,7 +457,7 @@ adminRouter.get('/integrity/contests/:id', async (req, res, next) => {
     if (!contest) throw notFound('المسابقة مش موجودة');
 
     const submissions = await selectAllRows(() =>
-      supabaseAdmin
+      db
         .from('submissions')
         .select('id, user_id, problem_id, language, code, verdict, created_at, judged_at, client_ip')
         .eq('contest_id', id)
@@ -499,15 +484,15 @@ adminRouter.get('/contests/:id/balloons', async (req, res, next) => {
     const id = String(req.params.id ?? '');
     if (!UUID_RE.test(id)) throw badRequest('معرّف المسابقة مش صالح');
 
-    const { data: rows, error } = await supabaseAdmin
+    const { data: rows, error } = await db
       .from('contest_problems')
-      .select('problem_id, position')
+      .select('problem_id, ordinal')
       .eq('contest_id', id)
-      .order('position', { ascending: true });
+      .order('ordinal', { ascending: true });
     if (error) throw error;
 
     const submissions = await selectAllRows(() =>
-      supabaseAdmin
+      db
         .from('submissions')
         .select('id, user_id, problem_id, verdict, created_at')
         .eq('contest_id', id)

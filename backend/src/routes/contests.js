@@ -5,7 +5,7 @@
  * أرقام مجمّعة بس (عدد محلول + عقوبة + حالة كل مسألة)، مفيش أي كود.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { notFound } from '../lib/errors.js';
 import { optionalAuth, requireAuth, isAdmin } from '../lib/auth.js';
 import { computeScoreboard, formatMinutes } from '../lib/scoreboard.js';
@@ -17,7 +17,7 @@ export const contestsRouter = Router();
 
 contestsRouter.get('/', optionalAuth, async (req, res, next) => {
   try {
-    let builder = supabaseAdmin
+    let builder = db
       .from('contests')
       .select('id, slug, name, start_time, end_time, freeze_minutes, is_public')
       // مسابقات الفريق ليها صفحتها (/team-mode)، مش بتظهر في القايمة العامة.
@@ -38,7 +38,7 @@ contestsRouter.get('/', optionalAuth, async (req, res, next) => {
 });
 
 async function loadContest(slug) {
-  const { data: contest, error } = await supabaseAdmin
+  const { data: contest, error } = await db
     .from('contests')
     .select('id, slug, name, start_time, end_time, freeze_minutes, is_public, created_by, team_id')
     .eq('slug', slug)
@@ -50,9 +50,9 @@ async function loadContest(slug) {
 contestsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
   try {
     const contest = await loadContest(req.params.slug);
-    if (!(await canAccessContest(supabaseAdmin, req.user, contest))) throw notFound('المسابقة مش موجودة');
+    if (!(await canAccessContest(db, req.user, contest))) throw notFound('المسابقة مش موجودة');
 
-    const { data: links, error } = await supabaseAdmin
+    const { data: links, error } = await db
       .from('contest_problems')
       .select('code, ordinal, problem:problems(id, slug, title, topic, difficulty, points)')
       .eq('contest_id', contest.id)
@@ -61,7 +61,7 @@ contestsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
 
     let mine = [];
     if (req.user) {
-      const { data } = await supabaseAdmin
+      const { data } = await db
         .from('submissions')
         .select('id, problem_id, verdict, points, created_at')
         .eq('contest_id', contest.id)
@@ -95,7 +95,7 @@ contestsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
 contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => {
   try {
     const contest = await loadContest(req.params.slug);
-    if (!(await canAccessContest(supabaseAdmin, req.user, contest))) throw notFound('المسابقة مش موجودة');
+    if (!(await canAccessContest(db, req.user, contest))) throw notFound('المسابقة مش موجودة');
 
     const viewerIsAdmin = isAdmin(req.user);
     const live = Date.now() < new Date(contest.end_time).getTime();
@@ -106,14 +106,14 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
     const viewerKind = viewerIsAdmin ? 'admin' : req.user ? 'team' : 'guest';
     const payload = await remember(`scoreboard:${contest.id}:${viewerKind}:${live ? 'live' : 'ended'}`, async () => {
       const [{ data: links }, { data: teams }, { data: members }, { data: submissions }] = await Promise.all([
-        supabaseAdmin
+        db
           .from('contest_problems')
           .select('code, problem_id')
           .eq('contest_id', contest.id)
           .order('ordinal'),
-        supabaseAdmin.from('teams').select('id, name, university'),
-        supabaseAdmin.from('team_members').select('team_id, user_id'),
-        supabaseAdmin
+        db.from('teams').select('id, name, university'),
+        db.from('team_members').select('team_id, user_id'),
+        db
           .from('submissions')
           .select('user_id, problem_id, verdict, created_at')
           .eq('contest_id', contest.id),
@@ -130,7 +130,7 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
       const memberIds = new Set((members ?? []).map((m) => m.user_id));
       const soloIds = [...new Set((submissions ?? []).map((s) => s.user_id))].filter((id) => !memberIds.has(id));
       const { data: soloUsers } = soloIds.length
-        ? await supabaseAdmin.from('users').select('id, name, handle').in('id', soloIds)
+        ? await db.from('users').select('id, name, handle').in('id', soloIds)
         : { data: [] };
 
       const rows = computeScoreboard({
@@ -149,7 +149,7 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
       const problemIds = (links ?? []).map((l) => l.problem_id);
       let unattributed = 0;
       if (problemIds.length) {
-        const { count } = await supabaseAdmin
+        const { count } = await db
           .from('submissions')
           .select('id', { head: true, count: 'exact' })
           .in('problem_id', problemIds)

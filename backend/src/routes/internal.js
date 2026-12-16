@@ -13,7 +13,7 @@ import { notFound } from '../lib/errors.js';
 import { sweepTokenOk } from '../lib/runtime.js';
 import { sweepPending } from '../judge/worker.js';
 import { log } from '../lib/logger.js';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { planSync, reminderMessage, resultMessage } from '../lib/contestSchedule.js';
 import { createMailer } from '../lib/mailer.js';
 
@@ -67,7 +67,7 @@ internalRouter.all('/contest-cron', async (req, res, next) => {
     const windowStart = new Date(now - 24 * 3600 * 1000).toISOString();
     const windowEnd = new Date(now + 48 * 3600 * 1000).toISOString();
 
-    const { data: contests, error: contestsError } = await supabaseAdmin
+    const { data: contests, error: contestsError } = await db
       .from('contests')
       .select('id, name, slug, start_time, end_time, is_public, reminder_sent_at, result_sent_at')
       .lte('start_time', windowEnd)
@@ -92,7 +92,7 @@ internalRouter.all('/contest-cron', async (req, res, next) => {
 
     const opened = [];
     for (const contest of plan.open) {
-      const { error } = await supabaseAdmin
+      const { error } = await db
         .from('contests')
         .update({ is_public: true })
         .eq('id', contest.id)
@@ -104,7 +104,7 @@ internalRouter.all('/contest-cron', async (req, res, next) => {
     const record = async (contest, kind, message) => {
       if (!recipient) return { status: 'skipped', reason: 'مفيش مستلم تجربة متظبط' };
       const out = await mailer.send({ to: recipient, subject: message.subject, text: message.text });
-      await supabaseAdmin.from('contest_notifications').insert({
+      await db.from('contest_notifications').insert({
         contest_id: contest.id,
         kind,
         status: out.status,
@@ -114,7 +114,7 @@ internalRouter.all('/contest-cron', async (req, res, next) => {
       });
       if (out.status === 'sent') {
         const column = kind === 'reminder' ? 'reminder_sent_at' : 'result_sent_at';
-        await supabaseAdmin
+        await db
           .from('contests')
           .update({ [column]: new Date().toISOString() })
           .eq('id', contest.id);

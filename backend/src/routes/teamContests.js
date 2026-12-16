@@ -17,7 +17,7 @@
  */
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { parse, teamContestSchema } from '../lib/validate.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
@@ -37,7 +37,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * /api/teams/mine، عشان الصفحتين ما يعرضوش فريقين مختلفين لنفس الشخص.
  */
 async function myTeamFor(user) {
-  const { data: owned, error: ownedError } = await supabaseAdmin
+  const { data: owned, error: ownedError } = await db
     .from('teams')
     .select('id, name, university, coach_id, created_at')
     .eq('coach_id', user.id)
@@ -46,7 +46,7 @@ async function myTeamFor(user) {
   if (ownedError) throw ownedError;
   if (owned) return { team: owned, role: 'coach' };
 
-  const { data: membership, error: memberError } = await supabaseAdmin
+  const { data: membership, error: memberError } = await db
     .from('team_members')
     .select('team_id')
     .eq('user_id', user.id)
@@ -55,7 +55,7 @@ async function myTeamFor(user) {
   if (memberError) throw memberError;
   if (!membership?.team_id) return null;
 
-  const { data: team, error: teamError } = await supabaseAdmin
+  const { data: team, error: teamError } = await db
     .from('teams')
     .select('id, name, university, coach_id, created_at')
     .eq('id', membership.team_id)
@@ -69,7 +69,7 @@ async function myTeamFor(user) {
 async function teamContestFor(user, contestId) {
   // id مش uuid = مسابقة مش موجودة، مش خطأ في السيرفر (Postgres بيرفضه بـ 500).
   if (!UUID_RE.test(String(contestId ?? ''))) throw notFound('مسابقة الفريق مش موجودة');
-  const { data: contest, error } = await supabaseAdmin
+  const { data: contest, error } = await db
     .from('contests')
     .select('id, slug, name, start_time, end_time, created_at, created_by, team_id, freeze_minutes')
     .eq('id', contestId)
@@ -78,7 +78,7 @@ async function teamContestFor(user, contestId) {
   // مسابقة عادية (team_id = null) مش من شغل الراوتر ده
   if (!contest || !contest.team_id) throw notFound('مسابقة الفريق مش موجودة');
 
-  const { data: team, error: teamError } = await supabaseAdmin
+  const { data: team, error: teamError } = await db
     .from('teams')
     .select('id, name, coach_id')
     .eq('id', contest.team_id)
@@ -89,7 +89,7 @@ async function teamContestFor(user, contestId) {
   if (isAdmin(user)) return { contest, team, role: 'admin' };
   if (team.coach_id === user.id) return { contest, team, role: 'coach' };
 
-  const { data: membership, error: memberError } = await supabaseAdmin
+  const { data: membership, error: memberError } = await db
     .from('team_members')
     .select('team_id')
     .eq('team_id', team.id)
@@ -126,7 +126,7 @@ teamContestsRouter.get('/contests', requireAuth, async (req, res, next) => {
     const mine = await myTeamFor(req.user);
     if (!mine) throw notFound('إنت مش عضو في فريق');
 
-    const { data: contests, error } = await supabaseAdmin
+    const { data: contests, error } = await db
       .from('contests')
       .select('id, slug, name, start_time, end_time, created_at')
       .eq('team_id', mine.team.id)
@@ -137,7 +137,7 @@ teamContestsRouter.get('/contests', requireAuth, async (req, res, next) => {
     const ids = (contests ?? []).map((contest) => contest.id);
     const counts = new Map();
     if (ids.length) {
-      const { data: links, error: linkError } = await supabaseAdmin
+      const { data: links, error: linkError } = await db
         .from('contest_problems')
         .select('contest_id')
         .in('contest_id', ids);
@@ -179,7 +179,7 @@ teamContestsRouter.post('/contests', requireAuth, teamActionLimiter, async (req,
 
     // المسائل: لازم تكون موجودة ومنشورة، والترتيب زي ما المدرب اختار.
     const problemIds = [...new Set(body.problem_ids)];
-    const { data: problems, error: problemError } = await supabaseAdmin
+    const { data: problems, error: problemError } = await db
       .from('problems')
       .select('id, title, topic, is_published')
       .in('id', problemIds);
@@ -196,7 +196,7 @@ teamContestsRouter.post('/contests', requireAuth, teamActionLimiter, async (req,
     const coachId = mine.team.coach_id;
     let contest = null;
     for (let attempt = 0; attempt < 3 && !contest; attempt += 1) {
-      const { data, error } = await supabaseAdmin
+      const { data, error } = await db
         .from('contests')
         .insert({
           slug: newContestSlug(),
@@ -224,14 +224,14 @@ teamContestsRouter.post('/contests', requireAuth, teamActionLimiter, async (req,
       code: contestCodes(problemIds.length)[index],
       ordinal: index + 1,
     }));
-    const { error: linkError } = await supabaseAdmin.from('contest_problems').insert(rows);
+    const { error: linkError } = await db.from('contest_problems').insert(rows);
     if (linkError) {
       // مسابقة من غير مسائل بتفضل قايمة فاضية مكسورة — بنشيلها كلها.
-      await supabaseAdmin.from('contests').delete().eq('id', contest.id);
+      await db.from('contests').delete().eq('id', contest.id);
       throw linkError;
     }
 
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: req.user.id,
       action: 'team_contest.created',
       target: contest.id,
@@ -258,11 +258,11 @@ teamContestsRouter.get('/contests/:id', requireAuth, async (req, res, next) => {
     const { contest, team, role } = await teamContestFor(req.user, req.params.id);
 
     const [{ data: memberRows, error: memberError }, { data: links, error: linkError }] = await Promise.all([
-      supabaseAdmin
+      db
         .from('team_members')
         .select('user_id, role, joined_at, user:users(id, name, handle)')
         .eq('team_id', team.id),
-      supabaseAdmin
+      db
         .from('contest_problems')
         .select('code, ordinal, problem:problems(id, slug, title, topic, difficulty, points)')
         .eq('contest_id', contest.id)
@@ -290,7 +290,7 @@ teamContestsRouter.get('/contests/:id', requireAuth, async (req, res, next) => {
 
     const memberIds = members.map((member) => member.user_id);
     const { data: submissions, error: submissionError } = memberIds.length
-      ? await supabaseAdmin
+      ? await db
           .from('submissions')
           .select('user_id, problem_id, verdict, created_at')
           .eq('contest_id', contest.id)
@@ -362,10 +362,10 @@ teamContestsRouter.post('/contests/:id/cancel', requireAuth, teamActionLimiter, 
       throw conflict('المسابقة بدأت خلاص — مش هتتلغي');
     }
 
-    const { error } = await supabaseAdmin.from('contests').delete().eq('id', contest.id);
+    const { error } = await db.from('contests').delete().eq('id', contest.id);
     if (error) throw error;
 
-    await supabaseAdmin.from('audit_log').insert({
+    await db.from('audit_log').insert({
       user_id: req.user.id,
       action: 'team_contest.canceled',
       target: contest.id,

@@ -6,7 +6,7 @@
  * ومفيش أي حقل محتاج تسجيل دخول — الصفحة دي بتتشارك بالرابط.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { pickHandleMatch, publicBoardRows, profileSummary } from '../lib/ranking.js';
 import { remember } from '../lib/microCache.js';
 
@@ -34,13 +34,13 @@ function loadBoard() {
     async () => {
       const [{ data: accepted, error: subError }, { data: problems, error: probError }, { data: users, error: usersError }] =
         await Promise.all([
-          supabaseAdmin
+          db
             .from('submissions')
             .select('user_id, problem_id, verdict, judged_at')
             .eq('verdict', 'accepted')
             .limit(20000),
-          supabaseAdmin.from('problems').select('id, slug, title, points, difficulty').eq('is_published', true),
-          supabaseAdmin.from('users').select('id, handle, name'),
+          db.from('problems').select('id, slug, title, points, difficulty').eq('is_published', true),
+          db.from('users').select('id, handle, name'),
         ]);
       if (subError) throw subError;
       if (probError) throw probError;
@@ -61,7 +61,7 @@ usersRouter.get('/:handle', async (req, res, next) => {
     // `ilike` بيستخدم `_` كـwildcard، فبناخد الصف المطابق بالظبط بس (شوف
     // pickHandleMatch): طلب بـ`_` مش بيرجّع بروفايل حد تاني، ولو أكتر من صف
     // طابق مش بنضرب maybeSingle() بـ500.
-    const { data: matches, error: userError } = await supabaseAdmin
+    const { data: matches, error: userError } = await db
       .from('users')
       .select('id, handle, name, university, faculty, created_at')
       .ilike('handle', handle)

@@ -5,7 +5,7 @@
  * لنفس المسألة من مستخدمين تانيين. المقارنة بين نفس اللغة بس — مقارنة C++
  * بـ Python مالهاش معنى هنا (البصمات هتطلع أرقام عشوائية).
  */
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { config } from '../config.js';
 import { log } from '../lib/logger.js';
 import { compareCodes, classify, SIMILARITY_METHOD } from './index.js';
@@ -34,7 +34,7 @@ export async function compareWithRecent(submission, others) {
 }
 
 export async function scanSubmission(submissionId) {
-  const { data: submission, error } = await supabaseAdmin
+  const { data: submission, error } = await db
     .from('submissions')
     .select('id, user_id, problem_id, contest_id, language, code, verdict')
     .eq('id', submissionId)
@@ -42,7 +42,7 @@ export async function scanSubmission(submissionId) {
   if (error) throw error;
   if (!submission || submission.verdict !== 'accepted') return { compared: 0, flagged: 0 };
 
-  const { data: others, error: othersError } = await supabaseAdmin
+  const { data: others, error: othersError } = await db
     .from('submissions')
     .select('id, user_id, language, code')
     .eq('problem_id', submission.problem_id)
@@ -56,7 +56,7 @@ export async function scanSubmission(submissionId) {
 
   for (const hit of hits) {
     const [a, b] = orderedPair(submission.id, hit.other.id);
-    const { error: upsertError } = await supabaseAdmin.from('submission_similarity').upsert(
+    const { error: upsertError } = await db.from('submission_similarity').upsert(
       {
         problem_id: submission.problem_id,
         contest_id: submission.contest_id,
@@ -88,7 +88,7 @@ export async function scanSubmission(submissionId) {
 
 /** تقرير لكل المسائل (بيستخدمه scripts/similarity-report.mjs) */
 export async function scanProblem(problemId) {
-  const { data: submissions, error } = await supabaseAdmin
+  const { data: submissions, error } = await db
     .from('submissions')
     .select('id, user_id, language, code')
     .eq('problem_id', problemId)

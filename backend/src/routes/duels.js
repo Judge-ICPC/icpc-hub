@@ -17,7 +17,7 @@
  * الحية في الموقع)، والبـ poll بيقف لوحده أول ما التحدي يخلص.
  */
 import { Router } from 'express';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { parse, createDuelSchema, duelListSchema } from '../lib/validate.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { requireAuth, optionalAuth, isAdmin } from '../lib/auth.js';
@@ -51,14 +51,14 @@ const HANDLE_RE = /^[a-zA-Z0-9_]{3,32}$/;
 async function loadUsers(ids) {
   const unique = [...new Set((ids ?? []).filter(Boolean))];
   if (!unique.length) return new Map();
-  const { data, error } = await supabaseAdmin.from('users').select(USER_COLUMNS).in('id', unique);
+  const { data, error } = await db.from('users').select(USER_COLUMNS).in('id', unique);
   if (error) throw error;
   return new Map((data ?? []).map((row) => [row.id, row]));
 }
 
 async function loadProblem(problemId) {
   if (!problemId) return null;
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await db
     .from('problems')
     .select(PROBLEM_COLUMNS)
     .eq('id', problemId)
@@ -74,7 +74,7 @@ async function loadProblem(problemId) {
 async function loadDuelSubmissions(duel) {
   const players = [duel.host_id, duel.guest_id].filter(Boolean);
   if (!players.length || !duel.started_at) return [];
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await db
     .from('submissions')
     .select('id, user_id, problem_id, verdict, created_at')
     .eq('problem_id', duel.problem_id)
@@ -193,7 +193,7 @@ duelsRouter.get('/', optionalAuth, async (req, res, next) => {
       (async () => {
         const ids = [...new Set(visible.map((duel) => duel.problem_id).filter(Boolean))];
         if (!ids.length) return new Map();
-        const { data, error } = await supabaseAdmin.from('problems').select(PROBLEM_COLUMNS).in('id', ids);
+        const { data, error } = await db.from('problems').select(PROBLEM_COLUMNS).in('id', ids);
         if (error) throw error;
         return new Map((data ?? []).map((row) => [row.id, row]));
       })(),
@@ -234,7 +234,7 @@ duelsRouter.post('/', requireAuth, duelLimiter, async (req, res, next) => {
   try {
     const body = parse(createDuelSchema, req.body);
 
-    const { data: problem, error: problemError } = await supabaseAdmin
+    const { data: problem, error: problemError } = await db
       .from('problems')
       .select('id, is_published')
       .eq('id', body.problem_id)
@@ -245,7 +245,7 @@ duelsRouter.post('/', requireAuth, duelLimiter, async (req, res, next) => {
     // نفس قاعدة البنك: مسألة مسابقة لسه مابدأتش ممنوعة، وإلا التحدي يبقى
     // طريق ملتوٍ لتسليم مسألة مقفولة.
     if (!isAdmin(req.user)) {
-      const sealedIds = await loadSealedProblemIds(supabaseAdmin);
+      const sealedIds = await loadSealedProblemIds(db);
       if (problemSealDecision({ problemId: problem.id, sealedIds }).sealed) throw forbidden(SEALED_MESSAGE);
     }
 
@@ -260,7 +260,7 @@ duelsRouter.post('/', requireAuth, duelLimiter, async (req, res, next) => {
       const handle = body.opponent_handle.toLowerCase();
       if (!HANDLE_RE.test(handle)) throw badRequest('الـ handle غير صالح');
 
-      const { data: opponent, error: opponentError } = await supabaseAdmin
+      const { data: opponent, error: opponentError } = await db
         .from('users')
         .select('id, handle')
         .ilike('handle', handle)
