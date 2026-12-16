@@ -2,22 +2,22 @@
 
 <img src="frontend/public/favicon-512.png" alt="ICPC Hub" width="84" />
 
-# ICPC Hub
+# ICPC Hub V2
 
-**منصة واحدة بتمشي مع المتسابق من أول تدريب لحد المسابقة.**
+**منصة تدريب ومسابقات ICPC متكاملة — من أول مسألة حتى تحليل جولات Codeforces ولوحة النتائج النهائية.**
 
-[![Judge Hackathon 2026](https://img.shields.io/badge/Judge_Hackathon-2026-6E56CF?style=flat-square)](#)
-[![React 18](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)](#)
-[![Vite](https://img.shields.io/badge/Vite-Build-646CFF?style=flat-square&logo=vite&logoColor=white)](#)
+[![JudgeCraft 2026](https://img.shields.io/badge/JudgeCraft-2026-22D3AE?style=flat-square)](#)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](#)
+[![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](#)
 [![Node 20+](https://img.shields.io/badge/Node-%E2%89%A520-339933?style=flat-square&logo=node.js&logoColor=white)](#)
 [![Express 4](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)](#)
 [![Neon Postgres](https://img.shields.io/badge/Neon-Postgres_18-00E599?style=flat-square&logo=postgresql&logoColor=white)](#)
-[![Judge](https://img.shields.io/badge/Judge-Docker_sandbox-2496ED?style=flat-square&logo=docker&logoColor=white)](#)
-[![عربي RTL](https://img.shields.io/badge/%D8%B9%D8%B1%D8%A8%D9%8A-RTL-22D3AE?style=flat-square)](#)
+[![Memgraph Ready](https://img.shields.io/badge/Graph-Memgraph_Ready-06B6D4?style=flat-square)](#)
+[![Judge](https://img.shields.io/badge/Judge-Judge0_%7C_Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](#)
 
 **العربية** · [English](#english)
 
-**[الموقع المباشر: icpc-hub-umber.vercel.app](https://icpc-hub-umber.vercel.app)** · **[الـ API: icpc-hub-api-tan.vercel.app](https://icpc-hub-api-tan.vercel.app/healthz)**
+**[الموقع المباشر: icpc-hub.vercel.app](https://icpc-hub.vercel.app)** · **[الـ API: icpc-hub-api-tan.vercel.app](https://icpc-hub-api-tan.vercel.app/healthz)**
 
 </div>
 
@@ -25,113 +25,107 @@
 
 ## المشكلة
 
-مسابقات ICPC في الكليات بتتوزع على أدوات مش متكلمة: بنك مسائل في ملفات، تسليمات على واتساب أو فورم، ترتيب على شيت، وتلميحات بتتبعت على الخاص. النتيجة إن المدرب مش شايف تقدم فريقه غير لما يسأل، والمتسابق بيبدأ كل مرة من غير بياناته القديمة، والمسابقة نفسها بتتقاس بجدول يدوي.
+تدريب فرق الـ ICPC في الجامعات بيتوزع بين منصات وملفات منفصلة: مسائل متفرقة، تسليمات في رسائل، جداول ترتيب يدوية، وتحليل متأخر لأداء الفريق في جولات Codeforces. النتيجة إن المدرب مش شايف أضعف مواضيع كل طالب من بيانات حقيقية، والمتسابق بيتوه بين المحرر والتلميحات وخطط المذاكرة.
 
-## الحل
+## الحل في ICPC Hub V2
 
-ICPC Hub منصة واحدة، عربي RTL، فيها الرحلة كاملة على نفس البيانات: مسائل مصنّفة، تلميحات متدرجة بخصم واضح، تصحيح حقيقي على sandbox معزول، لوحة مدرب مبنية على نفس التسليمات، ومحاكاة مسابقة بتايمر ولوحة نتائج بنمط ICPC. التسليمة الواحدة بتغذي التدريب والترتيب وتقرير المدرب، بدل ما كل مرحلة تبدأ من الصفر.
+منصة ثنائية اللغة (إنجليزي افتراضي وعربي RTL كامل مع تبديل ثيم داكن/فاتح) توحّد رحلة التدريب والمنافسة على قاعدة بيانات واحدة:
 
-<div align="center">
-<img src="docs/screenshots/03-solve.png" alt="حل مسألة في ICPC Hub" width="72%" />
-</div>
+- **بنك مسائل ومحرر ثنائي اللغة**: أكثر من 1,048 مسألة مصنفة على 9 مواضيع، تلميحات تدريجية بخصم 0/10/20% يُحسب على الخادم، ومحرر CodeMirror 6 لـ C++17 / Python 3 / Java 17 مع تصحيح فوري وإخفاء تلقائي لشروحات ومسائل المسابقات الجارية.
+- **مركز الأدوات وتكامل Codeforces العميق (`/tools` و `/cf-postmortem`)**:
+  - **Team Post-Mortem**: سحب تسليمات الجولة من Codeforces، حساب جزاء ICPC (+20)، كشف الفترات الميتة والمسائل المصيدة، **محاكي What-If**، و**خطة تدريب تلقائية من بنك المنصة** (`cfTrainingPlan`).
+  - **CF Account DNA Bridge**: استخراج أضعف المواضيع من سجل المتسابق وربطها مباشرة بمسائل غير محلولة من البنك.
+  - **SHA-512 Authenticated API Studio**: توقيع طلبات Codeforces الخاصة مع منع الكاش وعدم حفظ أي مفاتيح (`Cache-Control: no-store`).
+  - **Zero-Trust Handle Verification**: ربط وتوثيق حساب Codeforces عبر تحدي `HMAC-SHA256` من غير كلمة مرور.
+- **محاكاة ICPC الحية والتحديات الثنائية (`/contest` و `/duel`)**: تايمر فعلي، تجميد لوحة النتائج، نظام بالونات، وتحديات 1v1 مباشرة.
+- **لوحة المدرب، خريطة الإتقان، وجراف المعرفة (`/coach`، `/skills`، `/path`)**: تحليل تسليمات الفريق الفعلية، رادار الكيمياء، وجراف مسارات التعلم عبر Neon مع جاهزية ربط **Memgraph**.
+- **مدرب ذكي محصّن (`COACH_PROVIDER`)**: تحليل سبب الفشل بعد التسليم عبر Gemini/Groq (أو القواعد الحتمية) مع عزل كامل لحقن الأوامر (`system_instruction` + `<student_submission_json>`).
 
-صور لكل الصفحات في [`docs/screenshots/`](docs/screenshots).
+## المعمارية السريعة (V2 Architecture)
 
-## الوحدات الأربعة
+```mermaid
+graph LR
+    UI["Vercel Frontend (React 19 · Vite 8 · Router 7 · Motion 12 · CodeMirror 6)"] -->|"HTTPS + Bearer JWT"| API["Vercel API (Node 20+ · Express 4 · helmet · zod · DbStore Limits)"]
+    API -->|"Parameterized pg + TLS"| DB[("Neon Postgres 18 (Migrations 0001..0015)")]
+    API --> GRAPH["Knowledge Graph (Neon Cache / Memgraph Bolt)"]
+    API --> JUDGE["Judge Engine (Judge0 CE / Docker Sandbox)"]
+    API --> CF["Codeforces API (Post-Mortem · DNA · SHA-512 Studio)"]
+    API --> OAUTH["OAuth 2.0 (Google · GitHub)"]
+    API --> COACH["AI Coach (Gemini / Groq Isolated Prompt)"]
+```
 
-| الوحدة | إيه اللي فيها | المكان في الكود |
-| --- | --- | --- |
-| **تدريب** | بنك مسائل على 9 مواضيع بفلترة بالموضوع والمستوى وبحث ونسبة حل، وصفحة حل فيها البيان والعينات والقيود، محرر كود، وتلميحات 3 مستويات بخصم 0/10/20%، وتصحيح على تستات المسألة المنشورة، مع دعم ثنائي اللغة (عربي/إنجليزي). الأعداد الحقيقية من `GET /api/stats` | `frontend/src/pages/ProblemBank.jsx` · `ProblemSolve.jsx` · `backend/src/routes/problems.js` · `submissions.js` |
-| **تحليل (فرق)** | لوحة المدرب، وضع الفريق ومسابقات الفريق الداخلية، أعضاء نشطين، متوسط نسبة القبول، خريطة إتقان المواضيع لكل عضو، نشاط الأسبوع، وترتيب الفريق | `frontend/src/pages/CoachDashboard.jsx` · `TeamMode.jsx` · `backend/src/routes/teams.js` · `teamContests.js` |
-| **محاكاة** | مسابقة بتايمر من وقت البداية والنهاية الحقيقيين، لوحة نتائج ICPC (+20 دقيقة لكل محاولة غلط، وتجميد آخر `freeze_minutes`)، تغذية آخر التسليمات، وتحديات 1v1 مباشرة | `frontend/src/pages/LiveContest.jsx` · `Duel.jsx` · `backend/src/routes/contests.js` · `duels.js` |
-| **مجتمع** | إعلانات الفريق ونقاشات المسائل ومراجعات الحلول بين الزملاء | `frontend/src/pages/Community.jsx` · `SubmissionReview.jsx` · `backend/src/routes/community.js` · `reviews.js` |
+للمخططات التفصيلية (تسلسل التسليم، المصادقة وتدوير الجلسة، وتكامل Codeforces) راجع [`docs/architecture.md`](docs/architecture.md).
 
-## الستاك
+## الستاك التقني
 
 | الطبقة | التقنية |
 | --- | --- |
-| الواجهة | React 18 · Vite · React Router 6 · CodeMirror 6 (`@uiw/react-codemirror`) |
-| الـ API | Node 20+ · Express 4 · zod للفاليديشن · helmet · express-rate-limit |
-| قاعدة البيانات والمصادقة | Neon Postgres (`pg`) + مصادقة JWT (HS256) و `scrypt` و `refresh_tokens` على السيرفر |
-| التصحيح | خدمة judge مستقلة على Docker sandbox (C++17 · Python · Java)، أو Judge0 CE على النشرة العامة (`JUDGE_BACKEND=judge0`) |
-| النشر | Vercel للواجهة (`frontend/vercel.json`) والـ API (`backend/vercel.json`) |
+| **الواجهة** | React 19 · Vite 8 · React Router 7 · Motion 12 · CodeMirror 6 (`@uiw/react-codemirror`) |
+| **الـ API** | Node 20+ · Express 4 · `zod` strict validation · `helmet` · `express-rate-limit` (`DbStore`) |
+| **قاعدة البيانات والمصادقة** | Neon Postgres 18 (`pg` مع TLS متحقق) + `scrypt` + HS256 JWT + تدوير ذري لـ `refresh_tokens` + Google/GitHub OAuth |
+| **الجراف** | `graphStore.js` فوق Neon Postgres مع دعم Memgraph Bolt اختياري (`neo4j-driver`) |
+| **التصحيح** | حاويات Docker معزولة (`security/`) أو Judge0 CE (`JUDGE_BACKEND=judge0`) |
+| **النشر والمراقبة** | Vercel (`frontend/vercel.json` + `backend/vercel.json`) + Sentry |
 
-## طريقة التشغيل محليًا
-
-### 1) الواجهة (`frontend/`)
-
-```bash
-cd frontend
-cp .env.example .env      # VITE_API_URL=http://localhost:8787
-npm install
-npm run dev               # http://localhost:5199
-npm test                  # اختبارات المحوّلات والتغطية
-npm run build
-```
-
-### 2) قاعدة البيانات (`backend/neon/migrations/`)
-
-تعمل المنصة على **Neon Postgres**. نفّذ ملفات الميجريشن بالترتيب من `0001_schema.sql` حتى `0013_v070_additions.sql` الموجودة في `backend/neon/migrations/` على قاعدة البيانات عبر `DATABASE_URL`.
-
-### 3) الـ API (`backend/`)
+## التشغيل محليًا
 
 ```bash
+# 1) قاعدة البيانات (Neon Postgres): طبّق ملفات الميجريشن بالترتيب
+# backend/neon/migrations/0001_schema.sql .. 0015_user_cf_links.sql
+
+# 2) الخادم (backend/)
 cd backend
 cp .env.example .env      # DATABASE_URL · JWT_SECRET · ALLOWED_ORIGINS
 npm install
 npm run dev               # http://localhost:8787
-curl localhost:8787/healthz
 npm test
+
+# 3) الواجهة (frontend/)
+cd ../frontend
+cp .env.example .env      # VITE_API_URL=http://localhost:8787
+npm install
+npm run dev               # http://localhost:5199
+npm run lint && npm test && npm run build
+
+# 4) محرك التصحيح Docker (اختياري على VPS — راجع security/README.md)
+cd ../security && ./build-images.sh
 ```
 
-### 4) محرك التصحيح (اختياري — `security/`)
+> **لا بيانات مزيفة:** كل الصفحات تقرأ من الـ API الفعلي، وعند فشل الشبكة يظهر تنبيه خطأ واضح مع زر إعادة المحاولة بدون أي درجات أو نتائج وهمية.
 
-```bash
-cd security               # الخطوات الكاملة في security/README.md
-./build-images.sh         # 3 صور: icpc-judge-cpp · icpc-judge-python · icpc-judge-java
-```
+## هيكل المشروع
 
-خدمة الـ judge على VPS هي الخيار الكامل (كود الطالب والتستات المخفية ما بتخرجش من عندك). النشرة العامة دلوقتي بتصحح فعليًا على **Judge0 CE العام** (`JUDGE_BACKEND=judge0` · `JUDGE0_URL=https://ce.judge0.com` · `JUDGE0_ALLOW_HIDDEN_TESTS=1` · ميزانية `JUDGE0_MAX_CALLS=600` في الساعة). Piston مقفول افتراضيًا (`JUDGE_FALLBACK_TO_PISTON=0`).
-
-### لما الـ API يقع
-
-كل صفحة بتقرا من الـ API بس، ومفيش بيانات احتياطية جوّه الواجهة. لو الطلب فشل (شبكة، مهلة، 401، 404، 5xx) الصفحة بتعرض كارت خطأ ظاهر بزرار **«حاول تاني»**، ومفيش «Accepted» وهمي: التسليم بيتوقف لو الـ API مش شغال.
-
-## هيكل المجلدات
-
-```
+```text
 icpc-hub/
-├── frontend/                # الواجهة (React + Vite)
-│   ├── src/components/      # AppShell · Sidebar · Topbar · CodeEditor · ProblemCard
-│   ├── src/pages/           # Landing · Login · ConfirmEmail · ProblemBank · ProblemSolve · CoachDashboard · LiveContest · Profile
-│   ├── src/lib/             # api · endpoints · adapters · hooks · session · nav
-│   └── src/styles/
-├── backend/                 # الـ API (Express + Neon Postgres)
+├── frontend/
+│   ├── src/components/      # PublicShell · AppShell · IntroSequence · MotionKit · RequireAuth · CodeEditor
+│   ├── src/pages/           # Landing · Tools · CfPostMortem · ProblemBank · ProblemSolve · LiveContest · CoachDashboard · SkillMap · AdminDashboard
+│   ├── src/lib/             # api · endpoints · adapters · cfTools · cfTrainingPlan · previewTour · session
+│   ├── src/i18n/            # قواميس العربي والإنجليزي + تغطية تلقائية في الاختبارات
+│   └── vercel.json          # SPA rewrites + CSP + Security headers
+├── backend/
 │   ├── api/                 # نقطة دخول Vercel Serverless
-│   ├── neon/migrations/     # 0001..0013 لقاعدة بيانات Neon Postgres
-│   ├── src/routes/          # auth · problems · submissions · contests · teams · teamContests · duels · community · reviews · admin
-│   ├── src/judge/           # المحرك: docker · judge0 · worker
-│   ├── src/similarity/      # كشف التشابه بين التسليمات
-│   ├── src/lib/             # db · authService · auth · scoring · scoreboard · rateLimit
-│   ├── data/problems/       # بنك المسائل الأساسي (20 مسألة)
-│   ├── tools/bank/          # دفعات بنك المسائل الكاملة وأدوات التحقق
-│   └── test/                # اختبارات الوحدات والمسارات
-├── security/                # خدمة التصحيح المعزولة على Docker: Dockerfile.* · runner.py · server.mjs
-└── docs/                    # التوثيق والصور
+│   ├── neon/migrations/     # 0001_schema.sql .. 0015_user_cf_links.sql
+│   ├── src/routes/          # 21 ملف route (auth · problems · submissions · contests · codeforces · analysis · graph · duels · admin)
+│   ├── src/judge/           # docker · judge0 · piston · worker · sweep
+│   ├── src/similarity/      # Winnowing k-gram plagiarism detection
+│   ├── src/lib/             # db · auth · authService · rateLimit · coach · cfAuth · codeforcesProxy · graphStore · avatar
+│   └── test/                # اختبارات الوحدات والأمان والتكامل
+├── security/                # خدمة التصحيح المعزولة بـ Docker على VPS
+└── docs/                    # architecture · backend · frontend · security · demo-script · submission-checklist
 ```
 
 ## المستندات
 
-| الملف | إيه اللي فيه |
+| الملف | المحتوى |
 | --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | مخطط المعمارية وتدفق التسليم |
-| [`docs/demo-script.md`](docs/demo-script.md) | سيناريو ديمو 3 إلى 5 دقايق خطوة بخطوة |
-| [`docs/submission-checklist.md`](docs/submission-checklist.md) | قائمة المراجعة والتسليم |
-| [`backend/backend.md`](backend/backend.md) | الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل |
-| [`backend/NEON-MIGRATION.md`](backend/NEON-MIGRATION.md) | تفاصيل النقل إلى Neon Postgres والمصادقة |
-| [`frontend/frontend.md`](frontend/frontend.md) | كل صفحة بتقرا من أنهي endpoint |
-| [`docs/security.md`](docs/security.md) | كل بند في دليل الأمان ومكانه في الكود |
-| [`security/README.md`](security/README.md) | تنصيب خدمة التصحيح على VPS خطوة بخطوة |
+| [`docs/architecture.md`](docs/architecture.md) | مخططات V2 المعمارية وتدفقات التسليم والمصادقة وCodeforces |
+| [`docs/security.md`](docs/security.md) | مصفوفة الأمان، عزل الحقن، حدود المعدل، ومراجعات الاختراق |
+| [`docs/backend.md`](docs/backend.md) | مسارات الـ API، محرك التصحيح، وكشف التشابه |
+| [`docs/frontend.md`](docs/frontend.md) | صفحات الواجهة وربطها بالـ API |
+| [`backend/NEON-MIGRATION.md`](backend/NEON-MIGRATION.md) | تفاصيل البنية على Neon Postgres 18 |
+| [`security/README.md`](security/README.md) | تشغيل حاويات التصحيح المعزولة على VPS |
+| [`docs/demo-script.md`](docs/demo-script.md) · [`docs/submission-checklist.md`](docs/submission-checklist.md) | سيناريو الديمو وقائمة التسليم |
 
 ---
 
@@ -141,47 +135,42 @@ icpc-hub/
 
 </div>
 
-**ICPC Hub** is a single Arabic-first (RTL) platform that walks a competitor from the first practice problem to a live contest. It was built for **Judge Hackathon 2026** (BATU ICPC community, 16 to 20 December 2026, online).
+**ICPC Hub V2** is a bilingual (English default / Arabic RTL) competitive programming training and contest platform built for **JudgeCraft 2026** (BATU ICPC community, December 16–20, 2026), live at **[icpc-hub.vercel.app](https://icpc-hub.vercel.app)**.
 
-### The problem
+### Core V2 Capabilities
 
-ICPC training in most colleges is spread across disconnected tools: a problem bank in files, submissions over chat or a form, standings in a spreadsheet, and hints sent privately. Coaches cannot see their team's progress without asking, students lose their own history between rounds, and a contest has to be scored by hand.
+- **Classified Problem Bank & Bilingual IDE**: 1,048+ problems across 9 ICPC topics, 3-level progressive hints with server-computed point penalties (0% / 10% / 20%), C++17 / Python 3 / Java 17 CodeMirror 6 editor, and automatic sealing of active contest editorials.
+- **Tools Hub (`/tools`) & Deep Codeforces Integration (`/cf-postmortem`)**:
+  - **Team Post-Mortem**: Official Codeforces API submission pull, exact ICPC `+20` penalty math, idle-gap and trap-problem detection, interactive **What-If Simulator**, Team Chemistry Radar, and automated **Platform Bank Training Plan** (`cfTrainingPlan.js`).
+  - **Account DNA Bank Bridge**: Maps Codeforces weak tags to unsolved, non-sealed problems in the ICPC Hub bank.
+  - **SHA-512 Authenticated API Studio**: Signed private Codeforces requests (`Cache-Control: no-store`, zero key storage).
+  - **Zero-Trust Handle Verification**: `HMAC-SHA256` profile challenge verification linking Codeforces handles without passwords.
+- **Live Contest Simulation & 1v1 Duels**: Real start/end schedules, scoreboard freeze, balloon queue, and real-time 1v1 coding races.
+- **Coach Analytics, Skill Map & Knowledge Graph**: Team acceptance breakdown, topic mastery heatmap, and Neon-backed learning graph with optional **Memgraph Bolt** support (`neo4j-driver`).
+- **Hardened AI Coach**: Server-side feedback (`rules`, `gemini` via `x-goog-api-key`, or `groq`) with strict prompt-injection isolation (`system_instruction` + JSON-wrapped `<student_submission_json>`).
 
-### The solution
+### Architecture Overview
 
-One platform where a single submission feeds everything: practice stats, standings, the coach's report, and the live simulation. Practice problems carry authored hints with an explicit point penalty, grading runs on an isolated sandbox, and the coach dashboard is computed from the same submissions the students make.
+Full Mermaid system and sequence diagrams live in [`docs/architecture.md`](docs/architecture.md).
 
-### Stack
-
-React 18, Vite, React Router 6, and CodeMirror 6 on the front end (`frontend/`). Node 20+ with Express 4, zod, helmet, and express-rate-limit behind it (`backend/`). **Neon Postgres** (`pg`) stores all data, with server-side `scrypt` password hashing, HS256 JWTs, and rotating `refresh_tokens`. Grading runs in a separate Docker-sandboxed judge service (`security/`) on a VPS or via Judge0 CE (`JUDGE_BACKEND=judge0`) on the public deployment. Both the front end and API deploy to Vercel.
-
-### Run it locally
+### Run Locally
 
 ```bash
-# front end
-cd frontend
-cp .env.example .env      # VITE_API_URL=http://localhost:8787
-npm install && npm run dev          # http://localhost:5199
-npm test && npm run build
+# Database: apply backend/neon/migrations/0001_schema.sql .. 0015_user_cf_links.sql on Neon Postgres
 
-# database: apply backend/neon/migrations/0001_schema.sql .. 0013_v070_additions.sql to Neon Postgres
-
-# API
+# Backend API (Node 20+)
 cd backend
-cp .env.example .env      # DATABASE_URL + JWT_SECRET + ALLOWED_ORIGINS
+cp .env.example .env      # DATABASE_URL, JWT_SECRET, ALLOWED_ORIGINS
 npm install && npm run dev          # http://localhost:8787
 npm test
 
-# judge service (optional, see security/README.md)
-cd security && ./build-images.sh
+# Frontend (React 19 + Vite 8)
+cd ../frontend
+cp .env.example .env      # VITE_API_URL=http://localhost:8787
+npm install && npm run dev          # http://localhost:5199
+npm run lint && npm test && npm run build
 ```
 
-**No silent fallback.** Every page reads from the API only; there is no bundled sample data in the UI. When a request fails, the page shows a visible error card with a retry button instead of zeros, and submission never shows a fake "Accepted".
+### License & Changelog
 
-### License
-
-MIT — see [LICENSE](LICENSE).
-
-### Changelog
-
-Every tagged release is recorded in [CHANGELOG.md](CHANGELOG.md).
+MIT — see [LICENSE](LICENSE) and [CHANGELOG.md](CHANGELOG.md).

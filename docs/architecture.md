@@ -1,189 +1,222 @@
-# المعمارية وتدفق التسليم
+# المعمارية وتدفقات النظام — ICPC Hub V2
 
-ده المستند اللي بيجاوب على سؤالين: المنصة مبنية إزاي، وإيه اللي بيحصل بالظبط من لحظة ما الطالب يدوس «تسليم» لحد ما النتيجة ترجعله.
+يوضح هذا المستند المعمارية الفعلية لمنصة **ICPC Hub V2** بعد الانتقال الكامل إلى **Neon Postgres 18**، وفصل واجهة الضيوف (`PublicShell`) عن مساحة عمل المتسابق والمدرب (`AppShell`)، وتكامل **Codeforces العميق** ومحرك **Knowledge Graph** الجاهز للربط مع **Memgraph**.
 
-## نظرة عامة
+---
+
+## 1. النظرة العامة ومعمارية النظام (V2 Architecture)
 
 ```mermaid
 graph LR
-    subgraph Browser["المتصفح (React 18 + Vite)"]
-        UI["7 صفحات RTL<br/>CodeMirror 6"]
-        LIB["src/lib<br/>api · adapters · session · mode"]
+    subgraph Browser["Frontend — Vercel (React 19 · Vite 8 · Router 7 · Motion 12 · CodeMirror 6)"]
+        PUB["PublicShell (/ · /problems · /tools · /cf-postmortem · /leaderboard)"]
+        APP["AppShell + RequireAuth (/problem/:id · /contest · /duel · /coach · /skills · /admin)"]
+        LIB["Client Lib (api · session · i18n · cfTools · cfTrainingPlan)"]
     end
 
-    subgraph API["الـ API (Node 20 + Express 4)"]
-        ROUTES["routes<br/>auth · problems · submissions<br/>contests · teams · reviews"]
-        WORKER["judge/worker.js<br/>طابور في الذاكرة"]
-        SIM["similarity<br/>كشف التشابه"]
+    subgraph API["API Gateway — Vercel Serverless (Node 20+ · Express 4)"]
+        MW["Middleware (helmet · strict CORS · zod strict · DbStore Rate Limits · no-store)"]
+        ROUTES["21 Route Modules (auth · problems · submissions · contests · teams · codeforces · analysis · graph · duels · admin)"]
+        JUDGEW["Judge Orchestrator (worker.js · inline budget · sweep worker)"]
+        COACH["AI Coach (Gemini x-goog-api-key / Groq + Prompt-Injection Isolation)"]
+        SIM["Similarity Engine (Winnowing k-gram)"]
     end
 
-    subgraph DB["Supabase"]
-        PG[("Postgres<br/>+ RLS")]
-        AUTH["Auth<br/>إيميل وباسورد"]
+    subgraph Data["Data & Knowledge Graph Layer"]
+        NEON[("Neon Postgres 18 (pg · TLS Verified · Migrations 0001..0015)")]
+        AUTHDB["Custom Auth (scrypt · HS256 JWT · atomic refresh_tokens · oauth_identities · user_cf_links)"]
+        GRAPH["Knowledge Graph Store (Neon Cache · optional Memgraph Bolt via neo4j-driver)"]
     end
 
-    subgraph JUDGE["محرك التصحيح"]
-        DOCKER["judge service<br/>Docker sandbox على VPS"]
-        PISTON["Piston العام<br/>مقفول افتراضيًا"]
+    subgraph External["Execution & External Integrations"]
+        JUDGE["Judge Engine (security Docker Sandbox on VPS / Judge0 CE)"]
+        CF["Codeforces API (Public Contests + SHA-512 Auth Studio + Bio Challenge)"]
+        OAUTH["OAuth 2.0 Providers (Google · GitHub)"]
+        LLM["LLM APIs (Gemini / Groq)"]
     end
 
-    UI --> LIB
-    LIB -->|"fetch + Bearer token"| ROUTES
-    ROUTES --> AUTH
-    ROUTES -->|"service_role"| PG
-    ROUTES --> WORKER
-    WORKER --> DOCKER
-    WORKER -.->|"VPS واقع"| PISTON
+    PUB --> LIB
+    APP --> LIB
+    LIB -->|"HTTPS + Bearer JWT"| MW
+    MW --> ROUTES
+    ROUTES --> AUTHDB
+    AUTHDB --> NEON
+    ROUTES -->|"Parameterized SQL ($1..$n)"| NEON
+    ROUTES --> GRAPH
+    GRAPH --> NEON
+    ROUTES --> JUDGEW
+    JUDGEW --> JUDGE
     ROUTES --> SIM
-    SIM --> PG
+    SIM --> NEON
+    ROUTES --> CF
+    ROUTES --> OAUTH
+    ROUTES --> COACH
+    COACH --> LLM
 ```
 
-الواجهة مالهاش أي مفتاح ولا اتصال مباشر بقاعدة البيانات. كل الكتابة بتعدي على الـ API، والـ API بيكتب في Postgres بمفتاح `service_role` بعد ما يتأكد من الصلاحية.
+> **مبدأ عزل الثقة:** الواجهة الأمامية لا تملك أي مفتاح قاعدة بيانات ولا أي اتصال مباشر مع Neon Postgres أو مزودي الذكاء الاصطناعي. كل عملية قراءة أو كتابة تمر عبر Express API (`backend/`) مع تحقق الهوية والصلاحية وتمرير كل القيم عبر استعلامات `pg` المُعمّاة (`$1, $2…`).
 
-## تدفق التسليم من الواجهة للـ judge
+---
+
+## 2. تدفق التسليم والتصحيح (`POST /api/submissions`)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as الطالب (المتصفح)
-    participant A as API (Express)
-    participant Q as الطابور (worker.js)
-    participant J as judge service (Docker)
-    participant D as Postgres
+    participant S as Competitor (Browser IDE)
+    participant A as API (Express + zod + submissionLimiter)
+    participant D as Neon Postgres 18
+    participant W as Judge Worker (Inline / Sweep)
+    participant J as Judge Engine (Judge0 CE / Docker Sandbox)
+    participant M as Similarity & Scoring
 
-    S->>A: POST /api/submissions<br/>{problem_id, language, code, hint_level}
-    A->>A: فاليديشن zod + rate limit (10/دقيقة)
-    A->>D: قراءة المسألة والتستات (service_role)
-    A->>D: إدخال صف submissions (verdict = pending)
-    A-->>S: 202 {id, verdict: "pending"}
-    A->>Q: دفع المهمة للطابور (تزامن 2)
-    Q->>J: POST /run {code, language, tests, limits}
-    J->>J: docker run --network none<br/>--read-only --cap-drop ALL
-    J-->>Q: النتيجة (verdict, tests_passed, runtime, memory)
-    Q->>D: تحديث الصف + حساب النقاط<br/>(خصم التلميحات من hint_level)
-    Q->>D: لو مقبول: كشف تشابه مع آخر 50 تسليم
-    loop كل 1.2 ثانية لحد 120 ثانية
-        S->>A: GET /api/submissions/:id
-        A->>D: قراءة الصف
-        A-->>S: {verdict, points, tests_passed, test_summary}
+    S->>A: POST /api/submissions {problem_id, language, code}
+    A->>A: Validate JWT (requireAuth) + DbStore limit (10/min) + zod strict
+    A->>D: Check published & not sealed (loadSealedProblemIds) + load opened hints
+    A->>D: INSERT submission (verdict = pending)
+    A-->>S: 202 Accepted {id, verdict: pending}
+    A->>W: judgeNow(id, JUDGE_INLINE_BUDGET_MS)
+    W->>J: Execute code against problem tests (network disabled)
+    J-->>W: {verdict, tests_passed, tests_total, runtime_ms, memory_kb}
+    W->>M: Server-side penalty score from audit_log hint_level
+    M->>D: UPDATE submission + if accepted run Winnowing similarity check
+    loop Poll GET /api/submissions/:id
+        S->>A: GET /api/submissions/:id (owner / coach / admin)
+        A->>D: Read verdict, points, public sample summary
+        A-->>S: JSON verdict + score (hidden I/O never exposed)
     end
 ```
 
-النقاط بتتحسب في السيرفر: `نقاط المسألة × (1 − مجموع خصم التلميحات لحد hint_level)`. العميل بيبعت `hint_level` بس، ومش بيبعت `points` ولا `verdict` (أي حقل زيادة بيتشال في الفاليديشن).
+---
 
-`test_summary` بيرجع تفاصيل العينات بس. التستات المخفية بتظهر «نجح/فشل» من غير أي بيانات منها.
-
-## المصادقة والجلسة
+## 3. المصادقة، تدوير الجلسة الذري، و OAuth 2.0
 
 ```mermaid
 sequenceDiagram
-    participant S as المتصفح
-    participant A as API
-    participant U as Supabase Auth
-    S->>A: POST /api/auth/login {email, password}
-    A->>U: signInWithPassword
-    U-->>A: access_token + refresh_token
-    A-->>S: التوكنز (الواجهة بتحفظهم في sessionStorage)
-    S->>A: أي طلب + Authorization: Bearer
-    A->>U: getUser(token)
-    Note over S,A: 401 معناها التوكن انتهى<br/>العميل بيجدد مرة واحدة ثم يعمل خروج
+    autonumber
+    participant U as User (Browser)
+    participant A as API (/api/auth)
+    participant D as Neon Postgres (users · refresh_tokens · oauth_identities)
+    participant O as Google / GitHub OAuth
+
+    alt Email + Password Login
+        U->>A: POST /api/auth/login {email, password}
+        A->>D: Lookup user + check IP & email throttles
+        A->>A: timingSafeEqual(scrypt(password, salt), storedHash)
+        A->>D: INSERT sha256(refresh_token)
+        A-->>U: 200 {access_token (1h HS256 JWT), refresh_token} (Cache-Control: no-store)
+    else OAuth 2.0 Flow
+        U->>A: GET /api/auth/oauth/:provider
+        A-->>U: 302 Redirect to Google/GitHub consent screen
+        O-->>A: Callback with authorization code
+        A->>O: Server-side token exchange + verified profile fetch
+        A->>D: Upsert public.users + public.oauth_identities + issue temp code
+        U->>A: POST /api/auth/oauth/exchange {code}
+        A-->>U: 200 {access_token, refresh_token}
+    end
+
+    Note over U,D: Atomic Refresh Token Rotation (race-safe)
+    U->>A: POST /api/auth/refresh {refresh_token}
+    A->>D: UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL RETURNING id, user_id
+    A-->>U: New access_token + rotated refresh_token (second concurrent caller gets 401)
 ```
 
-- التسجيل بيعمل حساب بدور `student` دايمًا، وتريجر `handle_new_user` مش بياخد الدور من الميتاداتا.
-- الدور (`student` / `coach` / `admin`) مش قابل للتعديل من العميل: الصلاحية على مستوى العمود في Postgres.
-- قفل الدخول بعد 5 محاولات فاشلة، وعدّاد منفصل على الإيميل نفسه ضد التخمين الموزّع على IPs.
+---
 
-## المحاكاة الحية
+## 4. تكامل Codeforces العميق وربط الحساب (Zero-Trust)
 
-- التايمر من `start_time` و `end_time` الحقيقيين للمسابقة، مش عدّاد محلي في المتصفح.
-- الترتيب بنمط ICPC: المسائل المحلولة أولًا، ثم مجموع الوقت، و+20 دقيقة جزاء لكل محاولة غلط قبل القبول، وتجميد آخر `freeze_minutes` من المسابقة.
-- `/api/contests/:slug/feed` بيرجع آخر 20 تسليم (فريق، كود المسألة، النتيجة، الوقت) بدون أي كود طالب.
-- الواجهة بتعمل poll كل 10 ثواني. الـ Realtime تحسين لاحق، مش شرط للديمو.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User (/tools or /cf-postmortem)
+    participant A as API (/api/cf)
+    participant CF as Codeforces Official API
+    participant D as Neon Postgres (user_cf_links · problems)
 
-## النشر (الطوبولوجيا المقترحة)
+    alt Zero-Trust Handle Verification
+        U->>A: POST /api/cf/verify/start {handle}
+        A-->>U: HMAC-SHA256 short challenge code + signed token
+        Note over U: User puts challenge code in Codeforces First Name / Organization
+        U->>A: POST /api/cf/verify/complete {handle, token}
+        A->>CF: Fetch user.info (live profile check)
+        A->>D: Upsert public.user_cf_links (verified handle + rating + avatar)
+        A-->>U: 200 Verified CF Profile Linked
+    else Authenticated CF Studio (SHA-512)
+        U->>A: POST /api/cf/auth-studio {apiKey, apiSecret, action} (JSON body only)
+        A->>A: Sign apiSig with SHA-512 per Codeforces spec + mark Cache-Control no-store
+        A->>CF: Signed request (Gym / Mashups / Friends / Private Standings)
+        A-->>U: Fresh response (keys never stored in DB or logs)
+    else Post-Mortem & Bank DNA Bridge
+        U->>A: GET /api/cf/postmortem or GET /api/cf/dna
+        A->>CF: Pull contest submissions / user history
+        A->>D: Match weak tags to un-solved non-sealed problems in bank
+        A-->>U: ICPC +20 penalty timeline, What-If simulator, and 4-6 problem training plan
+    end
+```
 
-| الجزء | فين | ملاحظات |
+---
+
+## 5. طوبولوجيا النشر (Deployment Topology)
+
+| المكون | الاستضافة الفعلية | الملاحظات |
 | --- | --- | --- |
-| الواجهة | Vercel | `vercel.json` فيه SPA rewrites و security headers (CSP · X-Frame-Options · Permissions-Policy) |
-| الـ API | أي بيئة بتشغل Node 20 | لازم يكون متاح للواجهة عبر HTTPS، و`ALLOWED_ORIGINS` فيها أصل الواجهة بالاسم |
-| قاعدة البيانات | مشروع Supabase | الميجريشنز بالترتيب، و`pgcrypto` متاح لـ `gen_random_bytes` |
-| محرك التصحيح | VPS بـ Docker | البورت 2358 على `127.0.0.1` بس، والوصول ليه بممر آمن (WireGuard أو SSH tunnel) |
+| **الواجهة الأمامية (`frontend/`)** | Vercel (`https://icpc-hub.vercel.app`) | `frontend/vercel.json` يفعّل SPA rewrites ورؤوس CSP صريحة (`connect-src` مقيد على الـ API وCodeforces وSentry) و`X-Frame-Options: DENY` وPWA offline caching |
+| **الـ API (`backend/`)** | Vercel Serverless (`https://icpc-hub-api-tan.vercel.app`) | نقطة الدخول `backend/api/index.js` بوضع Node 20+ Express 4 مع `TRUST_PROXY=1` وحدود معدل مخزنة في Postgres (`DbStore`) |
+| **قاعدة البيانات (`backend/neon/`)** | Neon Postgres 18 | 11 ملف ميجريشن (`0001_schema.sql` .. `0015_user_cf_links.sql`) واتصال مشفّر عبر `pg` مع تحقق الشهادة (`rejectUnauthorized: true`) |
+| **جراف المعرفة (`graphStore.js`)** | Neon In-Memory Cache / Memgraph Bolt | يعمل من Neon Postgres فورًا مع كاش 10 دقائق، ويدعم `MEMGRAPH_URI` ديناميكيًا عبر `neo4j-driver` |
+| **محرك التصحيح (`security/`)** | Judge0 CE أو Docker Sandbox على VPS | `JUDGE_BACKEND=judge0` للنشرة العامة (`ce.judge0.com` أو سيرفر Simafri الذاتي)، أو حاويات `--network none --read-only --cap-drop ALL` في `security/` |
 
-قاعدة أساسية في الكود: السيرفر بيرفض يبدأ لو الإعدادات ناقصة أو غلط (fail fast)، وبيرفض `ALLOWED_ORIGINS=*`، وبيرفض `localhost` في الإنتاج.
+---
 
-## متغيرات البيئة
+## 6. متغيرات البيئة (Environment Variables — الأسماء فقط)
 
-الأسماء بس، من غير أي قيم. القيم بتتكتب في `.env` محليًا أو في إعدادات الاستضافة، وعمرها ما بتتحط في git.
+> كل الأسرار تعيش في `.env` محليًا (متجاهلة في `.gitignore`) أو في لوحة Vercel — ولا توجد أي قيم سرية أو مفاتيح في الكود.
 
-### الواجهة (ملف `.env` في جذر الريبو)
+### الواجهة الأمامية (`frontend/.env`)
 
-| المتغير | إجباري | الغرض |
+| المتغير | الحالة | الغرض |
 | --- | --- | --- |
-| `VITE_API_URL` | آه (أو الافتراضي) | عنوان الـ API. أي متغير بيبدأ بـ `VITE_` بيطلع في كود المتصفح، فممنوع فيه أي مفتاح |
+| `VITE_API_URL` | إجباري | عنوان خادم الـ API الخلفي (يُضمّن في حزمة المتصفح — ممنوع وضع أي أسرار فيه) |
 
-### الـ API (ملف `.env` جوه `server/`)
+### الـ API (`backend/.env` — متحققة بـ `zod` في [`backend/src/config.js`](../backend/src/config.js))
 
-| المتغير | إجباري | الغرض |
+| المتغير | الحالة | الغرض |
 | --- | --- | --- |
-| `SUPABASE_URL` | **إجباري** | عنوان مشروع Supabase |
-| `SUPABASE_ANON_KEY` | **إجباري** | المفتاح العام، بيتحقق بيه من توكن المستخدم |
-| `SUPABASE_SERVICE_ROLE_KEY` | **إجباري** | مفتاح السيرفر، بيتخطى RLS. عمره ما يروح للواجهة ولا للوج |
-| `JUDGE_SERVICE_TOKEN` | **إجباري** | نفس توكن خدمة التصحيح (16 حرف على الأقل) |
-| `NODE_ENV` | اختياري | `development` افتراضيًا، و`production` بيشدد الفحوصات |
-| `PORT` | اختياري | 8787 افتراضيًا |
-| `TRUST_PROXY` | اختياري | عدد هوبات الـ proxy أو قايمة CIDR. في الإنتاج لازم يتحدد |
-| `ALLOWED_ORIGINS` | اختياري | أصول الـ CORS مفصولة بفواصل. ممنوع `*` |
-| `JUDGE_BACKEND` | اختياري | `auto` (افتراضي) · `docker` · `judge0` · `piston` · `none` — النشرة العامة شغالة بـ `none` |
-| `JUDGE_SERVICE_URL` | اختياري | عنوان خدمة التصحيح |
-| `JUDGE_TIMEOUT_MS` | اختياري | أقصى وقت لتسليمة واحدة |
-| `JUDGE_FALLBACK_TO_PISTON` | اختياري | الرجوع لـ Piston لو الـ VPS وقع. مقفول افتراضيًا |
-| `PISTON_ALLOW_HIDDEN_TESTS` | اختياري | مفتاح صريح لإرسال التستات المخفية لخدمة عامة. مقفول افتراضيًا |
-| `PISTON_URL` | اختياري | عنوان Piston |
-| `PISTON_TIMEOUT_MS` | اختياري | مهلة Piston |
-| `JUDGE_STATUS_TOKEN` | اختياري | توكن قراءة تفاصيل `/healthz` (حالة الـ docker والطابور) |
-| `SUBMISSION_RATE_LIMIT` | اختياري | عدد التسليمات في النافذة (10 افتراضيًا) |
-| `SUBMISSION_RATE_WINDOW_MS` | اختياري | طول النافذة |
-| `GLOBAL_RATE_LIMIT` | اختياري | حد الطلبات العام |
-| `GLOBAL_RATE_WINDOW_MS` | اختياري | طول نافذة الحد العام |
-| `LOGIN_MAX_ATTEMPTS` | اختياري | محاولات الدخول قبل القفل |
-| `LOGIN_WINDOW_MS` | اختياري | نافذة عدّ محاولات الدخول |
-| `LOGIN_LOCKOUT_MS` | اختياري | مدة القفل |
-| `LOGIN_EMAIL_SOFT_LIMIT` | اختياري | عدد المحاولات قبل التأخير التدريجي على نفس الإيميل |
-| `LOGIN_EMAIL_HARD_LIMIT` | اختياري | عدد المحاولات قبل قفل الإيميل |
-| `LOGIN_EMAIL_MAX_DELAY_MS` | اختياري | أقصى تأخير تدريجي |
-| `REGISTER_RATE_LIMIT` | اختياري | عدد حسابات جديدة في الساعة لكل IP |
-| `REGISTER_RATE_WINDOW_MS` | اختياري | نافذة حد التسجيل |
-| `MAX_CODE_BYTES` | اختياري | أقصى حجم للكود في التسليمة |
-| `SIMILARITY_ENABLED` | اختياري | تشغيل كشف التشابه بعد القبول |
-| `SIMILARITY_THRESHOLD` | اختياري | حد التشابه النصي |
-| `SIMILARITY_MIN_TEXT_SCORE` | اختياري | أقل درجة نصية لتصنيف «نفس البنية» |
-| `AI_REVIEW_ENABLED` | اختياري | مراجعة الكود بعد القبول. مقفولة افتراضيًا |
-| `ALERT_WEBHOOK_URL` | اختياري | webhook لتنبيه الأحداث المشبوهة |
+| `DATABASE_URL` | **إجباري** | رابط اتصال Neon Postgres 18 (`sslmode=require`) |
+| `JWT_SECRET` | **إجباري** | مفتاح توقيع HS256 JWT (32 حرفًا على الأقل) |
+| `ALLOWED_ORIGINS` | **إجباري في الإنتاج** | أصول CORS المسموح بها مفصولة بفواصل (`*` و`localhost` مرفوضان في الإنتاج) |
+| `PUBLIC_SITE_URL` | موصى به | عنوان الواجهة العام لروابط التفعيل والاستعادة وOAuth callbacks |
+| `TRUST_PROXY` | **إجباري في الإنتاج** | عدد هوبات البروكسي (`1` على Vercel) لضبط `req.ip` بدقة |
+| `NODE_ENV` | اختياري | `development` / `test` / `production` |
+| `JUDGE_BACKEND` | اختياري | `auto` · `docker` · `judge0` · `piston` · `none` |
+| `JUDGE_SERVICE_URL` · `JUDGE_SERVICE_TOKEN` | اختياري | عنوان وتوكن خدمة التصحيح المعزولة (`security/`) |
+| `JUDGE0_URL` · `JUDGE0_API_KEY` · `JUDGE0_ALLOW_HIDDEN_TESTS` · `JUDGE0_MAX_CALLS` · `JUDGE0_TIMEOUT_MS` · `JUDGE0_WINDOW_MS` | اختياري | إعدادات Judge0 وميزانية الاستخدام وحماية التستات المخفية |
+| `JUDGE_INLINE_BUDGET_MS` · `JUDGE_SWEEP_TOKEN` · `JUDGE_STATUS_TOKEN` | اختياري | ميزانية التصحيح داخل Serverless وتوكن cron الكنس وتوكن تفاصيل `/healthz` |
+| `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET` | اختياري | مفاتيح OAuth 2.0 لتسجيل الدخول بجوجل وجيت هب |
+| `COACH_PROVIDER` · `COACH_MODEL` · `GEMINI_API_KEY` · `GROQ_API_KEY` | اختياري | مزوّد المدرب الذكي (`rules` الافتراضي، أو `gemini` عبر هيدر `x-goog-api-key`، أو `groq`) |
+| `MEMGRAPH_URI` · `MEMGRAPH_USER` · `MEMGRAPH_PASSWORD` | اختياري | ربط محرك Memgraph Enterprise لجراف المعرفة عبر Bolt |
+| `EMAIL_PROVIDER` · `RESEND_API_KEY` · `EMAIL_FROM` · `CONTEST_CRON_TOKEN` · `CONTEST_REMINDER_MINUTES` | اختياري | إرسال إيميلات التأكيد والتذكير بالمسابقات via Resend |
+| `SERPAPI_KEY` · `BROWSERLESS_TOKEN` · `BROWSERLESS_URL` | اختياري | مصادر المذاكرة في `/api/resources` مع فحص الروابط |
+| `RATE_LIMIT_STORE` · `DUEL_STORE` · `ALERT_WEBHOOK_URL` · `DD_API_KEY` · `DD_SITE` · `DD_SAMPLE_RATE` | اختياري | مخزن حدود المعدل (`db`/`memory`)، مخزن التحديات، وتنبيهات الأمان والمراقبة |
 
-### خدمة التصحيح (ملف `/etc/icpc-hub/judge.env` على الـ VPS)
+---
 
-| المتغير | الغرض |
-| --- | --- |
-| `JUDGE_TOKEN` | توكن الخدمة، لازم يطابق `JUDGE_SERVICE_TOKEN` عند الـ API |
-| `PORT` · `HOST` | البورت والعنوان (الافتراضي `127.0.0.1`) |
-| `MAX_CONCURRENCY` | عدد التسليمات المتزامنة |
-| `MAX_QUEUE` | أقصى طول للطابور |
-| `JUDGE_MAX_TOTAL_MS` | سقف مطلق لوقت التسليمة الواحدة |
+## 7. قرارات معمارية متعمدة في V2
 
-## قرارات معمارية متعمدة
+1. **قاعدة بيانات Neon Postgres + مصادقة خادومية كاملة (`authService.js`)**: بدلاً من تعريض طبقة قاعدة بيانات عامة للمتصفح، كل عمليات التسجيل والتسليم وإدارة الفرق تمر عبر Express مع hashing بـ `scrypt` وتدوير ذري لـ `refresh_tokens` عبر `UPDATE ... RETURNING`.
+2. **حدود استخدام موزّعة (`DbStore` في جدول `rate_limit_hits`)**: لأن دوال Vercel Serverless تتعدد وتنطفئ، تخزين العدّادات في Neon يضمن توحيد الحدود (الدخول، التسليم، المدرب الذكي، المصادر، Codeforces) عبر كل النسخ، مع fail-open آمن للذاكرة عند تعذر القاعدة.
+3. **فصل مساحتي العرض (`PublicShell` مقابل `AppShell`)**: صفحات الاستكشاف (`/`, `/problems`, `/tools`, `/cf-postmortem`, `/leaderboard`) متاحة للزوار بشريط عام نظيف، بينما صفحات المسابقات الخاصة والتسليم ولوحة المدرب والإدارة محمية عبر `RequireAuth` و`AdminRoute`.
+4. **تكامل Codeforces بدون أسرار مخزنة (`Zero-Trust & no-store`)**: التحقق من الحساب يتم بتحدي `HMAC-SHA256` مؤقت عبر الملف الشخصي بدل طلب كلمة مرور، وطلبات Studio الموقّعة (`SHA-512`) تُمرَّر في JSON body مع `Cache-Control: no-store` ولا تُحفظ في Postgres أو اللوجز.
+5. **عزل حقن الأوامر في AI Coach (`coach.js`)**: تعليمات النظام مفصولة في `system_instruction` / `system` وبيانات الطالب والكود (بحد أقصى 12,000 حرف) تُغلّف بصيغة JSON داخل `<student_submission_json>` مع توجيه صريح بتجاهل أي أوامر داخل مدخلات المستخدم.
+6. **عزل محرك التصحيح وإقفال مسائل المسابقات الجارية**: المسائل التابعة لمسابقات لم تبدأ تُحجب وتُقفل تسليماتها (`contestSeal.js`)، والتستات المخفية والحلول المرجعية تبقى في الخادم فقط ولا تخرج مع بيانات المسألة.
 
-1. **خدمة التصحيح منفصلة عن الـ API.** اللي بيشغّل Docker بيملك صلاحية قريبة من root على الجهاز، فالخدمة دي مالهاش أي مفتاح Supabase ولا اتصال بالداتابيز: بتاخد كود وتستات وترجع نتيجة. لو اتاخدت، مفيش بيانات مستخدمين عليها.
-2. **التسليم بيرجع `202` فورًا.** الكومبايل والتستات بياخدوا ثواني، والتزامن لازم يكون محدود (2) وإلا الـ VPS بيغرق. الواجهة بتعمل poll على `GET /api/submissions/:id`.
-3. **`submissions` مالهاش `insert` policy.** التسليم بيتكتب من السيرفر بمفتاح `service_role` بس، لأن `verdict` لازم يتحدد من الـ judge مش من المتصفح.
-4. **التلميحات والخصم في السيرفر.** العميل بيبعت `hint_level`، والسيرفر بيقرا `problem_hints` ويحسب النقاط.
-5. **البيانات الحساسة في جداول منفصلة.** التستات المخفية والحلول المرجعية مش أعمدة جوه `problems`، عشان `select *` ما يسربهاش.
-6. **الواجهة بتشتغل من غير API.** وضع الديمو بيخلي الديمو ما يقعش لو الشبكة أو السيرفر وقع، والشريط العلوي بيقول الحقيقة.
+---
 
-## أين تقرا أكثر
+## مستندات مرتبطة
 
-- [`backend.md`](backend.md): الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل.
-- [`frontend.md`](frontend.md): كل صفحة بتقرا من أنهي endpoint، وإزاي وضع الديمو بيشتغل.
-- [`security.md`](security.md): كل بند أمني ومكانه في الكود.
-- [`../supabase/README.md`](../supabase/README.md): الجداول وسياسات RLS.
-- [`../judge/README.md`](../judge/README.md): تنصيب خدمة التصحيح على VPS.
+- [`backend.md`](backend.md) — تفاصيل مسارات الـ API الـ 21 ومحرك التصحيح وكشف التشابه.
+- [`frontend.md`](frontend.md) — خريطة صفحات الواجهة والاتصال بالـ API.
+- [`security.md`](security.md) — مصفوفة التهديدات والحماية ومراجعات الاختراق.
+- [`../backend/NEON-MIGRATION.md`](../backend/NEON-MIGRATION.md) — توثيق الانتقال إلى Neon Postgres والمصادقة.
+- [`../security/README.md`](../security/README.md) — دليل تشغيل خدمة التصحيح المعزولة بـ Docker على VPS.
 - [`demo-script.md`](demo-script.md) · [`submission-checklist.md`](submission-checklist.md)
