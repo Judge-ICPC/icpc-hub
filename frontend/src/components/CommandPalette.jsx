@@ -10,6 +10,7 @@ export const OPEN_PALETTE_EVENT = 'icpc:open-palette';
 const PAGES = [
   { to: '/problems', label: 'بنك المسائل', keywords: 'problems bank practice' },
   { to: '/contest', label: 'المحاكاة الحية', keywords: 'contest live scoreboard' },
+  { to: '/cf-postmortem', label: 'تحليل Codeforces', keywords: 'codeforces postmortem cf analysis radar whatif' },
   { to: '/duel', label: 'تحدي 1 ضد 1', keywords: 'duel 1v1 challenge' },
   { to: '/leaderboard', label: 'لوحة الترتيب', keywords: 'leaderboard ranking' },
   { to: '/path', label: 'مسار التعلّم', keywords: 'learning path roadmap' },
@@ -106,8 +107,8 @@ export default function CommandPalette() {
           else navigate('/problems');
         },
       },
-      { id: 'act:theme', group: 'إجراءات', label: t('تبديل الثيم (فاتح / داكن)'), hint: 'theme dark light', run: toggleTheme },
-      { id: 'act:lang', group: 'إجراءات', label: t('تبديل اللغة (عربي / English)'), hint: 'language arabic english', run: toggleLanguage },
+      { id: 'act:theme', group: 'إجراءات', label: t('تبديل الثيم (فاتح / داكن)'), hint: 'theme dark light', run: () => toggleTheme() },
+      { id: 'act:lang', group: 'إجراءات', label: t('تبديل اللغة (عربي / English)'), hint: 'language arabic english', run: () => toggleLanguage({ animate: true }) },
     ],
     [t, navigate, problems],
   );

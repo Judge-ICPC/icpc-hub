@@ -57,6 +57,27 @@ button {
   outline-offset: 2px;
 }
 
+/* انتقالات دائرية للوضع وتلاشي ناعم للغة via View Transitions API */
+html[data-vt='theme']::view-transition-old(root),
+html[data-vt='theme']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-vt='theme']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-vt='theme']::view-transition-new(root) {
+  z-index: 2;
+}
+
+html[data-vt='lang']::view-transition-old(root),
+html[data-vt='lang']::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* أرقام لاتينية بعرض ثابت عشان الجداول والعدادات */
 .num {
   font-family: var(--font-display);
@@ -2903,34 +2924,79 @@ button {
   }
 }
 
-/* زرار تبديل اللغة (عربي / English) */
-/* الاسم العربي للزرار بيتعرض بخط عربي حتى وإحنا على الواجهة الإنجليزي */
-.lang-switch span[lang='ar'] {
-  font-family: var(--font-ar);
-}
-
+/* مبدّل اللغة المقطّع مع مؤشر نابض متحرك (EN | عربي) */
 .lang-switch {
-  gap: 7px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+  backdrop-filter: blur(10px);
   font-family: var(--font-display, inherit);
-  letter-spacing: 0.02em;
 }
 
-.lang-switch__code {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 5px;
-  font-size: 10.5px;
+.lang-switch__opt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 27px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
   font-weight: 700;
-  color: var(--accent);
-  background: rgba(34, 211, 174, 0.12);
-  border: 1px solid rgba(34, 211, 174, 0.28);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.16s ease;
 }
 
-.lang-switch:hover .lang-switch__code {
+.lang-switch__opt[lang='ar'] {
+  font-family: var(--font-ar);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.lang-switch__opt:hover {
+  color: var(--text);
+}
+
+.lang-switch__opt--active,
+.lang-switch__opt--active:hover {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .lang-switch__opt--active,
+:root[data-theme='light'] .lang-switch__opt--active:hover {
+  color: #062820;
+}
+
+.lang-switch__thumb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
   background: rgba(34, 211, 174, 0.2);
+  border: 1px solid rgba(34, 211, 174, 0.45);
+  box-shadow: 0 2px 10px -2px rgba(34, 211, 174, 0.25);
+}
+
+:root[data-theme='light'] .lang-switch__thumb {
+  background: rgba(13, 148, 136, 0.14);
+  border-color: rgba(13, 148, 136, 0.42);
+}
+
+.lang-switch__short {
+  display: none;
 }
 
 /* زرار اللغة في شاشة الدخول: فوق يمين الكارت (بيتقلب مع الاتجاه) */
@@ -2938,10 +3004,18 @@ button {
   position: relative;
 }
 
-/* زرار الوضع (فاتح / داكن): نفس شكل زرار اللغة */
+/* زرار الوضع (فاتح / داكن): أيقونة متفاعلة داخل كبسولة زجاجية */
 .theme-switch {
   gap: 7px;
   font-family: inherit;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+}
+
+.theme-switch:hover {
+  border-color: var(--accent-line);
+  background: rgba(34, 211, 174, 0.1);
 }
 
 .theme-switch svg {
@@ -2949,8 +3023,15 @@ button {
   color: var(--accent);
 }
 
+.theme-switch__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .theme-switch--icon {
-  width: 34px;
+  width: 33px;
+  height: 33px;
   padding-inline: 0;
   justify-content: center;
 }
@@ -2958,14 +3039,21 @@ button {
 /* زراير شاشة الدخول: جنب بعض */
 
 @media (max-width: 560px) {
-  /* الهيدر على الموبايل ضيّق: نشيل نص الزراير ونسيب الأيقونة وكود اللغة */
+  .lang-switch__full {
+    display: none;
+  }
+  .lang-switch__short {
+    display: inline;
+  }
+  .lang-switch__opt {
+    min-width: 28px;
+    padding: 0 8px;
+  }
+  /* الهيدر على الموبايل ضيّق: نشيل نص الثيم ونسيب الأيقونة والمبدّل المضغوط */
   .landing__nav-actions {
     gap: 6px;
   }
-  .landing__nav-actions .theme-switch span {
-    display: none;
-  }
-  .landing__nav-actions .lang-switch > span[lang] {
+  .landing__nav-actions .theme-switch > span:not(.theme-switch__icon) {
     display: none;
   }
   .landing__brand .brand__img {
@@ -2994,11 +3082,8 @@ button {
     flex: 1 1 0;
     justify-content: center;
   }
-  /* زرار الوضع وزرار اللغة: أيقونات بس على الموبايل عشان الشريط ما يفيضش */
-  .topbar .theme-switch > span {
-    display: none;
-  }
-  .topbar .lang-switch > span:not(.lang-switch__code) {
+  /* زرار الوضع: أيقونة بس على الموبايل عشان الشريط ما يفيضش */
+  .topbar .theme-switch > span:not(.theme-switch__icon) {
     display: none;
   }
   /* بلوك العنوان بيلاقي مكانه وينقص بـ … بدل ما يفيض أفقيًا */
@@ -3051,8 +3136,7 @@ button {
     text-overflow: ellipsis;
   }
   /* نفس الحكاية في هيدر الصفحة الرئيسية */
-  .landing__nav-actions .theme-switch > span,
-  .landing__nav-actions .lang-switch > span:not(.lang-switch__code) {
+  .landing__nav-actions .theme-switch > span:not(.theme-switch__icon) {
     display: none;
   }
   .landing__nav {

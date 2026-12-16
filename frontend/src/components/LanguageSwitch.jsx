@@ -1,26 +1,59 @@
+import { useId } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage, setLanguage } from '../i18n/index.js';
 
+const OPTS = [
+  { code: 'en', label: 'EN', short: 'EN', aria: 'Switch to English', lang: 'en' },
+  { code: 'ar', label: 'عربي', short: 'ع', aria: 'التبديل إلى العربية', lang: 'ar' },
+];
+
 /**
- * زرار تبديل اللغة: بيعرض اللغة اللي هتتفعّل عند الضغط (EN أو العربية).
+ * مبدّل لغة مقطّع بمؤشر نابض منزلق (EN | عربي) مع View Transition ناعم عند الضغط.
  * بيحفظ الاختيار في localStorage (والإنجليزي هو الافتراضي لأي زيارة جديدة).
  */
 export default function LanguageSwitch({ className = '' }) {
   const lang = useLanguage();
-  const next = lang === 'ar' ? 'en' : 'ar';
-  const label = next === 'en' ? 'English' : 'العربية';
-  const aria = next === 'en' ? 'Switch to English' : 'التبديل إلى العربية';
+  const reduceMotion = useReducedMotion();
+  const thumbId = useId();
 
   return (
-    <button
-      type="button"
-      className={`btn btn--ghost btn--sm lang-switch ${className}`.trim()}
-      onClick={() => setLanguage(next)}
-      aria-label={aria}
-      title={aria}
-      lang={next}
+    <div
+      role="group"
+      aria-label={lang === 'ar' ? 'تبديل اللغة' : 'Switch language'}
+      dir="ltr"
+      className={`lang-switch ${className}`.trim()}
     >
-      <span className="lang-switch__code" aria-hidden="true">{next.toUpperCase()}</span>
-      <span lang={next}>{label}</span>
-    </button>
+      {OPTS.map((opt) => {
+        const active = lang === opt.code;
+        return (
+          <button
+            key={opt.code}
+            type="button"
+            className={`lang-switch__opt${active ? ' lang-switch__opt--active' : ''}`}
+            onClick={() => {
+              if (!active) setLanguage(opt.code, { animate: true });
+            }}
+            aria-pressed={active}
+            aria-label={opt.aria}
+            title={opt.aria}
+            lang={opt.lang}
+          >
+            {active &&
+              (reduceMotion ? (
+                <span className="lang-switch__thumb" aria-hidden="true" />
+              ) : (
+                <motion.span
+                  layoutId={thumbId}
+                  className="lang-switch__thumb"
+                  aria-hidden="true"
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                />
+              ))}
+            <span className="lang-switch__full">{opt.label}</span>
+            <span className="lang-switch__short" aria-hidden="true">{opt.short}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

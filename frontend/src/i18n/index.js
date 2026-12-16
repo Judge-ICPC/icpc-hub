@@ -38,9 +38,7 @@ export function getLanguage() {
   return current;
 }
 
-export function setLanguage(next) {
-  const lang = next === 'ar' ? 'ar' : 'en';
-  if (lang === current) return;
+function commitLanguage(lang) {
   current = lang;
   try {
     globalThis.localStorage?.setItem(LANG_KEY, lang);
@@ -51,8 +49,38 @@ export function setLanguage(next) {
   listeners.forEach((fn) => fn());
 }
 
-export function toggleLanguage() {
-  setLanguage(current === 'en' ? 'ar' : 'en');
+export function setLanguage(next, { animate = false } = {}) {
+  const lang = next === 'ar' ? 'ar' : 'en';
+  if (lang === current) return;
+
+  const canAnimate =
+    animate &&
+    typeof document !== 'undefined' &&
+    typeof document.startViewTransition === 'function' &&
+    !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+  if (!canAnimate) {
+    commitLanguage(lang);
+    return;
+  }
+
+  const root = document.documentElement;
+  root.setAttribute('data-vt', 'lang');
+  try {
+    const vt = document.startViewTransition(() => {
+      commitLanguage(lang);
+    });
+    vt.finished.finally(() => {
+      if (root.getAttribute('data-vt') === 'lang') root.removeAttribute('data-vt');
+    });
+  } catch {
+    if (root.getAttribute('data-vt') === 'lang') root.removeAttribute('data-vt');
+    commitLanguage(lang);
+  }
+}
+
+export function toggleLanguage(options) {
+  setLanguage(current === 'en' ? 'ar' : 'en', options);
 }
 
 function subscribe(fn) {

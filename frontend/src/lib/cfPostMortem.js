@@ -397,3 +397,156 @@ export function nextContestPlan(analysis, members = []) {
     checkpointCount: checkpoint === 'compile' ? compile : wrong,
   };
 }
+
+const clampScore = (value, min = 0, max = 100) => Math.max(min, Math.min(max, value));
+
+/**
+ * محاكاة What-If: بتحسب النتيجة البديلة لو الفريق تفادى محاولات غلط معينة
+ * أو قفل مسألة فخ (أو صعبة) في دقيقة محددة — نفس قاعدة جزاء ICPC الحقيقية.
+ */
+export function simulateWhatIf(analysis, overrides = {}) {
+  const problems = Array.isArray(analysis?.problems) ? analysis.problems : [];
+  const durationMin = Math.max(1, Math.round((Number(analysis?.contest?.durationSec) || 0) / 60));
+  const dropWrong = overrides?.dropWrong ?? {};
+  const crackTrap = overrides?.crackTrap ?? null;
+
+  const actualSolved = problems.filter((p) => p.solved).length;
+  const actualPenalty = problems.reduce((sum, p) => sum + (p.solved ? p.penaltyMin ?? 0 : 0), 0);
+
+  let simulatedSolved = 0;
+  let simulatedPenalty = 0;
+  let wrongPenaltySaved = 0;
+
+  const perProblem = problems.map((p) => {
+    if (p.solved) {
+      const requested = Math.floor(Number(dropWrong[p.index]) || 0);
+      const removed = clampScore(requested, 0, p.wrongBeforeAc ?? 0);
+      const basePenalty = p.penaltyMin ?? 0;
+      const saved = removed * PENALTY_PER_WRONG;
+      const simPenalty = Math.max(0, basePenalty - saved);
+      simulatedSolved += 1;
+      simulatedPenalty += simPenalty;
+      wrongPenaltySaved += Math.max(0, basePenalty - simPenalty);
+      return {
+        index: p.index,
+        wasSolved: true,
+        simSolved: true,
+        removedWrong: removed,
+        actualPenalty: basePenalty,
+        simPenalty,
+        savedMinutes: Math.max(0, basePenalty - simPenalty),
+      };
+    }
+
+    if (crackTrap && crackTrap.index === p.index && (p.attempts ?? 0) > 0) {
+      const rawAt = Number.isFinite(Number(crackTrap.atMin)) ? Number(crackTrap.atMin) : durationMin;
+      const atMin = clampScore(Math.round(rawAt), 1, durationMin);
+      const simPenalty = atMin + PENALTY_PER_WRONG * (p.wrongBeforeAc ?? 0);
+      simulatedSolved += 1;
+      simulatedPenalty += simPenalty;
+      return {
+        index: p.index,
+        wasSolved: false,
+        simSolved: true,
+        crackedAtMin: atMin,
+        actualPenalty: 0,
+        simPenalty,
+        savedMinutes: 0,
+      };
+    }
+
+    return {
+      index: p.index,
+      wasSolved: false,
+      simSolved: false,
+      removedWrong: 0,
+      actualPenalty: 0,
+      simPenalty: 0,
+      savedMinutes: 0,
+    };
+  });
+
+  return {
+    actualSolved,
+    simulatedSolved,
+    solvedDelta: simulatedSolved - actualSolved,
+    actualPenalty,
+    simulatedPenalty,
+    penaltyDelta: simulatedPenalty - actualPenalty,
+    savedMinutes: actualPenalty - simulatedPenalty,
+    wrongPenaltySaved,
+    perProblem,
+  };
+}
+
+/**
+ * رادار كيمياء وأسلوب الفريق (5 محاور من 0 لـ 100) مشتق بالكامل من التسليمات الحقيقية.
+ */
+export function computeTeamChemistry(analysis, members = []) {
+  const problems = Array.isArray(analysis?.problems) ? analysis.problems : [];
+  const rows = Array.isArray(analysis?.rows) ? analysis.rows : [];
+  const rawDuration = Number(analysis?.contest?.durationSec) || 0;
+  const durationSec = Math.max(1, rawDuration);
+  const problemsCount = analysis?.problemsCount ?? problems.length;
+
+  const solvedProblems = problems.filter((p) => p.solved && Number.isFinite(p.firstSolveSec));
+  const solvedCount = analysis?.solvedCount ?? solvedProblems.length;
+  const touchedCount = problems.filter((p) => (p.attempts ?? 0) > 0).length;
+  const attemptsWithoutCe = rows.filter((r) => r.group !== 'compile' && r.group !== 'pending').length;
+
+  const avgSolveSec = solvedProblems.length
+    ? solvedProblems.reduce((sum, p) => sum + p.firstSolveSec, 0) / solvedProblems.length
+    : durationSec;
+  const speed =
+    solvedCount > 0 && rawDuration > 0
+      ? clampScore(Math.round((1 - avgSolveSec / durationSec) * 115))
+      : 0;
+
+  const accuracy =
+    attemptsWithoutCe > 0 ? clampScore(Math.round((solvedCount / attemptsWithoutCe) * 100)) : 0;
+
+  const coverage =
+    problemsCount > 0 ? clampScore(Math.round((touchedCount / problemsCount) * 100)) : 0;
+
+  const longestIdleSec = (analysis?.idle?.[0]?.minutes ?? 0) * 60;
+  const tempo =
+    touchedCount > 0 && rawDuration > 0
+      ? clampScore(Math.round((1 - longestIdleSec / durationSec) * 100))
+      : 0;
+
+  const isTeam = Array.isArray(members) && members.length > 1;
+  let balance = 0;
+  if (isTeam) {
+    const totalAttempts = members.reduce((sum, m) => sum + (m.attempts ?? 0), 0);
+    if (totalAttempts > 0) {
+      const ideal = 1 / members.length;
+      const deviation = members.reduce((sum, m) => sum + Math.abs((m.attempts ?? 0) / totalAttempts - ideal), 0);
+      const maxDev = 2 * (1 - ideal);
+      balance = maxDev > 0 ? clampScore(Math.round((1 - deviation / maxDev) * 100)) : 100;
+    }
+  } else if (touchedCount > 0) {
+    balance = clampScore(Math.round((solvedCount / touchedCount) * 100));
+  }
+
+  const axes = [
+    { key: 'speed', score: speed },
+    { key: 'accuracy', score: accuracy },
+    { key: 'coverage', score: coverage },
+    { key: 'tempo', score: tempo },
+    { key: 'balance', score: balance },
+  ];
+  const overall = Math.round(axes.reduce((sum, axis) => sum + axis.score, 0) / axes.length);
+
+  let archetype = 'rebuilding';
+  if (accuracy >= 70 && overall >= 65) archetype = 'surgical';
+  else if (speed >= 70 && tempo >= 65) archetype = 'sprinter';
+  else if (coverage >= 65 && accuracy < 55) archetype = 'grinder';
+  else if (overall >= 50) archetype = 'balanced';
+
+  return {
+    axes,
+    overall,
+    archetype,
+    isTeam,
+  };
+}

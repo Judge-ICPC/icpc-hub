@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import {
   PENALTY_PER_WRONG,
   analyseContest,
+  computeTeamChemistry,
   nextContestPlan,
   normaliseSubmission,
   perMember,
   performanceTrend,
+  simulateWhatIf,
   verdictGroup,
 } from './cfPostMortem.js';
 import { bankLink, suggestedLevel, topicsForTags } from './cfTags.js';
@@ -263,4 +265,82 @@ test('ربط الوسوم بمواضيع البنك', () => {
   assert.equal(suggestedLevel('F'), 'Hard');
   assert.equal(bankLink('DP', 'Medium'), '/problems?topic=DP&difficulty=Medium');
   assert.equal(bankLink(null, null), '/problems');
+});
+
+test('simulateWhatIf يحسب توفير المحاولات الغلط وفتح مسألة الفخ مع تثبيت الحدود', () => {
+  const analysis = analyseContest({
+    contest,
+    submissions: [
+      sub({ id: 1, index: 'A', verdict: 'WRONG_ANSWER', at: 300 }),
+      sub({ id: 2, index: 'A', verdict: 'WRONG_ANSWER', at: 600 }),
+      sub({ id: 3, index: 'A', verdict: 'OK', at: 1200 }),
+      sub({ id: 4, index: 'B', verdict: 'OK', at: 1800 }),
+      sub({ id: 5, index: 'C', verdict: 'WRONG_ANSWER', at: 2400 }),
+      sub({ id: 6, index: 'C', verdict: 'WRONG_ANSWER', at: 4800 }),
+    ],
+    handles: ['u1'],
+  });
+
+  // أساسي: A=20+40=60، B=30 → مجموع 90 دقيقة ومحلول 2
+  const base = simulateWhatIf(analysis, {});
+  assert.equal(base.actualSolved, 2);
+  assert.equal(base.simulatedSolved, 2);
+  assert.equal(base.actualPenalty, 90);
+  assert.equal(base.simulatedPenalty, 90);
+
+  // إزالة محاولات غلط أكتر من المتاح يتقصّر لحد wrongBeforeAc=2
+  const trimmed = simulateWhatIf(analysis, { dropWrong: { A: 9 } });
+  assert.equal(trimmed.simulatedSolved, 2);
+  assert.equal(trimmed.simulatedPenalty, 50);
+  assert.equal(trimmed.savedMinutes, 40);
+  assert.equal(trimmed.wrongPenaltySaved, 40);
+
+  // فتح مسألة C الفخ في الدقيقة 70 (وعليها 2 غلط قبلها = +40 جزاء)
+  const cracked = simulateWhatIf(analysis, {
+    dropWrong: { A: 1 },
+    crackTrap: { index: 'C', atMin: 70 },
+  });
+  assert.equal(cracked.simulatedSolved, 3);
+  assert.equal(cracked.solvedDelta, 1);
+  assert.equal(cracked.wrongPenaltySaved, 20);
+  // A = 40, B = 30, C = 70 + 40 = 110 → المجموع 180
+  assert.equal(cracked.simulatedPenalty, 180);
+
+  // فتح مسألة ماتلمستش (D) مرفوض
+  const untried = simulateWhatIf(analysis, { crackTrap: { index: 'D', atMin: 50 } });
+  assert.equal(untried.simulatedSolved, 2);
+});
+
+test('computeTeamChemistry يحسب المحاور الخمسة وتوازن الفريق مقابل الفردي', () => {
+  const teamAnalysis = analyseContest({
+    contest,
+    submissions: [
+      sub({ id: 1, handle: 'u1', index: 'A', verdict: 'OK', at: 600 }),
+      sub({ id: 2, handle: 'u2', index: 'B', verdict: 'OK', at: 900 }),
+    ],
+    handles: ['u1', 'u2'],
+  });
+  const balancedMembers = perMember({
+    problems: teamAnalysis.problems,
+    rows: teamAnalysis.rows,
+    handles: ['u1', 'u2'],
+  });
+  const balancedChem = computeTeamChemistry(teamAnalysis, balancedMembers);
+  assert.equal(balancedChem.axes.length, 5);
+  assert.equal(balancedChem.isTeam, true);
+  assert.equal(balancedChem.axes.find((a) => a.key === 'accuracy').score, 100);
+  assert.equal(balancedChem.axes.find((a) => a.key === 'balance').score, 100);
+  assert.equal(balancedChem.archetype, 'surgical');
+
+  const skewedMembers = [
+    { handle: 'u1', attempts: 10 },
+    { handle: 'u2', attempts: 0 },
+  ];
+  const skewedChem = computeTeamChemistry(teamAnalysis, skewedMembers);
+  assert.equal(skewedChem.axes.find((a) => a.key === 'balance').score, 0);
+
+  const emptyChem = computeTeamChemistry({}, []);
+  assert.equal(emptyChem.overall, 0);
+  assert.equal(emptyChem.archetype, 'rebuilding');
+  assert.equal(emptyChem.axes.every((a) => a.score === 0), true);
 });

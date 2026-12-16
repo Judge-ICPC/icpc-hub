@@ -134,4 +134,43 @@ export default {
     'We cannot reach Codeforces right now. Try again shortly.',
   'حصلت مشكلة وإحنا بنجيب البيانات من Codeforces. جرّب تاني.':
     'Something went wrong while fetching from Codeforces. Try again.',
+
+  // ---- التجربة السريعة + محاكي What-If + رادار كيمياء الفريق ----
+  'جرّب جولة حقيقية بضغطة واحدة:': 'Try a real contest in one click:',
+  'WorldQuant #2261 · ثنائي': 'WorldQuant #2261 · Duo',
+  'WorldQuant #2261 · فردي': 'WorldQuant #2261 · Solo',
+  'DeepInfra #2271 · ثنائي': 'DeepInfra #2271 · Duo',
+  'محاكي What-If للجزاء والترتيب': 'What-If penalty & standing simulator',
+  'اختبر لو كنت تفاديت محاولة غلط أو قفلت مسألة الفخ — الأرقام بتتحدث لحظيًا بنفس قاعدة ICPC.':
+    'See what happens if you avoided rejected attempts or cracked a stalled problem — updated live with ICPC rules.',
+  'إعادة ضبط': 'Reset',
+  'النتيجة الفعلية': 'Actual',
+  'بعد المحاكاة': 'Simulated',
+  'توفير من الأخطاء: −{m} د': 'Retry penalty saved: -{m}m',
+  'مسألة {i}': 'Problem {i}',
+  'غلط قبل الحل ({c})': 'Wrong before AC ({c})',
+  'تجنّب {r} من {c}': 'Avoid {r} of {c}',
+  'نقص المحاولات الغلط لمسألة {i}': 'Fewer avoided retries for problem {i}',
+  'زود المحاولات الغلط المتجنبة لمسألة {i}': 'More avoided retries for problem {i}',
+  'لو قفلنا مسألة {i}': 'If we solved trap problem {i}',
+  'محاولات عالقة: {a}': 'Stuck attempts: {a}',
+  'في الدقيقة {m} من {total}': 'At minute {m} of {total}',
+  'الجولة دي نضيفة من غير محاولات غلط أو مسائل عالقة — مفيش جزاء يتوفر.':
+    'Clean round with no wrong retries or stalled traps — zero avoidable penalty.',
+  'رادار كيمياء الفريق': 'Team chemistry radar',
+  'تقييم 5 محاور من 0 لـ 100 مبني بالكامل على تسليماتكم الحقيقية.':
+    'Five 0–100 axes computed directly from your actual contest submissions.',
+  'النتيجة الكلية {s}/100': 'Overall {s}/100',
+  'أداء جراحي دقيق': 'Surgical precision',
+  'إيقاع سريع وحسم مبكر': 'Fast sprinter',
+  'نَفَس طويل واستكشاف واسع': 'Relentless grinder',
+  'توازن مستقر': 'Balanced squad',
+  'بناء وتجريب': 'Building momentum',
+  'السرعة': 'Speed',
+  'الدقة': 'Accuracy',
+  'التغطية': 'Coverage',
+  'الإيقاع': 'Tempo',
+  'توازن الفريق': 'Team balance',
+  'نسبة الحسم': 'Closing rate',
+  'مخطط رادار أداء الفريق عبر 5 محاور': '5-axis team performance radar chart',
 };

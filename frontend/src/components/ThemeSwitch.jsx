@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useT } from '../i18n/index.js';
 import { useTheme, toggleTheme } from '../theme/index.js';
 
@@ -19,26 +20,55 @@ function MoonIcon() {
 }
 
 /**
- * زرار تبديل الوضع (فاتح / داكن) بنفس شكل زرار اللغة.
+ * زرار تبديل الوضع (فاتح / داكن) مع انتقال دائري من موقع الضغط وأيقونة متبدّلة بسلاسة.
  * بيعرض الوضع اللي هيتفعّل عند الضغط، والاختيار بيتحفظ في localStorage.
  * iconOnly للأماكن الضيقة (هيدر القائمة الجانبية).
  */
 export default function ThemeSwitch({ className = '', iconOnly = false }) {
   const theme = useTheme();
   const t = useT();
+  const reduceMotion = useReducedMotion();
   const next = theme === 'dark' ? 'light' : 'dark';
   const label = next === 'light' ? t('فاتح') : t('داكن');
   const aria = next === 'light' ? t('التبديل إلى الوضع الفاتح') : t('التبديل إلى الوضع الداكن');
+
+  function handleClick(e) {
+    let origin;
+    if (e && (e.clientX || e.clientY)) {
+      origin = { x: e.clientX, y: e.clientY };
+    } else if (e?.currentTarget?.getBoundingClientRect) {
+      const r = e.currentTarget.getBoundingClientRect();
+      origin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    toggleTheme(origin);
+  }
 
   return (
     <button
       type="button"
       className={`btn btn--ghost btn--sm theme-switch ${iconOnly ? 'theme-switch--icon' : ''} ${className}`.trim()}
-      onClick={toggleTheme}
+      onClick={handleClick}
       aria-label={aria}
       title={aria}
     >
-      {next === 'light' ? <SunIcon /> : <MoonIcon />}
+      {reduceMotion ? (
+        <span className="theme-switch__icon">
+          {next === 'light' ? <SunIcon /> : <MoonIcon />}
+        </span>
+      ) : (
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={next}
+            className="theme-switch__icon"
+            initial={{ rotate: -80, scale: 0.55, opacity: 0 }}
+            animate={{ rotate: 0, scale: 1, opacity: 1 }}
+            exit={{ rotate: 80, scale: 0.55, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+          >
+            {next === 'light' ? <SunIcon /> : <MoonIcon />}
+          </motion.span>
+        </AnimatePresence>
+      )}
       {!iconOnly && <span>{label}</span>}
     </button>
   );

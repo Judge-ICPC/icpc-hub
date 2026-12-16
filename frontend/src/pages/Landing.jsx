@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import Brand from '../components/Brand';
 import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
 import {
@@ -157,8 +157,9 @@ function HeroHorizon() {
   );
 }
 
-/** رسم توضيحي مصغّر لتحليل جولة Codeforces داخل كارت البينتو الأول. */
+/** رسم توضيحي تفاعلي مصغّر لتحليل جولة Codeforces داخل كارت البينتو الأول. */
 function PostMortemMiniVisual({ t }) {
+  const [activeIdx, setActiveIdx] = useState(null);
   const dots = [
     { x: 46, y: 26, kind: 'ok', label: 'A · 0:09' },
     { x: 108, y: 50, kind: 'bad', label: 'B · WA' },
@@ -169,14 +170,27 @@ function PostMortemMiniVisual({ t }) {
     { x: 320, y: 98, kind: 'trap', label: 'D · Trap' },
     { x: 378, y: 98, kind: 'trap', label: 'D · WA' },
   ];
+  const activeDot = activeIdx !== null ? dots[activeIdx] : null;
   return (
-    <div className="lp-bento-pm" aria-hidden="true">
+    <div className="lp-bento-pm">
       <div className="lp-bento-pm__pills">
         <span className="lp-mini-pill lp-mini-pill--accent" dir="ltr">Penalty −60m</span>
         <span className="lp-mini-pill">{t('فترة خمول 34د')}</span>
         <span className="lp-mini-pill lp-mini-pill--warn">{t('مصيدة 95د')}</span>
+        <span
+          className={`lp-mini-pill${activeDot ? ' lp-mini-pill--focus' : ''}`}
+          dir={activeDot ? 'ltr' : undefined}
+        >
+          {activeDot ? activeDot.label : t('قف على أي نقطة')}
+        </span>
       </div>
-      <svg className="lp-bento-pm__svg" viewBox="0 0 430 122" fill="none">
+      <svg
+        className="lp-bento-pm__svg"
+        viewBox="0 0 430 122"
+        fill="none"
+        role="img"
+        aria-label={t('تحليل جولة الفريق بعد Codeforces')}
+      >
         {[26, 50, 74, 98].map((y, idx) => (
           <g key={y}>
             <line x1="28" x2="412" y1={y} y2={y} stroke="rgba(255,255,255,0.08)" strokeDasharray="3 4" />
@@ -186,18 +200,39 @@ function PostMortemMiniVisual({ t }) {
           </g>
         ))}
         <rect x="256" y="16" width="64" height="92" rx="6" fill="rgba(232,178,74,0.08)" stroke="rgba(232,178,74,0.28)" strokeDasharray="2 3" />
-        {dots.map((d, i) => (
-          <circle
-            key={i}
-            cx={d.x}
-            cy={d.y}
-            r={d.kind === 'ok' ? 5.5 : 4.5}
-            fill={d.kind === 'ok' ? '#22d3ae' : d.kind === 'trap' ? '#e8b24a' : '#f2645a'}
-          />
-        ))}
+        {dots.map((d, i) => {
+          const isActive = activeIdx === i;
+          return (
+            <circle
+              key={d.label + '-' + i}
+              cx={d.x}
+              cy={d.y}
+              r={isActive ? (d.kind === 'ok' ? 7.5 : 6.5) : (d.kind === 'ok' ? 5.5 : 4.5)}
+              fill={d.kind === 'ok' ? '#22d3ae' : d.kind === 'trap' ? '#e8b24a' : '#f2645a'}
+              stroke={isActive ? '#ffffff' : 'transparent'}
+              strokeWidth={isActive ? 2 : 0}
+              tabIndex={0}
+              role="button"
+              aria-label={d.label}
+              onMouseEnter={() => setActiveIdx(i)}
+              onMouseLeave={() => setActiveIdx((cur) => (cur === i ? null : cur))}
+              onFocus={() => setActiveIdx(i)}
+              onBlur={() => setActiveIdx((cur) => (cur === i ? null : cur))}
+              onClick={() => setActiveIdx((cur) => (cur === i ? null : i))}
+            >
+              <title>{d.label}</title>
+            </circle>
+          );
+        })}
       </svg>
     </div>
   );
+}
+
+function onBentoPointerMove(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 }
 
 export default function Landing() {
@@ -458,7 +493,18 @@ export default function Landing() {
                       className={`lp-stage__tab${heroTab === tab.id ? ' lp-stage__tab--active' : ''}`}
                       onClick={() => setHeroTab(tab.id)}
                     >
-                      {tab.label}
+                      {heroTab === tab.id &&
+                        (reduceMotion ? (
+                          <span className="lp-stage__tab-pill" aria-hidden="true" />
+                        ) : (
+                          <motion.span
+                            layoutId="lp-workbench-tab"
+                            className="lp-stage__tab-pill"
+                            aria-hidden="true"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          />
+                        ))}
+                      <span>{tab.label}</span>
                     </button>
                   ))}
                 </div>
@@ -466,16 +512,26 @@ export default function Landing() {
               </div>
 
               <div className="lp-stage__body" role="tabpanel">
-                {heroTab === 'bank' && (
-                  <ProblemBankPreview
-                    problems={problems}
-                    loading={problemsLoading}
-                    failed={problemsFailed}
-                    judgingOn={judgingOn}
-                  />
-                )}
-                {heroTab === 'ide' && <SolvePreview judgingOn={judgingOn} />}
-                {heroTab === 'contest' && <ContestPreview />}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={heroTab}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {heroTab === 'bank' && (
+                      <ProblemBankPreview
+                        problems={problems}
+                        loading={problemsLoading}
+                        failed={problemsFailed}
+                        judgingOn={judgingOn}
+                      />
+                    )}
+                    {heroTab === 'ide' && <SolvePreview judgingOn={judgingOn} />}
+                    {heroTab === 'contest' && <ContestPreview />}
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </motion.div>
           </div>
@@ -499,7 +555,7 @@ export default function Landing() {
 
             <div className="lp-bento">
               {/* 01 · Flagship Codeforces Team Post-Mortem (7 cols) */}
-              <article className="lp-bento__card lp-bento__card--wide">
+              <article className="lp-bento__card lp-bento__card--wide" onPointerMove={onBentoPointerMove}>
                 <div className="lp-bento__meta" dir="ltr">01 · CODEFORCES</div>
                 <h3 className="lp-bento__title">{t('تحليل جولة الفريق بعد Codeforces')}</h3>
                 <p className="lp-bento__desc">
@@ -513,7 +569,7 @@ export default function Landing() {
               </article>
 
               {/* 02 · Interactive IDE (5 cols) */}
-              <article className="lp-bento__card lp-bento__card--narrow">
+              <article className="lp-bento__card lp-bento__card--narrow" onPointerMove={onBentoPointerMove}>
                 <div className="lp-bento__meta" dir="ltr">02 · ONLINE IDE</div>
                 <h3 className="lp-bento__title">{t('محرر كود وتجربة فورية')}</h3>
                 <p className="lp-bento__desc">
@@ -538,7 +594,7 @@ export default function Landing() {
               </article>
 
               {/* 03 · Live ICPC Contest (5 cols) */}
-              <article className="lp-bento__card lp-bento__card--narrow">
+              <article className="lp-bento__card lp-bento__card--narrow" onPointerMove={onBentoPointerMove}>
                 <div className="lp-bento__meta" dir="ltr">03 · LIVE CONTEST</div>
                 <h3 className="lp-bento__title">{t('محاكاة ICPC بوقت حقيقي')}</h3>
                 <p className="lp-bento__desc">
@@ -559,7 +615,7 @@ export default function Landing() {
               </article>
 
               {/* 04 · Coach & Mastery Heatmap (7 cols) */}
-              <article className="lp-bento__card lp-bento__card--wide">
+              <article className="lp-bento__card lp-bento__card--wide" onPointerMove={onBentoPointerMove}>
                 <div className="lp-bento__meta" dir="ltr">04 · TEAM ANALYTICS</div>
                 <h3 className="lp-bento__title">{t('لوحة المدرب وخريطة الإتقان')}</h3>
                 <p className="lp-bento__desc">

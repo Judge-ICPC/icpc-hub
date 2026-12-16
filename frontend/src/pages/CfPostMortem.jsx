@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import AppShell from '../components/AppShell';
-import { analyseContest, nextContestPlan, perMember, performanceTrend } from '../lib/cfPostMortem.js';
+import {
+  analyseContest,
+  computeTeamChemistry,
+  nextContestPlan,
+  perMember,
+  performanceTrend,
+  simulateWhatIf,
+} from '../lib/cfPostMortem.js';
 import { bankLink, suggestedLevel, topicsForTags } from '../lib/cfTags.js';
 import {
   CfError,
@@ -14,6 +22,30 @@ import {
 import { IconAlert, IconBolt, IconCheck, IconClock, IconTarget, IconTrophy, IconUsers } from '../components/Icons';
 import { useT } from '../i18n/index.js';
 import '../styles/cfpostmortem.css';
+
+const QUICK_PRESETS = [
+  {
+    id: 'wq-team',
+    label: 'WorldQuant #2261 · ثنائي',
+    handles: 'tourist, jiangly',
+    contestId: '2261',
+    members: 'tourist, jiangly',
+  },
+  {
+    id: 'wq-solo',
+    label: 'WorldQuant #2261 · فردي',
+    handles: 'tourist',
+    contestId: '2261',
+    members: '',
+  },
+  {
+    id: 'di-team',
+    label: 'DeepInfra #2271 · ثنائي',
+    handles: 'tourist, jiangly',
+    contestId: '2271',
+    members: 'tourist, jiangly',
+  },
+];
 
 const VERDICT_AR = {
   accepted: 'Accepted',
@@ -126,6 +158,307 @@ function Timeline({ analysis, t }) {
   );
 }
 
+/** محاكي What-If: تجنب محاولات الغلط وفتح المسألة المصيدة لحظيًا بقواعد ICPC. */
+function WhatIfSimulator({ analysis, dropWrong, setDropWrong, crackTrap, setCrackTrap, t }) {
+  const sim = useMemo(
+    () => simulateWhatIf(analysis, { dropWrong, crackTrap }),
+    [analysis, dropWrong, crackTrap],
+  );
+  const retryProblems = useMemo(
+    () => (analysis?.problems ?? []).filter((p) => p.solved && (p.wrongBeforeAc ?? 0) > 0),
+    [analysis],
+  );
+  const trapProblem = analysis?.unsolvedWithTime?.[0] ?? null;
+  const durationMin = Math.max(10, Math.round((Number(analysis?.contest?.durationSec) || 0) / 60));
+  const defaultTrapMin = Math.min(
+    durationMin,
+    Math.max(10, trapProblem?.lastAttemptMin || Math.round(durationMin * 0.72)),
+  );
+  const hasOverrides = Object.values(dropWrong).some((v) => v > 0) || Boolean(crackTrap);
+
+  function bumpWrong(index, delta, maxWrong) {
+    setDropWrong((prev) => {
+      const nextVal = Math.max(0, Math.min(maxWrong, (prev[index] ?? 0) + delta));
+      if (nextVal === 0) {
+        const rest = { ...prev };
+        delete rest[index];
+        return rest;
+      }
+      return { ...prev, [index]: nextVal };
+    });
+  }
+
+  return (
+    <section className="cf-card cf-whatif" aria-labelledby="cf-whatif-title">
+      <div className="cf-split-head">
+        <div>
+          <h3 className="cf-h3" id="cf-whatif-title">
+            <IconBolt width={16} height={16} />
+            {t('محاكي What-If للجزاء والترتيب')}
+          </h3>
+          <p className="cf-note">
+            {t('اختبر لو كنت تفاديت محاولة غلط أو قفلت مسألة الفخ — الأرقام بتتحدث لحظيًا بنفس قاعدة ICPC.')}
+          </p>
+        </div>
+        {hasOverrides && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              setDropWrong({});
+              setCrackTrap(null);
+            }}
+          >
+            {t('إعادة ضبط')}
+          </button>
+        )}
+      </div>
+
+      <div className="cf-whatif__compare">
+        <div className="cf-whatif__stat">
+          <span>{t('النتيجة الفعلية')}</span>
+          <strong className="num" dir="ltr">
+            {sim.actualSolved}/{analysis.problemsCount} · {sim.actualPenalty}′
+          </strong>
+        </div>
+        <div className="cf-whatif__arrow" aria-hidden="true">→</div>
+        <div className="cf-whatif__stat cf-whatif__stat--sim">
+          <span>{t('بعد المحاكاة')}</span>
+          <strong className="num" dir="ltr">
+            {sim.simulatedSolved}/{analysis.problemsCount} · {sim.simulatedPenalty}′
+          </strong>
+        </div>
+        <div className="cf-whatif__badges">
+          {sim.solvedDelta > 0 && (
+            <span className="cf-delta cf-delta--up num" dir="ltr">+{sim.solvedDelta} solved</span>
+          )}
+          {sim.wrongPenaltySaved > 0 && (
+            <span className="cf-delta cf-delta--ok num">
+              {t('توفير من الأخطاء: −{m} د', { m: sim.wrongPenaltySaved })}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="cf-whatif__controls">
+        {retryProblems.map((problem) => {
+          const removed = dropWrong[problem.index] ?? 0;
+          return (
+            <div className="cf-whatif__row" key={'wi-' + problem.index}>
+              <div className="cf-whatif__info">
+                <strong>{t('مسألة {i}', { i: problem.index })}</strong>
+                <span>{t('غلط قبل الحل ({c})', { c: problem.wrongBeforeAc })}</span>
+              </div>
+              <div className="cf-stepper">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  aria-label={t('نقص المحاولات الغلط لمسألة {i}', { i: problem.index })}
+                  disabled={removed <= 0}
+                  onClick={() => bumpWrong(problem.index, -1, problem.wrongBeforeAc)}
+                >
+                  −
+                </button>
+                <span className="cf-stepper__val num">
+                  {t('تجنّب {r} من {c}', { r: removed, c: problem.wrongBeforeAc })}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  aria-label={t('زود المحاولات الغلط المتجنبة لمسألة {i}', { i: problem.index })}
+                  disabled={removed >= problem.wrongBeforeAc}
+                  onClick={() => bumpWrong(problem.index, 1, problem.wrongBeforeAc)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        {trapProblem && (
+          <div className="cf-whatif__row cf-whatif__row--trap">
+            <label className="cf-trap-toggle">
+              <input
+                type="checkbox"
+                checked={crackTrap?.index === trapProblem.index}
+                onChange={(e) =>
+                  setCrackTrap(e.target.checked ? { index: trapProblem.index, atMin: defaultTrapMin } : null)
+                }
+              />
+              <span>
+                <strong>{t('لو قفلنا مسألة {i}', { i: trapProblem.index })}</strong>
+                <small>{t('محاولات عالقة: {a}', { a: trapProblem.attempts })}</small>
+              </span>
+            </label>
+            {crackTrap?.index === trapProblem.index && (
+              <div className="cf-trap-slider">
+                <input
+                  type="range"
+                  min={1}
+                  max={durationMin}
+                  value={crackTrap.atMin}
+                  aria-label={t('في الدقيقة {m} من {total}', { m: crackTrap.atMin, total: durationMin })}
+                  onChange={(e) =>
+                    setCrackTrap({ index: trapProblem.index, atMin: Number(e.target.value) })
+                  }
+                />
+                <span className="num">{t('في الدقيقة {m} من {total}', { m: crackTrap.atMin, total: durationMin })}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {retryProblems.length === 0 && !trapProblem && (
+          <p className="cf-note">
+            {t('الجولة دي نضيفة من غير محاولات غلط أو مسائل عالقة — مفيش جزاء يتوفر.')}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const ARCHETYPE_LABELS = {
+  surgical: 'أداء جراحي دقيق',
+  sprinter: 'إيقاع سريع وحسم مبكر',
+  grinder: 'نَفَس طويل واستكشاف واسع',
+  balanced: 'توازن مستقر',
+  rebuilding: 'بناء وتجريب',
+};
+
+/** رادار كيمياء الفريق: 5 محاور من 0 إلى 100 من التسليمات الحقيقية. */
+function TeamChemistryRadar({ analysis, members, t }) {
+  const reduceMotion = useReducedMotion();
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const chem = useMemo(() => computeTeamChemistry(analysis, members), [analysis, members]);
+
+  const axisLabel = (key) => {
+    if (key === 'speed') return t('السرعة');
+    if (key === 'accuracy') return t('الدقة');
+    if (key === 'coverage') return t('التغطية');
+    if (key === 'tempo') return t('الإيقاع');
+    return chem.isTeam ? t('توازن الفريق') : t('نسبة الحسم');
+  };
+
+  const cx = 160;
+  const cy = 142;
+  const R = 86;
+  const n = chem.axes.length;
+
+  const pointAt = (idx, ratio) => {
+    const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
+    return [
+      Number((cx + R * ratio * Math.cos(angle)).toFixed(1)),
+      Number((cy + R * ratio * Math.sin(angle)).toFixed(1)),
+    ];
+  };
+
+  const ringPoints = (ratio) =>
+    Array.from({ length: n }, (_, idx) => pointAt(idx, ratio).join(',')).join(' ');
+  const valuePoints = chem.axes.map((axis, idx) => pointAt(idx, Math.max(0.08, axis.score / 100)));
+  const polygonStr = valuePoints.map((pt) => pt.join(',')).join(' ');
+
+  return (
+    <section className="cf-card cf-radar" aria-labelledby="cf-radar-title">
+      <div className="cf-split-head">
+        <div>
+          <h3 className="cf-h3" id="cf-radar-title">
+            <IconTarget width={16} height={16} />
+            {t('رادار كيمياء الفريق')}
+          </h3>
+          <p className="cf-note">
+            {t('تقييم 5 محاور من 0 لـ 100 مبني بالكامل على تسليماتكم الحقيقية.')}
+          </p>
+        </div>
+        <div className="cf-radar__summary">
+          <span className="cf-pill cf-pill--ok num">
+            {t('النتيجة الكلية {s}/100', { s: chem.overall })}
+          </span>
+          <span className="cf-pill">{t(ARCHETYPE_LABELS[chem.archetype] ?? 'توازن مستقر')}</span>
+        </div>
+      </div>
+
+      <div className="cf-radar__grid">
+        <svg
+          className="cf-radar__svg"
+          viewBox="0 0 320 284"
+          role="img"
+          aria-label={t('مخطط رادار أداء الفريق عبر 5 محاور')}
+        >
+          {[0.25, 0.5, 0.75, 1].map((r) => (
+            <polygon key={r} points={ringPoints(r)} className="cf-radar__ring" />
+          ))}
+          {chem.axes.map((axis, idx) => {
+            const [vx, vy] = pointAt(idx, 1);
+            const [lx, ly] = pointAt(idx, 1.24);
+            return (
+              <g key={axis.key}>
+                <line x1={cx} y1={cy} x2={vx} y2={vy} className="cf-radar__spoke" />
+                <text
+                  x={lx}
+                  y={ly + 4}
+                  textAnchor="middle"
+                  className={`cf-radar__axis-lbl${hoverIdx === idx ? ' cf-radar__axis-lbl--on' : ''}`}
+                >
+                  {axisLabel(axis.key)}
+                </text>
+              </g>
+            );
+          })}
+          {reduceMotion ? (
+            <polygon points={polygonStr} className="cf-radar__poly" />
+          ) : (
+            <motion.polygon
+              points={polygonStr}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              style={{ transformOrigin: `${cx}px ${cy}px` }}
+              className="cf-radar__poly"
+            />
+          )}
+          {valuePoints.map(([px, py], idx) => (
+            <circle
+              key={chem.axes[idx].key}
+              cx={px}
+              cy={py}
+              r={hoverIdx === idx ? 6.5 : 4.5}
+              className="cf-radar__node"
+              tabIndex={0}
+              role="button"
+              aria-label={`${axisLabel(chem.axes[idx].key)}: ${chem.axes[idx].score}/100`}
+              onMouseEnter={() => setHoverIdx(idx)}
+              onMouseLeave={() => setHoverIdx((cur) => (cur === idx ? null : cur))}
+              onFocus={() => setHoverIdx(idx)}
+              onBlur={() => setHoverIdx((cur) => (cur === idx ? null : cur))}
+            />
+          ))}
+        </svg>
+
+        <div className="cf-radar__bars">
+          {chem.axes.map((axis, idx) => (
+            <div
+              key={axis.key}
+              className={`cf-radar__bar-row${hoverIdx === idx ? ' cf-radar__bar-row--on' : ''}`}
+              onMouseEnter={() => setHoverIdx(idx)}
+              onMouseLeave={() => setHoverIdx((cur) => (cur === idx ? null : cur))}
+            >
+              <div className="cf-radar__bar-meta">
+                <span>{axisLabel(axis.key)}</span>
+                <strong className="num" dir="ltr">{axis.score}/100</strong>
+              </div>
+              <div className="cf-radar__track">
+                <span className="cf-radar__fill" style={{ width: `${axis.score}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function CfPostMortem() {
   const t = useT();
   const [handles, setHandles] = useState('');
@@ -138,6 +471,8 @@ export default function CfPostMortem() {
   const [report, setReport] = useState(null);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
+  const [dropWrong, setDropWrong] = useState({});
+  const [crackTrap, setCrackTrap] = useState(null);
   const formRef = useRef(null);
   const [params, setParams] = useSearchParams();
 
@@ -159,9 +494,12 @@ export default function CfPostMortem() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function run(event) {
+  async function run(event, presetOverride = null) {
     event?.preventDefault?.();
-    const list = parseHandles(handles);
+    const rawHandles = presetOverride ? presetOverride.handles : handles;
+    const rawContest = presetOverride ? presetOverride.contestId : contestId;
+    const rawMembers = presetOverride ? presetOverride.members : members;
+    const list = parseHandles(rawHandles);
     setFormError(null);
     if (list.length === 0) {
       setFormError(t('اكتب اسم مستخدم واحد على الأقل.'));
@@ -174,7 +512,7 @@ export default function CfPostMortem() {
         return;
       }
     }
-    const contestError = validateContestId(contestId);
+    const contestError = validateContestId(rawContest);
     if (contestError) {
       setFormError(t(contestError));
       return;
@@ -184,9 +522,11 @@ export default function CfPostMortem() {
     setError(null);
     setReport(null);
     setProgress(null);
+    setDropWrong({});
+    setCrackTrap(null);
     try {
-      const { contest, problems } = await fetchContest(contestId.trim());
-      const { submissions, missingHandles, historyByHandle } = await fetchContestSubmissions(list, contestId.trim(), {
+      const { contest, problems } = await fetchContest(rawContest.trim());
+      const { submissions, missingHandles, historyByHandle } = await fetchContestSubmissions(list, rawContest.trim(), {
         onProgress: (p) => setProgress(p),
       });
       if (missingHandles.length === list.length) {
@@ -197,7 +537,7 @@ export default function CfPostMortem() {
         submissions,
         handles: list,
         memberNames: Object.fromEntries(
-          members
+          String(rawMembers ?? '')
             .split(/[\n,،]+/)
             .map((item) => item.trim())
             .filter(Boolean)
@@ -214,7 +554,7 @@ export default function CfPostMortem() {
         rows: analysisResult.rows,
         handles: list,
       });
-      const trend = performanceTrend(historyByHandle ?? {}, { excludeContestId: contestId.trim() });
+      const trend = performanceTrend(historyByHandle ?? {}, { excludeContestId: rawContest.trim() });
       const plan = nextContestPlan(analysisResult, memberRows);
       setReport({ analysis: analysisResult, missingHandles, contest, members: memberRows, trend, plan });
       setStatus('done');
@@ -311,6 +651,26 @@ export default function CfPostMortem() {
           {status === 'loading' ? t('بنجيب البيانات…') : t('اعمل التحليل')}
         </button>
       </form>
+
+      <div className="cf-presets">
+        <span className="cf-presets__label">{t('جرّب جولة حقيقية بضغطة واحدة:')}</span>
+        {QUICK_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className="chip"
+            disabled={status === 'loading'}
+            onClick={() => {
+              setHandles(preset.handles);
+              setContestId(preset.contestId);
+              setMembers(preset.members);
+              run(null, preset);
+            }}
+          >
+            {t(preset.label)}
+          </button>
+        ))}
+      </div>
 
       {formError && (
         <p className="cf-formerror" role="alert">
@@ -419,6 +779,18 @@ export default function CfPostMortem() {
               <small>{t('من أول محاولة لآخرها')}</small>
             </div>
           </section>
+
+          <div className="cf-lab-grid">
+            <WhatIfSimulator
+              analysis={analysis}
+              dropWrong={dropWrong}
+              setDropWrong={setDropWrong}
+              crackTrap={crackTrap}
+              setCrackTrap={setCrackTrap}
+              t={t}
+            />
+            <TeamChemistryRadar analysis={analysis} members={report?.members ?? []} t={t} />
+          </div>
 
           <section className="cf-card" aria-labelledby="cf-timeline-title">
             <h3 className="cf-h3" id="cf-timeline-title">

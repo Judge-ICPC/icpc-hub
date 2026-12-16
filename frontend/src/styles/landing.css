@@ -397,11 +397,6 @@ html[dir='rtl'] .lp-progress {
   .lp .lp-nav__cta {
     display: none;
   }
-
-  /* زرار اللغة: الكود بس (EN/عربي) على الشاشات الضيقة */
-  .lp-nav .lang-switch > span:last-child {
-    display: none;
-  }
 }
 
 /* ---------- الهيرو التحريري المتمركز + مسرح العرض السينمائي ---------- */
@@ -936,6 +931,39 @@ html[lang='en'] .lp-section__title {
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.lp-bento__card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.lp-bento__card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(34, 211, 174, 0.13),
+    transparent 65%
+  );
+  transition: opacity 0.24s ease;
+}
+
+.lp-bento__card:hover::after {
+  opacity: 1;
+}
+
+:root[data-theme='light'] .lp-bento__card::after {
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(13, 148, 136, 0.1),
+    transparent 65%
+  );
+}
+
 :root[data-theme='light'] .lp-bento__card {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -1049,6 +1077,18 @@ html[lang='en'] .lp-section__title {
 
 .lp-bento-pm__svg line {
   stroke: var(--border-strong);
+}
+
+.lp-bento-pm__svg circle {
+  cursor: pointer;
+  transition: r 0.15s ease, opacity 0.15s ease;
+  outline: none;
+}
+
+.lp-mini-pill--focus {
+  border-color: var(--accent-line);
+  background: rgba(34, 211, 174, 0.16);
+  color: var(--text);
 }
 
 .lp-bento-ide {
@@ -2261,6 +2301,8 @@ html[lang='en'] .lp-footer__col h3 {
 }
 
 .lp-stage__tab {
+  position: relative;
+  z-index: 1;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -2270,7 +2312,7 @@ html[lang='en'] .lp-footer__col h3 {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .lp-stage__tab:hover {
@@ -2279,8 +2321,16 @@ html[lang='en'] .lp-footer__col h3 {
 
 .lp-stage__tab--active {
   color: var(--text);
+}
+
+.lp-stage__tab-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
-  border-color: var(--accent-line);
+  border: 1px solid var(--accent-line);
+  box-shadow: inset 0 1px 0 rgba(var(--tint), 0.08);
 }
 
 .lp-stage__body .pv-window {
