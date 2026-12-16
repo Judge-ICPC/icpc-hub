@@ -4,6 +4,12 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 
 import Brand from '../components/Brand';
 import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
 import {
+  BlurText,
+  ConstellationCanvas,
+  Magnetic,
+  NumberTicker,
+} from '../components/MotionKit';
+import {
   IconArrow,
   IconCheck,
   IconClock,
@@ -230,9 +236,124 @@ function PostMortemMiniVisual({ t }) {
 }
 
 function onBentoPointerMove(e) {
+  if (e.pointerType === 'touch') return;
   const rect = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  e.currentTarget.style.setProperty('--mx', `${px}px`);
+  e.currentTarget.style.setProperty('--my', `${py}px`);
+  const rx = ((py / Math.max(1, rect.height) - 0.5) * -4.4).toFixed(2);
+  const ry = ((px / Math.max(1, rect.width) - 0.5) * 4.4).toFixed(2);
+  e.currentTarget.style.setProperty('--rx', `${rx}deg`);
+  e.currentTarget.style.setProperty('--ry', `${ry}deg`);
+}
+
+function onBentoPointerLeave(e) {
+  e.currentTarget.style.setProperty('--rx', '0deg');
+  e.currentTarget.style.setProperty('--ry', '0deg');
+}
+
+/** محرر مصغّر تفاعلي في البطاقة الثانية: يحاكي تجميع وتشغيل العينات والقبول. */
+function MiniIdeRunner({ t }) {
+  const [phase, setPhase] = useState('accepted');
+  const timersRef = useRef([]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  function runSample() {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    setPhase('compiling');
+    timersRef.current.push(window.setTimeout(() => setPhase('testing'), 420));
+    timersRef.current.push(window.setTimeout(() => setPhase('accepted'), 960));
+  }
+
+  const busy = phase === 'compiling' || phase === 'testing';
+  const progress = phase === 'compiling' ? '42%' : phase === 'testing' ? '78%' : '100%';
+
+  return (
+    <div className="lp-bento-ide">
+      <div className="lp-bento-ide__bar" dir="ltr">
+        <span>main.cpp</span>
+        <button
+          type="button"
+          className="lp-mini-pill lp-mini-pill--accent lp-bento-ide__run"
+          disabled={busy}
+          onClick={runSample}
+          aria-label={t('جرّب التشغيل')}
+        >
+          {busy ? t('جاري التشغيل…') : 'Run Ctrl↵'}
+        </button>
+      </div>
+      <div className="lp-bento-ide__prog" aria-hidden="true">
+        <span
+          className={`lp-bento-ide__prog-fill${busy ? ' lp-bento-ide__prog-fill--busy' : ''}`}
+          style={{ width: progress }}
+        />
+      </div>
+      <div className="lp-bento-ide__verdict">
+        <span className={`badge ${busy ? 'lp-mini-badge--busy' : 'badge--live'}`}>
+          {busy ? <IconClock width={12} height={12} /> : <IconCheck width={12} height={12} />}
+          {phase === 'compiling'
+            ? t('جاري التجميع…')
+            : phase === 'testing'
+              ? t('فحص العينات 2/2…')
+              : t('مقبول')}
+        </span>
+        <span className="num" dir="ltr">
+          {phase === 'compiling'
+            ? 'g++17 -O2'
+            : phase === 'testing'
+              ? 'sample 2/2'
+              : '42ms · 3.1MB · +100'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function formatContestClock(totalSec) {
+  const safe = Math.max(0, totalSec);
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/** ساعة عدّ تنازلي حية في البطاقة الثالثة تحاكي زمن مسابقة ICPC. */
+function MiniContestClock({ t }) {
+  const reduceMotion = useReducedMotion();
+  const [sec, setSec] = useState(2 * 3600 + 14 * 60 + 36);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const id = window.setInterval(() => {
+      setSec((prev) => (prev > 60 ? prev - 1 : 2 * 3600 + 14 * 60 + 36));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [reduceMotion]);
+
+  return (
+    <div className="lp-bento-contest">
+      <div className="lp-bento-contest__head">
+        <div className="lp-bento-contest__timer num" dir="ltr">
+          {formatContestClock(sec)}
+        </div>
+        <span className="lp-live-pill">
+          <span className="lp-live-dot" aria-hidden="true" />
+          {t('مباشر')}
+        </span>
+      </div>
+      <div className="lp-bento-contest__cells" dir="ltr">
+        <span className="cell cell--first">A · 0:12</span>
+        <span className="cell cell--solved">B · 0:31</span>
+        <span className="cell cell--tried">C · −1</span>
+      </div>
+    </div>
+  );
 }
 
 export default function Landing() {
@@ -384,6 +505,7 @@ export default function Landing() {
       <main id="lp-main">
         {/* ============ Band 1: الهيرو التحريري المتمركز + مسرح العرض السينمائي ============ */}
         <section className="lp-hero">
+          <ConstellationCanvas />
           <HeroHorizon />
 
           <div className="lp__container lp-hero__stack">
@@ -412,9 +534,13 @@ export default function Landing() {
                   C++17 · Python · Java
                 </span>
                 <h1 className="lp-title">
-                  <span className="lp-title__muted">{t('من أول مسألة')}</span>
+                  <span className="lp-title__muted">
+                    <BlurText text={t('من أول مسألة')} />
+                  </span>
                   <br />
-                  <em>{t('لحد لوحة النتائج النهائية')}</em>
+                  <em>
+                    <BlurText text={t('لحد لوحة النتائج النهائية')} delay={0.14} />
+                  </em>
                 </h1>
               </div>
 
@@ -423,13 +549,15 @@ export default function Landing() {
               </p>
 
               <div className="lp-cta">
-                <Link to="/login?mode=register&role=student" className="lp-btn-white lp-btn-white--lg">
-                  {t('ابدأ التدريب')}
-                  <span className="lp-arrow-swap" aria-hidden="true">
-                    <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__a" />
-                    <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__b" />
-                  </span>
-                </Link>
+                <Magnetic>
+                  <Link to="/login?mode=register&role=student" className="lp-btn-white lp-btn-white--lg">
+                    {t('ابدأ التدريب')}
+                    <span className="lp-arrow-swap" aria-hidden="true">
+                      <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__a" />
+                      <IconArrow width={15} height={15} className="lp-icon-arrow lp-arrow-swap__b" />
+                    </span>
+                  </Link>
+                </Magnetic>
                 <Link to="/cf-postmortem" className="lp-btn-glass">
                   {t('جرّب تحليل Codeforces')}
                 </Link>
@@ -443,18 +571,24 @@ export default function Landing() {
                 <dl className="lp-metrics">
                   {problemsCount && (
                     <div className="lp-metrics__item">
-                      <dt className="num" dir="ltr">{problemsCount}</dt>
+                      <dt className="num" dir="ltr">
+                        <NumberTicker value={stats.problems} />
+                      </dt>
                       <dd>{t('مسألة منشورة في البنك')}</dd>
                     </div>
                   )}
                   {testsCount && (
                     <div className="lp-metrics__item">
-                      <dt className="num" dir="ltr">{testsCount}</dt>
+                      <dt className="num" dir="ltr">
+                        <NumberTicker value={stats.tests} />
+                      </dt>
                       <dd>{t('اختبار بيتحسب عليه الحل')}</dd>
                     </div>
                   )}
                   <div className="lp-metrics__item">
-                    <dt className="num" dir="ltr">{Number(stats?.contests) > 0 ? contestsCount : '3'}</dt>
+                    <dt className="num" dir="ltr">
+                      <NumberTicker value={Number(stats?.contests) > 0 ? Number(stats.contests) : 3} />
+                    </dt>
                     <dd>{Number(stats?.contests) > 0 ? t('مسابقة عامة') : t('لغات برمجة مدعومة')}</dd>
                   </div>
                 </dl>
@@ -475,6 +609,7 @@ export default function Landing() {
               animate={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.72, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             >
+              <span className="lp-workbench__beam" aria-hidden="true" />
               <div className="lp-workbench__chrome">
                 <div className="lp-dots" aria-hidden="true">
                   <span /><span /><span />
@@ -555,7 +690,11 @@ export default function Landing() {
 
             <div className="lp-bento">
               {/* 01 · Flagship Codeforces Team Post-Mortem (7 cols) */}
-              <article className="lp-bento__card lp-bento__card--wide" onPointerMove={onBentoPointerMove}>
+              <article
+                className="lp-bento__card lp-bento__card--wide"
+                onPointerMove={onBentoPointerMove}
+                onPointerLeave={onBentoPointerLeave}
+              >
                 <div className="lp-bento__meta" dir="ltr">01 · CODEFORCES</div>
                 <h3 className="lp-bento__title">{t('تحليل جولة الفريق بعد Codeforces')}</h3>
                 <p className="lp-bento__desc">
@@ -569,24 +708,17 @@ export default function Landing() {
               </article>
 
               {/* 02 · Interactive IDE (5 cols) */}
-              <article className="lp-bento__card lp-bento__card--narrow" onPointerMove={onBentoPointerMove}>
+              <article
+                className="lp-bento__card lp-bento__card--narrow"
+                onPointerMove={onBentoPointerMove}
+                onPointerLeave={onBentoPointerLeave}
+              >
                 <div className="lp-bento__meta" dir="ltr">02 · ONLINE IDE</div>
                 <h3 className="lp-bento__title">{t('محرر كود وتجربة فورية')}</h3>
                 <p className="lp-bento__desc">
                   {t('تشغيل الأمثلة أو مدخل مخصص قبل التسليم الرسمي مع حفظ تلقائي للمسودات.')}
                 </p>
-                <div className="lp-bento-ide" aria-hidden="true">
-                  <div className="lp-bento-ide__bar" dir="ltr">
-                    <span>main.cpp</span>
-                    <span className="lp-mini-pill lp-mini-pill--accent">Run Ctrl↵</span>
-                  </div>
-                  <div className="lp-bento-ide__verdict">
-                    <span className="badge badge--live">
-                      <IconCheck width={12} height={12} /> {t('مقبول')}
-                    </span>
-                    <span className="num" dir="ltr">42ms · 3.1MB · +100</span>
-                  </div>
-                </div>
+                <MiniIdeRunner t={t} />
                 <Link to="/problems" className="lp-feature__cta">
                   {t('افتح بنك المسائل')}
                   <IconArrow width={15} height={15} className="lp-icon-arrow" />
@@ -594,20 +726,17 @@ export default function Landing() {
               </article>
 
               {/* 03 · Live ICPC Contest (5 cols) */}
-              <article className="lp-bento__card lp-bento__card--narrow" onPointerMove={onBentoPointerMove}>
+              <article
+                className="lp-bento__card lp-bento__card--narrow"
+                onPointerMove={onBentoPointerMove}
+                onPointerLeave={onBentoPointerLeave}
+              >
                 <div className="lp-bento__meta" dir="ltr">03 · LIVE CONTEST</div>
                 <h3 className="lp-bento__title">{t('محاكاة ICPC بوقت حقيقي')}</h3>
                 <p className="lp-bento__desc">
                   {t('تايمر فعلي وترتيب بالحلول والجزاء (+20) مع تجميد اللوحة قبل النهاية.')}
                 </p>
-                <div className="lp-bento-contest" aria-hidden="true">
-                  <div className="lp-bento-contest__timer num" dir="ltr">02:14:36</div>
-                  <div className="lp-bento-contest__cells" dir="ltr">
-                    <span className="cell cell--first">A · 0:12</span>
-                    <span className="cell cell--solved">B · 0:31</span>
-                    <span className="cell cell--tried">C · −1</span>
-                  </div>
-                </div>
+                <MiniContestClock t={t} />
                 <Link to="/contest" className="lp-feature__cta">
                   {t('افتح المحاكاة الحية')}
                   <IconArrow width={15} height={15} className="lp-icon-arrow" />
@@ -615,7 +744,11 @@ export default function Landing() {
               </article>
 
               {/* 04 · Coach & Mastery Heatmap (7 cols) */}
-              <article className="lp-bento__card lp-bento__card--wide" onPointerMove={onBentoPointerMove}>
+              <article
+                className="lp-bento__card lp-bento__card--wide"
+                onPointerMove={onBentoPointerMove}
+                onPointerLeave={onBentoPointerLeave}
+              >
                 <div className="lp-bento__meta" dir="ltr">04 · TEAM ANALYTICS</div>
                 <h3 className="lp-bento__title">{t('لوحة المدرب وخريطة الإتقان')}</h3>
                 <p className="lp-bento__desc">

@@ -215,6 +215,11 @@ export default {
   'فترة خمول 34د': '34m idle gap',
   'مصيدة 95د': '95m trap',
   'قف على أي نقطة': 'Hover any dot',
+  'جاري التشغيل…': 'Running…',
+  'جرّب التشغيل': 'Run sample test',
+  'جاري التجميع…': 'Compiling…',
+  'فحص العينات 2/2…': 'Testing samples 2/2…',
+  'مباشر': 'LIVE',
   'محرر كود وتجربة فورية': 'Interactive IDE & sample runner',
   'تشغيل الأمثلة أو مدخل مخصص قبل التسليم الرسمي مع حفظ تلقائي للمسودات.':
     'Run sample tests or custom input before official submission with local draft autosave.',

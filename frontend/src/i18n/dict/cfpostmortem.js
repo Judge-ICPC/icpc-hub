@@ -161,6 +161,7 @@ export default {
   'تقييم 5 محاور من 0 لـ 100 مبني بالكامل على تسليماتكم الحقيقية.':
     'Five 0–100 axes computed directly from your actual contest submissions.',
   'النتيجة الكلية {s}/100': 'Overall {s}/100',
+  'النتيجة الكلية': 'Overall',
   'أداء جراحي دقيق': 'Surgical precision',
   'إيقاع سريع وحسم مبكر': 'Fast sprinter',
   'نَفَس طويل واستكشاف واسع': 'Relentless grinder',

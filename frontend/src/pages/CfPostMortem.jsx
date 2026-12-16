@@ -20,6 +20,7 @@ import {
   validateHandle,
 } from '../lib/codeforces.js';
 import { IconAlert, IconBolt, IconCheck, IconClock, IconTarget, IconTrophy, IconUsers } from '../components/Icons';
+import { NumberTicker } from '../components/MotionKit';
 import { useT } from '../i18n/index.js';
 import '../styles/cfpostmortem.css';
 
@@ -341,9 +342,9 @@ function TeamChemistryRadar({ analysis, members, t }) {
     return chem.isTeam ? t('توازن الفريق') : t('نسبة الحسم');
   };
 
-  const cx = 160;
-  const cy = 142;
-  const R = 86;
+  const cx = 190;
+  const cy = 144;
+  const R = 80;
   const n = chem.axes.length;
 
   const pointAt = (idx, ratio) => {
@@ -373,7 +374,7 @@ function TeamChemistryRadar({ analysis, members, t }) {
         </div>
         <div className="cf-radar__summary">
           <span className="cf-pill cf-pill--ok num">
-            {t('النتيجة الكلية {s}/100', { s: chem.overall })}
+            {t('النتيجة الكلية')} <NumberTicker value={chem.overall} />/100
           </span>
           <span className="cf-pill">{t(ARCHETYPE_LABELS[chem.archetype] ?? 'توازن مستقر')}</span>
         </div>
@@ -382,7 +383,7 @@ function TeamChemistryRadar({ analysis, members, t }) {
       <div className="cf-radar__grid">
         <svg
           className="cf-radar__svg"
-          viewBox="0 0 320 284"
+          viewBox="0 0 380 288"
           role="img"
           aria-label={t('مخطط رادار أداء الفريق عبر 5 محاور')}
         >
@@ -391,14 +392,17 @@ function TeamChemistryRadar({ analysis, members, t }) {
           ))}
           {chem.axes.map((axis, idx) => {
             const [vx, vy] = pointAt(idx, 1);
-            const [lx, ly] = pointAt(idx, 1.24);
+            const [lx, ly] = pointAt(idx, 1.22);
+            const dx = lx - cx;
+            const anchor = Math.abs(dx) < 12 ? 'middle' : dx > 0 ? 'start' : 'end';
+            const xNudge = Math.abs(dx) < 12 ? 0 : dx > 0 ? 5 : -5;
             return (
               <g key={axis.key}>
                 <line x1={cx} y1={cy} x2={vx} y2={vy} className="cf-radar__spoke" />
                 <text
-                  x={lx}
+                  x={lx + xNudge}
                   y={ly + 4}
-                  textAnchor="middle"
+                  textAnchor={anchor}
                   className={`cf-radar__axis-lbl${hoverIdx === idx ? ' cf-radar__axis-lbl--on' : ''}`}
                 >
                   {axisLabel(axis.key)}
@@ -765,17 +769,23 @@ export default function CfPostMortem() {
             </div>
             <div className="cf-kpi">
               <span className="cf-kpi__label">{t('الجزاء التقديري')}</span>
-              <strong className="cf-kpi__num">{analysis.penaltyTotal}′</strong>
+              <strong className="cf-kpi__num">
+                <NumberTicker value={analysis.penaltyTotal} />′
+              </strong>
               <small>{t('دقايق الحل + ٢٠ لكل محاولة مرفوضة قبل الحل')}</small>
             </div>
             <div className="cf-kpi">
               <span className="cf-kpi__label">{t('عدد المحاولات')}</span>
-              <strong className="cf-kpi__num">{analysis.attemptsTotal}</strong>
+              <strong className="cf-kpi__num">
+                <NumberTicker value={analysis.attemptsTotal} />
+              </strong>
               <small>{t('{w} مرفوضة', { w: analysis.attemptsTotal - analysis.solvedCount })}</small>
             </div>
             <div className="cf-kpi">
               <span className="cf-kpi__label">{t('وقت نشاط')}</span>
-              <strong className="cf-kpi__num">{Math.round(analysis.activeSec / 60)}′</strong>
+              <strong className="cf-kpi__num">
+                <NumberTicker value={Math.round(analysis.activeSec / 60)} />′
+              </strong>
               <small>{t('من أول محاولة لآخرها')}</small>
             </div>
           </section>

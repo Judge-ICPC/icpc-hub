@@ -1,0 +1,313 @@
+import { useEffect, useRef } from 'react';
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from 'motion/react';
+
+const SEED_COUNT = 36;
+
+/**
+ * شبكة رسم بياني خوارزمية متحركة لخلفية الهيرو (Graph Constellation):
+ * عقد تطفو ببطء وحواف تتوهّج عند اقتراب المؤشر، مع احترام prefers-reduced-motion وتبديل الثيم.
+ */
+export function ConstellationCanvas({ className = 'lp-constellation' }) {
+  const canvasRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = canvas?.parentElement;
+    if (!canvas || !host) return undefined;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    let width = 0;
+    let height = 0;
+    let rafId = 0;
+    const pointer = { x: -9999, y: -9999, active: false };
+
+    const nodes = Array.from({ length: SEED_COUNT }, (_, i) => {
+      const rx = ((i * 73 + 19) % 97) / 97;
+      const ry = ((i * 41 + 31) % 89) / 89;
+      const angle = ((i * 137.5) * Math.PI) / 180;
+      const speed = 0.14 + (i % 5) * 0.04;
+      return {
+        nx: rx,
+        ny: ry,
+        x: 0,
+        y: 0,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 1.4 + (i % 3) * 0.55,
+      };
+    });
+
+    function resize() {
+      const rect = host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const prevW = width;
+      const prevH = height;
+      width = Math.max(1, Math.round(rect.width));
+      height = Math.max(1, Math.round(rect.height));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      for (const n of nodes) {
+        if (prevW === 0 || prevH === 0) {
+          n.x = n.nx * width;
+          n.y = n.ny * height;
+        } else {
+          n.x = (n.x / prevW) * width;
+          n.y = (n.y / prevH) * height;
+        }
+      }
+    }
+
+    function drawFrame() {
+      ctx.clearRect(0, 0, width, height);
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const rgb = isLight ? '13, 148, 136' : '34, 211, 174';
+      const linkDist = 132;
+      const pointerDist = 175;
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        const a = nodes[i];
+        if (!reduceMotion) {
+          a.x += a.vx;
+          a.y += a.vy;
+          if (a.x < 12 || a.x > width - 12) a.vx *= -1;
+          if (a.y < 12 || a.y > height - 12) a.vy *= -1;
+          a.x = Math.max(8, Math.min(width - 8, a.x));
+          a.y = Math.max(8, Math.min(height - 8, a.y));
+        }
+
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > linkDist * linkDist) continue;
+          const alpha = (1 - Math.sqrt(d2) / linkDist) * (isLight ? 0.18 : 0.22);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        let focus = 0;
+        if (pointer.active) {
+          const pdx = a.x - pointer.x;
+          const pdy = a.y - pointer.y;
+          const pd = Math.hypot(pdx, pdy);
+          if (pd < pointerDist) {
+            focus = 1 - pd / pointerDist;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.strokeStyle = `rgba(6, 182, 212, ${(focus * (isLight ? 0.35 : 0.45)).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r + focus * 1.4, 0, Math.PI * 2);
+        const dotAlpha = (isLight ? 0.28 : 0.34) + focus * 0.52;
+        ctx.fillStyle = `rgba(${rgb}, ${dotAlpha.toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+
+    function loop() {
+      if (!document.hidden) drawFrame();
+      if (!reduceMotion) {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    }
+
+    function onPointerMove(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        pointer.active = false;
+        return;
+      }
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+    }
+
+    function onVisibilityChange() {
+      if (!document.hidden && reduceMotion) drawFrame();
+    }
+
+    resize();
+    if (reduceMotion) {
+      drawFrame();
+    } else {
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    ro?.observe(host);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [reduceMotion]);
+
+  return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
+}
+
+/**
+ * كشف نصي ضبابي متدرّج كلمة بكلمة بدون تكسير الحروف العربية المتصلة.
+ */
+export function BlurText({ text, delay = 0, step = 0.045, className = '' }) {
+  const reduceMotion = useReducedMotion();
+  const str = String(text ?? '');
+  if (reduceMotion || !str) {
+    return className ? <span className={className}>{str}</span> : str;
+  }
+
+  const tokens = str.split(/(\s+)/);
+  let wordIndex = 0;
+
+  return (
+    <span className={className || undefined}>
+      {tokens.map((tok, i) => {
+        if (!tok || /^\s+$/.test(tok)) return tok;
+        const currentIdx = wordIndex;
+        wordIndex += 1;
+        return (
+          <motion.span
+            key={`${currentIdx}-${tok}`}
+            style={{ display: 'inline-block' }}
+            initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{
+              duration: 0.5,
+              delay: delay + currentIdx * step,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            {tok}
+          </motion.span>
+        );
+      })}
+    </span>
+  );
+}
+
+/**
+ * حاوية مغناطيسية مرنة تجذب زر الـ CTA بلطف نحو المؤشر (مع إيقافها تحت تقليل الحركة).
+ */
+export function Magnetic({ children, strength = 0.22, max = 9, className = '' }) {
+  const reduceMotion = useReducedMotion();
+  const ref = useRef(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 280, damping: 20, mass: 0.25 });
+  const sy = useSpring(y, { stiffness: 280, damping: 20, mass: 0.25 });
+
+  if (reduceMotion) {
+    return (
+      <span className={className || undefined} style={{ display: 'inline-flex' }}>
+        {children}
+      </span>
+    );
+  }
+
+  function handlePointerMove(e) {
+    const el = ref.current;
+    if (!el || e.pointerType === 'touch') return;
+    const rect = el.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
+    x.set(Math.max(-max, Math.min(max, dx)));
+    y.set(Math.max(-max, Math.min(max, dy)));
+  }
+
+  function handlePointerLeave() {
+    x.set(0);
+    y.set(0);
+  }
+
+  return (
+    <motion.span
+      ref={ref}
+      className={className || undefined}
+      style={{ x: sx, y: sy, display: 'inline-flex' }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+function formatTickValue(val, format) {
+  const rounded = Math.round(val);
+  return format ? rounded.toLocaleString('en-US') : String(rounded);
+}
+
+/**
+ * عدّاد رقمي سلس يبدأ عند دخول العنصر في مجال الرؤية (مع احترام reduced-motion).
+ */
+export function NumberTicker({ value, format = true, className = '' }) {
+  const num = Number(value);
+  const finite = Number.isFinite(num);
+  const reduceMotion = useReducedMotion();
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.3 });
+  const prevRef = useRef(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !finite) return undefined;
+    if (reduceMotion) {
+      el.textContent = formatTickValue(num, format);
+      prevRef.current = num;
+      return undefined;
+    }
+    if (!isInView) return undefined;
+
+    const from = prevRef.current;
+    const controls = animate(from, num, {
+      duration: 0.85,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (latest) => {
+        if (ref.current) ref.current.textContent = formatTickValue(latest, format);
+      },
+      onComplete: () => {
+        prevRef.current = num;
+      },
+    });
+
+    return () => controls.stop();
+  }, [num, finite, format, isInView, reduceMotion]);
+
+  return (
+    <span ref={ref} className={className || undefined}>
+      {finite ? formatTickValue(reduceMotion ? num : 0, format) : '—'}
+    </span>
+  );
+}
