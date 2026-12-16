@@ -3,8 +3,8 @@
 الملف ده مكتوب عشان توصيل محرك تصحيح حقيقي (VPS بـ Docker، أو Piston مستضاف)
 يبقى **تغيير إعدادات + تشغيل تحقق واحد**، مش شغل جديد.
 
-الكود اللي بيتكلم مع الـ host: `backend/src/judge/judgeService.js`.
-التحقق من الرد وتسجيل النتيجة: `backend/src/judge/worker.js` و`verdict.js`.
+الكود اللي بيتكلم مع الـ host: `server/src/judge/judgeService.js`.
+التحقق من الرد وتسجيل النتيجة: `server/src/judge/worker.js` و`verdict.js`.
 
 ## ٠) القرار: إيه اللي بيحكم دلوقتي وليه
 
@@ -37,7 +37,7 @@
 
 يعني على Python الحديثة ثانية كاملة وعشرين بتضيع في تشغيل المفسّر قبل أول
 سطر من كود الطالب. مسألة بحد ثانيتين كانت بتحكم على حل بايثون سليم بـTLE.
-عشان كده الحدود بتتعاير في `backend/src/judge/limits.js`: Python ×٣ وقت،
+عشان كده الحدود بتتعاير في `server/src/judge/limits.js`: Python ×٣ وقت،
 Java ×٢ وأرضية ذاكرة ٥١٢ ميجا للـJVM، وبحد أقصى ١٥ ثانية و١٠٢٤ ميجا.
 المعايرة بتحصل **قبل** أي محرك، فنفس الأرقام بتروح لـJudge0 وللـjudge
 service بتاعنا — ونفس الحل بياخد نفس الحكم على الاتنين.
@@ -101,7 +101,7 @@ service بتاعنا — ونفس الحل بياخد نفس الحكم على �
 
 ## ٢) اللغات
 
-المعرّفات اللي الـ API بيبعتها ثابتة، ومربوطة في `backend/src/judge/languages.js`:
+المعرّفات اللي الـ API بيبعتها ثابتة، ومربوطة في `server/src/judge/languages.js`:
 
 | المعرّف | اللغة | اسم الملف | صورة Docker |
 | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ service بتاعنا — ونفس الحل بياخد نفس الحكم على �
 ## ٥) تشغيل التحقق الواحد (بعد أي تغيير في الـ host)
 
 ```bash
-cd backend && set -a; . ./.env; set +a
+cd server && set -a; . ./.env; set +a
 
 # ١) المحرك شغال؟
 curl -s -H "authorization: Bearer $JUDGE_SERVICE_TOKEN" "$JUDGE_SERVICE_URL/healthz"
@@ -168,7 +168,7 @@ curl -s -H "authorization: Bearer $JUDGE_SERVICE_TOKEN" "$JUDGE_SERVICE_URL/heal
 ده الشكل اللي بيشتغل من غير ما نستضيف حاجة. `ce.judge0.com` خدمة عامة مجانية
 من غير مفتاح، بترجّع verdict حقيقي + وقت + ذاكرة.
 
-الملف: `backend/src/judge/judge0.js`. الإعداد:
+الملف: `server/src/judge/judge0.js`. الإعداد:
 
 | المتغير | القيمة |
 | --- | --- |

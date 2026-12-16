@@ -2,6 +2,29 @@
 
 All notable changes to ICPC Hub are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.7.0] - 2026-12-15
+
+### Added
+
+- بنك المسائل: 504 مسألة جديدة (1010 إجمالًا) مع 3727 تست و1512 تلميح، كلها عدّت فحص خط الإنتاج (حل مرجعي ضد حل ساذج + ترجمة كاملة)
+- التحدي المباشر (Live Duel): اتنين على نفس المسألة، والفايز بيتحسب من التسليمات مش من العميل (migration 0011)
+- وضع الفريق: مسابقة داخلية بين أعضاء فريق واحد (migration 0012)
+- خريطة المهارات وأرقام المنصة
+
+### Fixed
+
+- رسالة تأكيد الإيميل بعد التسجيل، ومطابقة الـhandle بالظبط
+- السايدبار ودرج الموبايل بقوا بسكرول داخلي، وكود البداية مابقاش قالب BFS على كل مسألة
+- كشف الغش بقى له تاب واضح، وعداد النتائج بقى يعكس الفلتر، وتعرض حدود الزمن من نص القيود
+
+
+### Added
+
+- feat(web): مراجعة متباعدة — المسألة اللي تغلط فيها بترجع للمراجعة بعد يوم، وبعد أسبوع، وبعد شهر لحد ما تحلها صح، مع صفحة `/review` بتوري المستحق النهارده والمفاهيم اللي وراه
+- feat(web): PWA — manifest وservice worker وكاش لهيكل التطبيق والمسائل اللي اتفتحت، وشريط أوفلاين واضح، وتسخين حزم الصفحات عشان المنصة تشتغل في القاعة لو النت قطع
+
 ## [0.1.0] - 2026-12-14
 
 First tagged release. The platform is deployed at <https://icpc-hub.vercel.app> with the API at <https://icpc-hub-api.vercel.app>, a 500-problem bank in Supabase, a coach dashboard, a live contest simulation, and an Arabic-first RTL interface with an English switch.

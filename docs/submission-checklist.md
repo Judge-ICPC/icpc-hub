@@ -20,7 +20,7 @@
   ليه: من غيره مفيش تسجيل ولا تسليم ولا محاكاة، والمنصة كلها في وضع الديمو.
   الخطوات: مشروع جديد، تأكيد إن `pgcrypto` متاح (الميجريشن `0001_schema.sql` بيستخدم `gen_random_bytes` ومش بينشئ الـ extension)، وبعدين `supabase link --project-ref <REF>` و`supabase db push` (0001 ثم 0002 ثم 0003، مرة واحدة، مش idempotent).
   اتعمل: المشروع متوصل (`steyqdnnwnbgrfixvzcx`) والميجريشنز مطبقة، والـ API بيرد من `https://icpc-hub-api.vercel.app`.
-  تفاصيل: [`../backend/supabase/README.md`](../backend/supabase/README.md).
+  تفاصيل: [`../supabase/README.md`](../supabase/README.md).
 - [x] **الـ API على استضافة بتشغل Node 20**
   ليه: الواجهة على Vercel لوحدها مش كفاية، محرك التصحيح والـ API محتاجين عملية Node مستمرة.
   المطلوب: المتغيرات الأربعة الإجبارية (`SUPABASE_URL` · `SUPABASE_ANON_KEY` · `SUPABASE_SERVICE_ROLE_KEY` · `JUDGE_SERVICE_TOKEN`)، و`ALLOWED_ORIGINS` فيها أصل الواجهة الحقيقي، و`TRUST_PROXY` متحدد في الإنتاج، و`NODE_ENV=production`.
@@ -32,7 +32,7 @@
   ليه: النشرة العامة بتصحح دلوقتي على `ce.judge0.com` المجاني (`JUDGE_BACKEND=judge0`)، وده معناه إن كود الطالب ومدخلات التستات المخفية بتعدي على خدمة عامة. الـ VPS هو البديل اللي ما بيطلّعش حاجة برّه، وبيدّي تحكم في الوقت والذاكرة والصور.
   الحالة (14 ديسمبر 2026): التصحيح شغّال على الخدمة العامة — تسليمة C++17 على «فاتورة الكهرباء» رجعت `Accepted — 12/12`. البند ده بقى ترقية اختيارية مش شرط للتسليم.
   الخطوات: مستخدم خدمة مش root، Docker، بناء الصور الثلاثة، `/etc/icpc-hub/judge.env` بتوكن مطابق لـ `JUDGE_SERVICE_TOKEN`، systemd، وبعدها `./smoke-test.sh`. البورت 2358 على `127.0.0.1` بس، والوصول من الـ API بممر آمن.
-  تفاصيل: [`../security/README.md`](../security/README.md).
+  تفاصيل: [`../judge/README.md`](../judge/README.md).
   **القرار مكتوب بالتكلفة والمخاطر:** [`judge-choice.md`](judge-choice.md) — أربع خيارات (VPS ≈5.5€/شهر · `ce.judge0.com` مجاني بس التستات المخفية تطلع لخدمة عامة · Judge0 مستضاف من 45$/شهر · من غير تصحيح على اللايف) وتوصية لكل حالة.
 - [x] **التحقق من الدومين والـ CORS بعد النشر**
   ليه: السيرفر بيرفض يبدأ بـ `ALLOWED_ORIGINS=*`، وبيرفض `localhost` لما `NODE_ENV=production`.
@@ -42,12 +42,12 @@
 
 - [x] **استيراد بنك المسائل في قاعدة البيانات الحقيقية**
   ```bash
-  cd backend
+  cd server
   npm run content:merge -- --dir ../data/problems --out ../content/problems.json
   npm run import:problems -- --file ../content/problems.json --dry-run
   npm run import:problems -- --file ../content/problems.json
   ```
-  اتعمل: 500 مسألة منشورة (3,635 تست · 1,500 تلميح) على 9 مواضيع، والبنك بيظهر كامل على `/problems`.
+  اتعمل: البنك منشور بالكامل على 9 مواضيع، وبيظهر كامل على `/problems`. الأرقام الحقيقية من `/api/stats` — مش أرقام مكتوبة في الدوكس.
 - [x] **مسابقة ديمو شغالة**
   اتعمل: فيه مسابقة واحدة منشورة على المنصة (`/api/stats` بيقول `contests: 1`)؛ اتأكد إن وقتها مناسب ليوم الديمو.
   الخطوات: بعد استيراد البنك، نفّذ `supabase/seed/0002_demo_contest.sql` (بيعمل مسابقة بدأت من ساعتين وهتقفل بعد 3 ساعات، فيها 5 مسائل). لو الديمو في يوم تاني، عدّل وقت البداية والنهاية.
@@ -79,8 +79,8 @@
 ## 6. تنضيف المستندات والأرقام
 
 - [x] **تحديث أعداد الاختبارات في المستندات القديمة**
-  ليه: `backend/backend.md` كان بيقول «33 اختبار» للسيرفر و`backend/supabase/README.md` بيقول «38 اختبار RLS»، والأرقام دي من قبل ما المراحل تتمرج. أرقام الـ RLS تتكتب من آخر تشغيل فعلي مش من الذاكرة.
-  اتعمل (9 ديسمبر 2026): الأرقام اتحدّثت في `README.md` · `backend/backend.md` · `security/security.md` · `backend/supabase/README.md`. آخر تشغيل فعلي على `main`: **244 اختبار للسيرفر** · **80 اختبار للواجهة** · **43 اختبار RLS** · بنك الديمو **20 مسألة / 256 تست كلها ناجحة**.
+  ليه: `docs/backend.md` كان بيقول «33 اختبار» للسيرفر و`supabase/README.md` بيقول «38 اختبار RLS»، والأرقام دي من قبل ما المراحل تتمرج. أرقام الـ RLS تتكتب من آخر تشغيل فعلي مش من الذاكرة.
+  اتعمل (9 ديسمبر 2026): الأرقام اتحدّثت في `README.md` · `docs/backend.md` · `docs/security.md` · `supabase/README.md`. آخر تشغيل فعلي على `main`: **244 اختبار للسيرفر** · **80 اختبار للواجهة** · **43 اختبار RLS** · بنك الديمو **20 مسألة / 256 تست كلها ناجحة**.
 - [ ] **قرار: الترخيص (LICENSE)**
   ليه: مفيش ملف ترخيص في الريبو. لو الريبو هيفضل خاص، عادي. لو هيتفتح، حدد الترخيص قبلها.
 - [ ] **مراجعة روابط المستندات** بعد دمج PR الهوية (#5): لو اللوجو انتقل لـ `public/brand/icpc-hub-logo.png`، استبدل اللوجو في أول README.
@@ -96,7 +96,7 @@ npm test                  # اختبارات المحوّلات
 npm run build             # لازم يخلص بدون أخطاء
 
 # الـ API
-cd backend
+cd server
 npm install
 npm test                  # 248 اختبار
 

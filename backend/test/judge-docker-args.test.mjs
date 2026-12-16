@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dockerArgs, DEFAULT_RUN_AS } from '../../security/dockerArgs.mjs';
+import { dockerArgs, DEFAULT_RUN_AS } from '../../judge/dockerArgs.mjs';
 
 const args = dockerArgs({ name: 'icpc-judge-abcd1234', image: 'icpc-judge-cpp:latest', memMb: 256 });
 const valueOf = (flag) => args[args.indexOf(flag) + 1];

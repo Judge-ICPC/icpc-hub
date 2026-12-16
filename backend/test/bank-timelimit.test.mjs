@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DEFAULT_TIME_LIMIT_MS, timeLimitMsFor } from '../tools/bank/timelimit.mjs';
+import { DEFAULT_TIME_LIMIT_MS, timeLimitMsFor } from '../../tools/bank/timelimit.mjs';
 
 test('بيقرا الحد من نص القيود العربي', () => {
   assert.equal(timeLimitMsFor({ constraints: 'الزمن المتاح: 1 ثانية' }), 1000);

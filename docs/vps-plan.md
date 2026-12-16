@@ -5,7 +5,7 @@
 الواجهة على Vercel مش بتتغير فيها حاجة غير `VITE_API_URL`.
 
 ليه كده؟ الـ worker بتاع التسليمات **جوّه عملية الـ API** (طابور في الذاكرة،
-`backend/src/judge/worker.js`: تزامن 2، طابور 200). يعني الـ API والـ judge
+`server/src/judge/worker.js`: تزامن 2، طابور 200). يعني الـ API والـ judge
 لازم يكونوا جنب بعض على أي حال، والـ judge مش محتاج يطلع على النت خالص.
 
 ```
@@ -46,7 +46,7 @@ chown -R icpc-judge:icpc-judge /opt/icpc-hub/judge
 
 ## 3) الـ judge
 
-التفاصيل الكاملة في `security/README.md`. الخلاصة:
+التفاصيل الكاملة في `judge/README.md`. الخلاصة:
 
 ```bash
 cd /opt/icpc-hub/judge && sudo -u icpc-judge ./build-images.sh   # 3 صور
@@ -162,7 +162,7 @@ ufw enable
    بقت بتفضل عندنا).
 4. **التحقق (نفس الأمر اللي اتشغّل على judge0):**
    ```bash
-   cd backend && JUDGE_BACKEND=docker JUDGE_SERVICE_URL=... JUDGE_SERVICE_TOKEN=... \
+   cd server && JUDGE_BACKEND=docker JUDGE_SERVICE_URL=... JUDGE_SERVICE_TOKEN=... \
      npm run judge:live-check     # 6/6، وكل سطر بيقول backend=docker
    ```
    + تسليم حقيقي من الواجهة، و`journalctl -u icpc-api | grep judge.finished`

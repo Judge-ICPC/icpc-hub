@@ -2,8 +2,8 @@
 /**
  * دمج ملفات بنك المسائل في ملف واحد بالشكل اللي سكريبت الاستيراد بياخده.
  *
- *   node scripts/merge-problem-bank.mjs --dir data/problems --out ../content/problems.json
- *   node scripts/merge-problem-bank.mjs --dir data/problems --dry-run
+ *   node scripts/merge-problem-bank.mjs --dir ../data/problems --out ../content/problems.json
+ *   node scripts/merge-problem-bank.mjs --dir ../data/problems --dry-run
  *
  * ليه؟ بنك المسائل متقسم أربع ملفات (problems / problem_tests /
  * problem_hints / problem_solutions) عشان يبقى سهل مراجعته، والاستيراد
@@ -22,7 +22,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { timeLimitMsFor } from '../tools/bank/timelimit.mjs';
+import { timeLimitMsFor } from '../../tools/bank/timelimit.mjs';
 import {
   problemBankFileSchema,
   HINT_TITLES,
@@ -36,7 +36,7 @@ const getArg = (name, fallback) => {
   return index >= 0 ? args[index + 1] : fallback;
 };
 
-const dir = path.resolve(getArg('dir', 'data/problems'));
+const dir = path.resolve(getArg('dir', '../data/problems'));
 const out = path.resolve(getArg('out', '../content/problems.json'));
 const dryRun = args.includes('--dry-run');
 

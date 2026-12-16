@@ -98,7 +98,7 @@ Judge0 CE العام — `/api/features` بيرجع `judge_backend: judge0` و`j
 ```bash
 # على الـ VPS
 sudo useradd -r -s /usr/sbin/nologin icpc-judge
-cd security && ./build-images.sh          # 3 صور
+cd judge && ./build-images.sh          # 3 صور
 sudo install -d -o icpc-judge /etc/icpc-hub
 # /etc/icpc-hub/judge.env: JUDGE_SERVICE_TOKEN=<نفس التوكن اللي في Vercel>
 sudo systemctl enable --now icpc-judge

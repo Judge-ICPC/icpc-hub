@@ -44,10 +44,10 @@ ICPC Hub منصة واحدة، عربي RTL، فيها الرحلة كاملة �
 
 | الوحدة | إيه اللي فيها | المكان في الكود |
 | --- | --- | --- |
-| **تدريب** | بنك 500 مسألة على 9 مواضيع (سهل 192 · متوسط 234 · صعب 74) بفلترة بالموضوع والمستوى وبحث ونسبة حل، وصفحة حل فيها البيان والعينات والقيود، محرر كود، وتلميحات 3 مستويات بخصم 0/10/20%، وتصحيح على 3,635 تست كيس. وبنك المسائل بقى ثنائي اللغة: 48 مسألة ليها بيان إنجليزي كامل (بيان ومدخلات ومخرجات وقيود وشرح لكل مثال) مع زرار تبديل عربي/إنجليزي في صفحة الحل، والباقي بيترجم دفعة ورا دفعة | `frontend/src/pages/ProblemBank.jsx` · `frontend/src/pages/ProblemSolve.jsx` · `backend/src/routes/problems.js` · `backend/src/routes/submissions.js` |
-| **تحليل (فرق)** | لوحة المدرب: أعضاء نشطين، متوسط نسبة القبول، خريطة إتقان المواضيع لكل عضو، تنبيهات مولّدة من بيانات التدريب، نشاط الأسبوع، وترتيب الفريق | `frontend/src/pages/CoachDashboard.jsx` · `backend/src/routes/teams.js` · `backend/src/lib/` |
-| **محاكاة** | مسابقة بتايمر من وقت البداية والنهاية الحقيقيين، لوحة نتائج ICPC (+20 دقيقة لكل محاولة غلط، وتجميد آخر `freeze_minutes`)، تغذية آخر التسليمات كل 10 ثواني، وحالة كل مسألة | `frontend/src/pages/LiveContest.jsx` · `backend/src/routes/contests.js` · `contestFeed.js` · `leaderboard.js` |
-| **مجتمع** | مراجعات بين الزملاء على الحلول. الـ API موجود، والشاشة لسه معلّمة «قريبًا» على اللاندنج | `backend/src/routes/reviews.js` |
+| **تدريب** | بنك مسائل على 9 مواضيع بفلترة بالموضوع والمستوى وبحث ونسبة حل، وصفحة حل فيها البيان والعينات والقيود، محرر كود، وتلميحات 3 مستويات بخصم 0/10/20%، وتصحيح على تستات المسألة المنشورة. وبنك المسائل ثنائي اللغة (بيان ومدخلات ومخرجات وقيود وشرح لكل مثال) مع زرار تبديل عربي/إنجليزي في صفحة الحل. الأعداد الحقيقية من `GET /api/stats` | `src/pages/ProblemBank.jsx` · `src/pages/ProblemSolve.jsx` · `server/src/routes/problems.js` · `server/src/routes/submissions.js` |
+| **تحليل (فرق)** | لوحة المدرب: أعضاء نشطين، متوسط نسبة القبول، خريطة إتقان المواضيع لكل عضو، تنبيهات مولّدة من بيانات التدريب، نشاط الأسبوع، وترتيب الفريق | `src/pages/CoachDashboard.jsx` · `server/src/routes/teams.js` · `server/src/lib/` |
+| **محاكاة** | مسابقة بتايمر من وقت البداية والنهاية الحقيقيين، لوحة نتائج ICPC (+20 دقيقة لكل محاولة غلط، وتجميد آخر `freeze_minutes`)، تغذية آخر التسليمات كل 10 ثواني، وحالة كل مسألة | `src/pages/LiveContest.jsx` · `server/src/routes/contests.js` · `contestFeed.js` · `leaderboard.js` |
+| **مجتمع** | مراجعات بين الزملاء على الحلول. الـ API موجود، والشاشة لسه معلّمة «قريبًا» على اللاندنج | `server/src/routes/reviews.js` |
 
 ## الستاك
 
@@ -87,7 +87,7 @@ supabase db push          # 0001_schema ثم 0002_rls ثم 0003_submission_hints
 ### 3) الـ API
 
 ```bash
-cd backend
+cd server
 cp .env.example .env      # SUPABASE_URL · SUPABASE_ANON_KEY · SUPABASE_SERVICE_ROLE_KEY · JUDGE_SERVICE_TOKEN
 npm install
 npm run dev               # http://localhost:8787
@@ -98,7 +98,7 @@ npm test
 ### 4) محرك التصحيح (اختياري)
 
 ```bash
-cd security                  # الخطوات الكاملة في security/README.md
+cd judge                  # الخطوات الكاملة في judge/README.md
 ./build-images.sh         # 3 صور: icpc-judge-cpp · icpc-judge-python · icpc-judge-java
 ```
 
@@ -112,28 +112,27 @@ cd security                  # الخطوات الكاملة في security/READM
 
 ```
 icpc-hub/
-├── frontend/                # الواجهة (React + Vite)
-│   ├── src/                 # components · pages · lib · styles · i18n
-│   ├── public/              # أيقونات وخطوط وبراند
-│   ├── scripts/shoot.mjs    # صور لكل الصفحات (puppeteer-core)
-│   ├── frontend.md          # كل صفحة بتقرا من أنهي endpoint
-│   └── vercel.json          # rewrites + security headers
-├── backend/                 # الـ API (Express) وقاعدة البيانات وبنك المسائل
-│   ├── src/routes/          # auth · problems · submissions · contests · teams · reviews · leaderboard · health
-│   ├── src/judge/           # محرك التصحيح من ناحية الـ API: docker · worker · policy
+├── src/                     # الواجهة
+│   ├── components/          # AppShell · Sidebar · Topbar · CodeEditor · ProblemCard · Logo · Icons
+│   ├── pages/               # Landing · Login · ProblemBank · ProblemSolve · CoachDashboard · LiveContest · Profile
+│   ├── lib/                 # api · endpoints · adapters · hooks · session · mode
+│   └── styles/
+├── server/                  # الـ API
+│   ├── src/routes/          # auth · problems · submissions · contests · contestFeed · teams · reviews · leaderboard · features · health
+│   ├── src/judge/           # المحرك: docker · worker (piston ورا فلاج مقفول)
 │   ├── src/similarity/      # كشف التشابه بين التسليمات
 │   ├── src/lib/             # النقاط · الترتيب · لوحة الفريق · المراجعة الساكنة
-│   ├── supabase/            # migrations · seed · اختبارات RLS
-│   ├── data/problems/       # بنك المسائل المحلي
-│   ├── tools/bank/          # أدوات بنك المسائل وحراسه
-│   ├── scripts/             # استيراد ودمج بنك المسائل وأدوات الديمو
-│   ├── test/                # اختبارات الـ API
-│   └── backend.md           # الـ API مسار بمسار
-├── security/                # خدمة التصحيح المعزولة على الـ VPS ووثائق الأمان
-│   ├── Dockerfile.cpp/python/java · runner.py · server.mjs · systemd
-│   ├── README.md            # تنصيب خدمة التصحيح خطوة بخطوة
-│   └── security.md          # كل بند في دليل الأمان ومكانه في الكود
-└── docs/                    # architecture · demo-script · submission-checklist · judge-choice
+│   ├── scripts/             # similarity-report · import-problem-bank · merge-problem-bank · pentest
+│   └── test/                # 244 اختبار
+├── judge/                   # خدمة التصحيح على الـ VPS: Dockerfile.cpp/python/java · runner.py · server.mjs · systemd
+├── supabase/
+│   ├── migrations/          # 0001_schema · 0002_rls · 0003_submission_hints
+│   ├── seed/                # 0001_dev_seed · 0002_demo_contest
+│   └── tests/               # اختبارات RLS على Postgres مؤقت
+├── data/problems/           # بنك ديمو محلي: 20 مسألة · 256 تست · 60 تلميح · 20 حل C++17 + verify.py (بنك الإنتاج كامل في Supabase)
+├── docs/                    # architecture · demo-script · submission-checklist · backend · frontend · security
+├── scripts/shoot.mjs        # صور لكل الصفحات (puppeteer-core)
+└── vercel.json              # rewrites + security headers
 ```
 
 ## المستندات
@@ -143,16 +142,16 @@ icpc-hub/
 | [`docs/architecture.md`](docs/architecture.md) | مخطط المعمارية، تدفق التسليم من الواجهة للسيرفر للـ judge، وجدول متغيرات البيئة |
 | [`docs/demo-script.md`](docs/demo-script.md) | سيناريو ديمو 3 إلى 5 دقايق خطوة بخطوة، مبني على الصفحات الموجودة فعلًا |
 | [`docs/submission-checklist.md`](docs/submission-checklist.md) | اللي ناقص قبل التسليم في الهاكاثون |
-| [`backend/backend.md`](backend/backend.md) | الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل |
-| [`frontend/frontend.md`](frontend/frontend.md) | كل صفحة بتقرا من أنهي endpoint، واللي بيحصل لما الـ API يقع |
-| [`security/security.md`](security/security.md) | كل بند في دليل الأمان ومكانه في الكود |
-| [`backend/supabase/README.md`](backend/supabase/README.md) | الجداول، سياسات RLS، وطريقة التشغيل |
-| [`security/README.md`](security/README.md) | تنصيب خدمة التصحيح على VPS خطوة بخطوة |
+| [`docs/backend.md`](docs/backend.md) | الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل |
+| [`docs/frontend.md`](docs/frontend.md) | كل صفحة بتقرا من أنهي endpoint، واللي بيحصل لما الـ API يقع |
+| [`docs/security.md`](docs/security.md) | كل بند في دليل الأمان ومكانه في الكود |
+| [`supabase/README.md`](supabase/README.md) | الجداول، سياسات RLS، وطريقة التشغيل |
+| [`judge/README.md`](judge/README.md) | تنصيب خدمة التصحيح على VPS خطوة بخطوة |
 | [`docs/judge-choice.md`](docs/judge-choice.md) | قرار محرك التصحيح: VPS ولا Judge0 ولا من غير تصحيح على اللايف — بتكلفة ومخاطر كل خيار |
 
 ## حالة المشروع بصراحة
 
-- **جاهز ومنشور:** الواجهة (7 صفحات عربي RTL) والـ API على Vercel، ومشروع Supabase متصل فيه **500 مسألة منشورة** (3,635 تست · 1,634 تلميح)، منهم 48 مسألة ثنائية اللغة على 9 مواضيع، مع الـ RLS وكشف التشابه والمحاكاة الحية.
+- **جاهز ومنشور:** الواجهة (7 صفحات عربي RTL) والـ API على Vercel، ومشروع Supabase متصل فيه بنك مسائل منشور بالكامل على 9 مواضيع، والبنك ثنائي اللغة (عربي/إنجليزي) مع زرار تبديل في صفحة الحل، مع الـ RLS وكشف التشابه والمحاكاة الحية.
 - **التصحيح شغّال على النشرة العامة:** `JUDGE_BACKEND=judge0` على `ce.judge0.com`، والتسليم بيرجع حكم حقيقي (اتأكد 14 ديسمبر 2026: تسليمة C++17 على «فاتورة الكهرباء» رجعت `Accepted — 12/12` في 6ms).
 - **مش جاهز:** فيديو الديمو، شاشة المجتمع لسه «قريبًا»، وخدمة تصحيح خاصة على VPS بدل الخدمة العامة. القائمة الكاملة في [`docs/submission-checklist.md`](docs/submission-checklist.md).
 - **حدود معروفة:** طابور التصحيح وقفل الدخول في الذاكرة (مناسب لنسخة واحدة)، الـ scoreboard بيتحسب من التسليمات في كل طلب، ومراجعة الكود تحليل ساكن مش موديل لغوي.
@@ -179,10 +178,10 @@ One platform where a single submission feeds everything: practice stats, standin
 
 | Module | What it does | Where |
 | --- | --- | --- |
-| **Practice** | 20 problems (8 easy, 8 medium, 4 hard) with topic and difficulty filters, solve rate, a code editor, 3-level hints (0/10/20% penalty) and grading against 256 test cases | `frontend/src/pages/ProblemBank.jsx` · `ProblemSolve.jsx` · `backend/src/routes/problems.js` · `submissions.js` |
-| **Team analytics** | Coach dashboard: active members, average solve rate, per-topic mastery map, alerts generated from training data, weekly activity, team rank | `frontend/src/pages/CoachDashboard.jsx` · `backend/src/routes/teams.js` |
-| **Simulation** | Live contest with a real start/end timer, ICPC standings (+20 minutes per wrong attempt, last `freeze_minutes` frozen), a submission feed polling every 10 seconds, and per-problem status | `frontend/src/pages/LiveContest.jsx` · `backend/src/routes/contests.js` · `contestFeed.js` · `leaderboard.js` |
-| **Community** | Peer reviews on solutions. The API exists; the screen is still marked "coming soon" on the landing page | `backend/src/routes/reviews.js` |
+| **Practice** | 20 problems (8 easy, 8 medium, 4 hard) with topic and difficulty filters, solve rate, a code editor, 3-level hints (0/10/20% penalty) and grading against 256 test cases | `src/pages/ProblemBank.jsx` · `ProblemSolve.jsx` · `server/src/routes/problems.js` · `submissions.js` |
+| **Team analytics** | Coach dashboard: active members, average solve rate, per-topic mastery map, alerts generated from training data, weekly activity, team rank | `src/pages/CoachDashboard.jsx` · `server/src/routes/teams.js` |
+| **Simulation** | Live contest with a real start/end timer, ICPC standings (+20 minutes per wrong attempt, last `freeze_minutes` frozen), a submission feed polling every 10 seconds, and per-problem status | `src/pages/LiveContest.jsx` · `server/src/routes/contests.js` · `contestFeed.js` · `leaderboard.js` |
+| **Community** | Peer reviews on solutions. The API exists; the screen is still marked "coming soon" on the landing page | `server/src/routes/reviews.js` |
 
 ### Stack
 
@@ -201,23 +200,23 @@ cd supabase/tests && npm install && npm test
 # on a real project: supabase link --project-ref <REF> && supabase db push
 
 # API
-cd backend && cp .env.example .env   # Supabase URL + keys + JUDGE_SERVICE_TOKEN
+cd server && cp .env.example .env   # Supabase URL + keys + JUDGE_SERVICE_TOKEN
 npm install && npm run dev          # http://localhost:8787
 npm test
 
-# judge service (optional, see security/README.md)
-cd security && ./build-images.sh
+# judge service (optional, see judge/README.md)
+cd judge && ./build-images.sh
 ```
 
 **No silent fallback.** Every page reads from the API only; there is no bundled sample data in the UI. When a request fails the page shows a visible error card with a retry button instead of zeros, and submission never shows a fake "Accepted".
 
 ### Documentation
 
-`docs/architecture.md` (diagrams, submission flow, environment variables), `docs/demo-script.md` (3 to 5 minute demo walkthrough), `docs/submission-checklist.md` (what is still missing before the hackathon deadline), plus `backend/backend.md`, `frontend/frontend.md`, `security/security.md`, `backend/supabase/README.md` and `security/README.md`.
+`docs/architecture.md` (diagrams, submission flow, environment variables), `docs/demo-script.md` (3 to 5 minute demo walkthrough), `docs/submission-checklist.md` (what is still missing before the hackathon deadline), plus `docs/backend.md`, `docs/frontend.md`, `docs/security.md`, `supabase/README.md` and `judge/README.md`.
 
 ### Status
 
-The front end and API are deployed on Vercel against a connected Supabase project holding 500 published problems (3,635 tests, 1,634 hints), 48 of them with a full English statement, input/output format, constraints and per-sample explanations that the solve page switches to with an ar/en toggle. Grading is live on the public deployment through the free Judge0 CE instance (`JUDGE_BACKEND=judge0`); the demo video is not recorded yet and the community screen is still a placeholder. See `docs/submission-checklist.md` for the full list.
+The front end and API are deployed on Vercel against a connected Supabase project holding the full published problem bank (real counts come from `GET /api/stats`), with a full English statement, input/output format, constraints and per-sample explanations that the solve page switches to with an ar/en toggle. Grading is live on the public deployment through the free Judge0 CE instance (`JUDGE_BACKEND=judge0`); the demo video is not recorded yet and the community screen is still a placeholder. See `docs/submission-checklist.md` for the full list.
 
 ### License
 

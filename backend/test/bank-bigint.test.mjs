@@ -21,11 +21,11 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { bigintIssues, statesBigBound } from '../tools/bank/bigint.mjs';
+import { bigintIssues, statesBigBound } from '../../tools/bank/bigint.mjs';
 
 // fileURLToPath مش pathname: pathname متشفّر على ويندوز وبيبوّظ المسار.
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..');
+const ROOT = path.resolve(HERE, '../..');
 const BATCH_DIR = path.join(ROOT, 'tools/bank/batches');
 const BOUNDARY_FILE = path.join(ROOT, 'tools/bank/bigint-boundary.json');
 
