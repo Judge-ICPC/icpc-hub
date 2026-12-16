@@ -4,7 +4,7 @@ import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
-import { historyState, HISTORY_PAGE } from '../lib/submissionHistory.js';
+import { historyState, submissionBucket, HISTORY_PAGE } from '../lib/submissionHistory.js';
 import { verdictKey, whenLabel } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
@@ -19,7 +19,9 @@ import './SubmissionReview.css';
  */
 
 const LANGUAGE_LABELS = { cpp: 'C++17', python: 'Python 3', java: 'Java 17' };
-const FILTERS = ['all', 'accepted', 'failed'];
+// «مرفوض» = حكم فعلي بفشل. اللي لسه بيتصحح أو التصحيح ماكانش متاح
+// مالوش علاقة بالفشل، فله فلتر لوحده.
+const FILTERS = ['all', 'accepted', 'failed', 'unjudged'];
 const VERDICT_AR = {
   accepted: 'مقبول',
   wrong_answer: 'جواب غلط',
@@ -68,6 +70,7 @@ export default function Submissions() {
         return {
           id: s.id,
           accepted: s.verdict === 'accepted',
+          bucket: submissionBucket(s.verdict),
           verdict: VERDICT_AR[s.verdict] ?? verdictKey(s.verdict),
           title: problem?.title ?? t('مسألة'),
           slug: problem?.slug ?? null,
@@ -78,7 +81,7 @@ export default function Submissions() {
           when: whenLabel(s.created_at),
         };
       })
-      .filter((r) => (filter === 'all' ? true : filter === 'accepted' ? r.accepted : !r.accepted));
+      .filter((r) => (filter === 'all' ? true : r.bucket === filter));
   }, [data, older, filter, t]);
 
   const all = [...(data?.mine ?? []), ...older];
@@ -144,7 +147,13 @@ export default function Submissions() {
               className={`sb-filter ${filter === key ? 'sb-filter--active' : ''}`}
               onClick={() => setFilter(key)}
             >
-              {key === 'all' ? t('الكل') : key === 'accepted' ? t('مقبول') : t('مرفوض')}
+              {key === 'all'
+                ? t('الكل')
+                : key === 'accepted'
+                  ? t('مقبول')
+                  : key === 'failed'
+                    ? t('مرفوض')
+                    : t('من غير حكم')}
             </button>
           ))}
         </div>

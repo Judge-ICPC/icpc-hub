@@ -15,6 +15,7 @@ export default {
   'الكل': 'All',
   'مقبول': 'Accepted',
   'مرفوض': 'Failed',
+  'من غير حكم': 'Not judged yet',
   'مفيش تسليمات في القسم ده لسه.': 'No submissions in this section yet.',
   'مش قادر أجيب سجل التسليمات دلوقتي.': 'Cannot load your submission history right now.',
   'مسألة': 'Problem',
