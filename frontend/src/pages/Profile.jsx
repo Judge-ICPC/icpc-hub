@@ -717,7 +717,7 @@ export default function Profile() {
                   <td>
                     <DifficultyBadge level={p.difficulty} />
                   </td>
-                  <td className="num">{p.solveRate}%</td>
+                  <td className="num">{p.solveRate == null ? '—' : `${p.solveRate}%`}</td>
                   <td className="num" style={{ color: 'var(--accent)' }}>
                     +{p.points}
                   </td>

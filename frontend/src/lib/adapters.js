@@ -165,7 +165,8 @@ function problemFromApi(p) {
     points: p.points,
     source: p.source || 'تدريب داخلي',
     tags: p.tags?.length ? p.tags : [p.topic],
-    solveRate: p.acceptance_rate ?? 0,
+    // null = مفيش محاولات لسه (مش ٠٪) — العرض بيقرر إزاي يقولها.
+    solveRate: p.acceptance_rate ?? null,
     attempts,
     solved: Boolean(p.solved),
     // مسألة مسابقة لسه مابدأتش: بتظهر في البنك ومحسوبة في الإجمالي،

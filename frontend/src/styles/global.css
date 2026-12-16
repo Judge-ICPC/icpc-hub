@@ -1219,6 +1219,8 @@ html[data-vt='lang']::view-transition-new(root) {
 .bar__fill--hard {
   background: linear-gradient(90deg, rgba(242, 100, 90, 0.5), var(--hard));
 }
+/* مسألة لسه محدش جرّبها: شريط محايد بدل الأحمر «صعب» */
+.bar__fill--new { background: var(--border-strong); opacity: 0.7; }
 
 .bar__fill--medium {
   background: linear-gradient(90deg, rgba(232, 178, 74, 0.5), var(--medium));

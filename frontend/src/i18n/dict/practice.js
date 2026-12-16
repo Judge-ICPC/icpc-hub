@@ -2,6 +2,7 @@
  * قاموس المحاكاة التدريبية — المفتاح هو النص العربي زي ما هو في الكود.
  */
 export default {
+  'لسه محدش جرّبها': 'No attempts yet',
   'محاكاة تدريبية': 'Practice simulation',
   'جولة بتايمر على مسائل من البنك، بترتيب ICPC — من غير ما تستنى مسابقة منشورة.':
     'A timed round on problems from the bank, ICPC-scored — no published contest needed.',
