@@ -12,7 +12,13 @@
  */
 import { db } from '../lib/db.js';
 import { log, securityEvent } from '../lib/logger.js';
-import { judgeSubmission, judgeBackendStatus, pistonBudgetStatus, judge0BudgetStatus } from './index.js';
+import {
+  judgeSubmission,
+  judgeBackendStatus,
+  pistonBudgetStatus,
+  judge0BudgetStatus,
+  fallbackJudgesStatus,
+} from './index.js';
 import { aggregateVerdict, publicTestSummary } from './verdict.js';
 import { effectiveLimits } from './limits.js';
 import { applyHintPenalty } from '../lib/scoring.js';
@@ -273,6 +279,7 @@ export async function judgeStatus() {
     fallback_to_judge0: config.JUDGE_FALLBACK_TO_JUDGE0,
     piston: pistonBudgetStatus(),
     judge0: await judge0BudgetStatus(),
+    fallbacks: fallbackJudgesStatus(),
     queue: { ...stats },
   };
 }

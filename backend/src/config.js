@@ -90,6 +90,22 @@ const schema = z
     // عدد تستاته (الدفعة الواحدة بتاخد 20 تست).
     JUDGE0_MAX_CALLS: z.coerce.number().int().min(1).max(100000).default(600),
     JUDGE0_WINDOW_MS: z.coerce.number().int().min(1000).max(24 * 60 * 60 * 1000).default(60 * 60 * 1000),
+    // ---- محركات تصحيح مجانية احتياطية (مقفولة افتراضيًا) -----------------
+    JUDGE_FALLBACK_TO_JUDGE0_EXTRA: bool(false),
+    JUDGE0_FALLBACK_URL: z.string().url().default('https://extra-ce.judge0.com'),
+    JUDGE0_FALLBACK_API_KEY: z.string().optional().or(z.literal('')),
+    JUDGE_FALLBACK_TO_GODBOLT: bool(false),
+    GODBOLT_URL: z.string().url().default('https://godbolt.org'),
+    GODBOLT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(15000),
+    GODBOLT_ALLOW_HIDDEN_TESTS: bool(false),
+    GODBOLT_MAX_CALLS: z.coerce.number().int().min(1).max(10000).default(120),
+    GODBOLT_WINDOW_MS: z.coerce.number().int().min(1000).max(24 * 60 * 60 * 1000).default(60 * 60 * 1000),
+    JUDGE_FALLBACK_TO_WANDBOX: bool(false),
+    WANDBOX_URL: z.string().url().default('https://wandbox.org'),
+    WANDBOX_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+    WANDBOX_ALLOW_HIDDEN_TESTS: bool(false),
+    WANDBOX_MAX_CALLS: z.coerce.number().int().min(1).max(10000).default(120),
+    WANDBOX_WINDOW_MS: z.coerce.number().int().min(1000).max(24 * 60 * 60 * 1000).default(60 * 60 * 1000),
     // توكن قراءة تفاصيل /healthz (حالة الـ docker والطابور). الزائر بياخد {ok}.
     JUDGE_STATUS_TOKEN: z.string().min(16).optional().or(z.literal('')),
 

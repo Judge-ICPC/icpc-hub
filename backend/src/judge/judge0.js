@@ -22,7 +22,7 @@
  */
 import { config } from '../config.js';
 import { LANGUAGES, assertLanguage } from './languages.js';
-import { outputsMatch, firstDifference } from './verdict.js';
+import { outputsMatch, buildTestResultEntry } from './verdict.js';
 
 /** أقصى عدد submissions في الدفعة الواحدة (max_submission_batch_size عندهم). */
 const BATCH_LIMIT = 20;
@@ -42,14 +42,12 @@ const STATUS = {
   EXEC_FORMAT_ERROR: 14,
 };
 
-let languageCache = null;
-let languageCacheAt = 0;
+const languageCacheByUrl = new Map();
 const LANGUAGE_TTL_MS = 30 * 60 * 1000;
 
 /** مسح كاش اللغات — للاختبارات بس (الخدمة بتغيّر نسخها من غير إعلان). */
 export function resetLanguageCache() {
-  languageCache = null;
-  languageCacheAt = 0;
+  languageCacheByUrl.clear();
 }
 
 function judge0Error(message, code) {
@@ -58,10 +56,17 @@ function judge0Error(message, code) {
   return err;
 }
 
-function authHeaders() {
+function resolveTarget(target = {}) {
+  const baseUrl = String(target.baseUrl ?? config.JUDGE0_URL).replace(/\/+$/, '');
+  const apiKey = target.apiKey ?? config.JUDGE0_API_KEY;
+  const backendName = target.backendName ?? 'judge0';
+  return { baseUrl, apiKey, backendName };
+}
+
+function authHeaders(apiKey) {
   const headers = { 'content-type': 'application/json' };
   // بعض نسخ Judge0 بتطلب مفتاح. النسخة العامة على ce.judge0.com مش بتطلبه.
-  if (config.JUDGE0_API_KEY) headers['X-Auth-Token'] = config.JUDGE0_API_KEY;
+  if (apiKey) headers['X-Auth-Token'] = apiKey;
   return headers;
 }
 
@@ -88,10 +93,12 @@ function newerVersion(a, b) {
  * اتشالت من عندهم، بنرجع لأحدث نسخة بدل ما نوقف التصحيح.
  */
 export function chooseLanguageId(list, meta) {
+  const rows = Array.isArray(list) ? list : [];
   const pattern = meta?.judge0?.namePattern;
-  const matches = (Array.isArray(list) ? list : []).filter((entry) =>
-    pattern ? pattern.test(String(entry?.name ?? '')) : false,
-  );
+  let matches = rows.filter((entry) => (pattern ? pattern.test(String(entry?.name ?? '')) : false));
+  if (!matches.length && meta?.judge0?.fallbackPattern) {
+    matches = rows.filter((entry) => meta.judge0.fallbackPattern.test(String(entry?.name ?? '')));
+  }
   if (!matches.length) return null;
 
   const pin = meta?.judge0?.pin;
@@ -108,14 +115,16 @@ export function chooseLanguageId(list, meta) {
  * اختيار language_id من قايمة اللغات اللي النسخة المستضافة بتعلنها — مش من
  * رقم محفوظ في الكود، عشان النسخة اللي مش عندها Python 3.13 تفضل شغالة.
  */
-export async function pickLanguageId(language) {
+export async function pickLanguageId(language, target = {}) {
   const meta = assertLanguage(language);
+  const { baseUrl, apiKey } = resolveTarget(target);
   const now = Date.now();
-  if (!languageCache || now - languageCacheAt > LANGUAGE_TTL_MS) {
+  let cached = languageCacheByUrl.get(baseUrl);
+  if (!cached || now - cached.at > LANGUAGE_TTL_MS) {
     let res;
     try {
-      res = await fetch(`${config.JUDGE0_URL}/languages`, {
-        headers: authHeaders(),
+      res = await fetch(`${baseUrl}/languages`, {
+        headers: authHeaders(apiKey),
         signal: AbortSignal.timeout(Math.min(config.JUDGE0_TIMEOUT_MS, 15000)),
       });
     } catch (err) {
@@ -124,11 +133,11 @@ export async function pickLanguageId(language) {
     if (!res.ok) throw judge0Error(`judge0 languages ${res.status}`, `judge0_http_${res.status}`);
     const list = await res.json();
     if (!Array.isArray(list)) throw judge0Error('قايمة لغات Judge0 مش مفهومة', 'judge0_bad_response');
-    languageCache = list;
-    languageCacheAt = now;
+    cached = { list, at: now };
+    languageCacheByUrl.set(baseUrl, cached);
   }
 
-  const id = chooseLanguageId(languageCache, meta);
+  const id = chooseLanguageId(cached.list, meta);
   if (id === null) {
     // اللغة مش متسطّبة على النسخة دي: خطأ تصحيح واضح، مش "جواب غلط".
     throw judge0Error(`Judge0 مش بيدعم ${language}`, 'judge0_language_unavailable');
@@ -150,13 +159,14 @@ function submissionFor(job, languageId, test) {
   };
 }
 
-async function createBatch(items, deadline) {
+async function createBatch(items, deadline, target = {}) {
+  const { baseUrl, apiKey } = resolveTarget(target);
   const timeout = Math.max(1000, deadline - Date.now());
   let res;
   try {
-    res = await fetch(`${config.JUDGE0_URL}/submissions/batch?base64_encoded=false`, {
+    res = await fetch(`${baseUrl}/submissions/batch?base64_encoded=false`, {
       method: 'POST',
-      headers: authHeaders(),
+      headers: authHeaders(apiKey),
       body: JSON.stringify({ submissions: items }),
       signal: AbortSignal.timeout(Math.min(timeout, config.JUDGE0_TIMEOUT_MS)),
     });
@@ -172,7 +182,8 @@ async function createBatch(items, deadline) {
   return data.map((row) => row.token);
 }
 
-async function fetchBatch(tokens, deadline, { wait = true } = {}) {
+async function fetchBatch(tokens, deadline, { wait = true } = {}, target = {}) {
+  const { baseUrl, apiKey } = resolveTarget(target);
   const query = new URLSearchParams({
     tokens: tokens.join(','),
     base64_encoded: 'false',
@@ -182,8 +193,8 @@ async function fetchBatch(tokens, deadline, { wait = true } = {}) {
   const timeout = Math.max(1000, deadline - Date.now());
   let res;
   try {
-    res = await fetch(`${config.JUDGE0_URL}/submissions/batch?${query}`, {
-      headers: authHeaders(),
+    res = await fetch(`${baseUrl}/submissions/batch?${query}`, {
+      headers: authHeaders(apiKey),
       signal: AbortSignal.timeout(Math.min(timeout, config.JUDGE0_TIMEOUT_MS)),
     });
   } catch (err) {
@@ -201,14 +212,14 @@ function allTerminal(rows) {
   return rows.every((row) => Number(row?.status?.id) >= FIRST_TERMINAL_STATUS);
 }
 
-async function waitForBatch(tokens, deadline) {
-  let rows = await fetchBatch(tokens, deadline, { wait: true });
+async function waitForBatch(tokens, deadline, target = {}) {
+  let rows = await fetchBatch(tokens, deadline, { wait: true }, target);
   while (!allTerminal(rows)) {
     if (Date.now() >= deadline) {
       throw judge0Error('Judge0 ما خلصش في الوقت المسموح', 'judge0_timeout');
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    rows = await fetchBatch(tokens, deadline, { wait: false });
+    rows = await fetchBatch(tokens, deadline, { wait: false }, target);
   }
   return rows;
 }
@@ -236,8 +247,9 @@ function memoryKbOf(row) {
  * تنفيذ الـ job على Judge0 CE. بيرجّع نفس شكل الـ piston/docker backend:
  * { backend, status: 'ok'|'compilation_error', tests[], compile_output? }
  */
-export async function runOnJudge0(job) {
-  const languageId = await pickLanguageId(job.language);
+export async function runOnJudge0(job, target = {}) {
+  const resolved = resolveTarget(target);
+  const languageId = await pickLanguageId(job.language, resolved);
   const tests = Array.isArray(job.tests) ? job.tests : [];
   const deadline = Date.now() + config.JUDGE0_TIMEOUT_MS;
   const results = [];
@@ -247,14 +259,15 @@ export async function runOnJudge0(job) {
     const tokens = await createBatch(
       slice.map((test) => submissionFor(job, languageId, test)),
       deadline,
+      resolved,
     );
-    const rows = await waitForBatch(tokens, deadline);
+    const rows = await waitForBatch(tokens, deadline, resolved);
 
     // خطأ كومبايل = نفس الكود فشل في كل التستات: بنرجّعه مرة واحدة.
     const compileFailure = rows.find((row) => Number(row?.status?.id) === STATUS.COMPILATION_ERROR);
     if (compileFailure) {
       return {
-        backend: 'judge0',
+        backend: resolved.backendName,
         status: 'compilation_error',
         compile_output: String(compileFailure.compile_output ?? compileFailure.message ?? '').slice(0, 4000),
         tests: [],
@@ -274,29 +287,29 @@ export async function runOnJudge0(job) {
             : 'wrong_answer';
       }
 
-      const entry = {
-        index: start + i,
-        status,
-        time_ms: timeMsOf(row),
-        memory_kb: memoryKbOf(row),
-        is_sample: Boolean(test.is_sample),
-      };
-      // العينات بس هي اللي بتظهر للطالب — التستات المخفية عمرها ما بتترجع.
-      if (test.is_sample && status !== 'pass') {
-        entry.actual_preview = String(row.stdout ?? '').slice(0, 300);
-        entry.expected_preview = String(test.expected_output ?? '').slice(0, 300);
-        entry.diff_index = firstDifference(row.stdout, test.expected_output)?.index ?? null;
-      }
-      if (job.includeSampleOutput && test.is_sample) {
-        entry.stdout_preview = String(row.stdout ?? '').slice(0, 1200);
-        entry.stderr_preview = String(row.stderr ?? '').slice(0, 1200);
-        if (!job.customRun) {
-          entry.expected_preview = String(test.expected_output ?? '').slice(0, 1200);
-        }
-      }
-      results.push(entry);
+      results.push(
+        buildTestResultEntry({
+          index: start + i,
+          status,
+          stdout: row.stdout ?? '',
+          stderr: row.stderr ?? '',
+          timeMs: timeMsOf(row),
+          memoryKb: memoryKbOf(row),
+          test,
+          job,
+        }),
+      );
     }
   }
 
-  return { backend: 'judge0', status: 'ok', tests: results };
+  return { backend: resolved.backendName, status: 'ok', tests: results };
+}
+
+/** تشغيل احتياطي على نسخة Judge0 ثانية (extra-ce.judge0.com أو نسخة مخصصة). */
+export async function runOnJudge0Extra(job) {
+  return runOnJudge0(job, {
+    baseUrl: config.JUDGE0_FALLBACK_URL,
+    apiKey: config.JUDGE0_FALLBACK_API_KEY,
+    backendName: 'judge0_extra',
+  });
 }

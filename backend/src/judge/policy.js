@@ -29,13 +29,27 @@
  *
  * مفيش أي محرك عام في أي نتيجة طول ما مفاتيحه مقفولة.
  */
-export function planBackends({ backend, fallbackEnabled = false, judge0Fallback = false, dockerHealthy = false }) {
-  const publicFallbacks = [...(judge0Fallback ? ['judge0'] : []), ...(fallbackEnabled ? ['piston'] : [])];
+export function planBackends({
+  backend,
+  fallbackEnabled = false,
+  judge0Fallback = false,
+  judge0ExtraFallback = false,
+  godboltFallback = false,
+  wandboxFallback = false,
+  dockerHealthy = false,
+}) {
+  const extraFallbacks = [
+    ...(judge0ExtraFallback ? ['judge0_extra'] : []),
+    ...(godboltFallback ? ['godbolt'] : []),
+    ...(wandboxFallback ? ['wandbox'] : []),
+    ...(fallbackEnabled ? ['piston'] : []),
+  ];
+  const publicFallbacks = [...(judge0Fallback ? ['judge0'] : []), ...extraFallbacks];
   // none = التصحيح مش متفعل خالص على السيرفر ده (نشر من غير judge).
   // مش بنحاول أي محرك، والمسار بيرد رسالة واضحة بدل internal_error.
   if (backend === 'none') return [];
   if (backend === 'piston') return ['piston'];
-  if (backend === 'judge0') return ['judge0'];
+  if (backend === 'judge0') return ['judge0', ...extraFallbacks];
   if (backend === 'docker') return ['docker', ...publicFallbacks];
   return dockerHealthy ? ['docker', ...publicFallbacks] : [...publicFallbacks, 'docker'];
 }

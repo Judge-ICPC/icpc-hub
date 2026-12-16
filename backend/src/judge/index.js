@@ -15,8 +15,10 @@ import { config } from '../config.js';
 import { log } from '../lib/logger.js';
 import { runOnJudgeService, judgeServiceHealthy } from './judgeService.js';
 import { runOnPiston } from './piston.js';
-import { runOnJudge0 } from './judge0.js';
-import { planBackends, createCallBudget, pistonAllowed, judge0Allowed } from './policy.js';
+import { runOnJudge0, runOnJudge0Extra } from './judge0.js';
+import { runOnGodbolt } from './godbolt.js';
+import { runOnWandbox } from './wandbox.js';
+import { planBackends, createCallBudget, pistonAllowed, judge0Allowed, publicJudgeAllowed } from './policy.js';
 import { createDurableJudge0Budget } from '../lib/judge0Budget.js';
 
 let healthCache = { at: 0, ok: false };
@@ -33,12 +35,40 @@ const judge0Budget = createDurableJudge0Budget({
   windowMs: config.JUDGE0_WINDOW_MS,
 });
 
+const judge0ExtraBudget = createCallBudget({
+  maxCalls: config.JUDGE0_MAX_CALLS,
+  windowMs: config.JUDGE0_WINDOW_MS,
+});
+
+const godboltBudget = createCallBudget({
+  maxCalls: config.GODBOLT_MAX_CALLS,
+  windowMs: config.GODBOLT_WINDOW_MS,
+});
+
+const wandboxBudget = createCallBudget({
+  maxCalls: config.WANDBOX_MAX_CALLS,
+  windowMs: config.WANDBOX_WINDOW_MS,
+});
+
 /** Piston مفعّل صريح من الإعدادات؟ (مش افتراضي في أي وضع) */
 export const pistonEnabled = config.JUDGE_BACKEND === 'piston' || config.JUDGE_FALLBACK_TO_PISTON;
 
 /** Judge0 مفعّل صريح؟ (JUDGE_BACKEND=judge0 = الشكل اللي بيشتغل من غير سيرفر) */
 export const judge0Enabled =
   config.JUDGE_BACKEND === 'judge0' || config.JUDGE_FALLBACK_TO_JUDGE0;
+
+export const judge0ExtraEnabled = config.JUDGE_FALLBACK_TO_JUDGE0_EXTRA;
+export const godboltEnabled = config.JUDGE_FALLBACK_TO_GODBOLT;
+export const wandboxEnabled = config.JUDGE_FALLBACK_TO_WANDBOX;
+
+const BACKEND_FLAGS = [
+  ['judge0_extra', judge0ExtraEnabled, { url: config.JUDGE0_FALLBACK_URL }],
+  ['godbolt', godboltEnabled, { url: config.GODBOLT_URL }],
+  ['wandbox', wandboxEnabled, { url: config.WANDBOX_URL }],
+];
+for (const [name, on, meta] of BACKEND_FLAGS) {
+  if (on) log.warn(`judge.${name}_enabled`, meta);
+}
 
 if (judge0Enabled) {
   log.warn('judge.judge0_enabled', {
@@ -80,6 +110,30 @@ export async function judge0BudgetStatus() {
     budget_calls: judge0Budget.limit,
     budget_window_ms: judge0Budget.windowMs,
     budget_left: await judge0Budget.remaining(),
+  };
+}
+
+/** حالة المحركات المجانية الاحتياطية (Extra CE / Godbolt / Wandbox) لـ /healthz. */
+export function fallbackJudgesStatus() {
+  return {
+    judge0_extra: {
+      enabled: judge0ExtraEnabled,
+      url: config.JUDGE0_FALLBACK_URL,
+      hidden_tests_allowed: config.JUDGE0_ALLOW_HIDDEN_TESTS,
+      budget_left: judge0ExtraBudget.remaining(),
+    },
+    godbolt: {
+      enabled: godboltEnabled,
+      url: config.GODBOLT_URL,
+      hidden_tests_allowed: config.GODBOLT_ALLOW_HIDDEN_TESTS,
+      budget_left: godboltBudget.remaining(),
+    },
+    wandbox: {
+      enabled: wandboxEnabled,
+      url: config.WANDBOX_URL,
+      hidden_tests_allowed: config.WANDBOX_ALLOW_HIDDEN_TESTS,
+      budget_left: wandboxBudget.remaining(),
+    },
   };
 }
 
@@ -125,6 +179,30 @@ export function judge0AllowedFor(job) {
   });
 }
 
+export function judge0ExtraAllowedFor(job) {
+  return publicJudgeAllowed({
+    enabled: judge0ExtraEnabled,
+    hasHiddenTests: hasHiddenTests(job),
+    allowHiddenTests: config.JUDGE0_ALLOW_HIDDEN_TESTS,
+  });
+}
+
+export function godboltAllowedFor(job) {
+  return publicJudgeAllowed({
+    enabled: godboltEnabled,
+    hasHiddenTests: hasHiddenTests(job),
+    allowHiddenTests: config.GODBOLT_ALLOW_HIDDEN_TESTS,
+  });
+}
+
+export function wandboxAllowedFor(job) {
+  return publicJudgeAllowed({
+    enabled: wandboxEnabled,
+    hasHiddenTests: hasHiddenTests(job),
+    allowHiddenTests: config.WANDBOX_ALLOW_HIDDEN_TESTS,
+  });
+}
+
 /**
  * تنفيذ قايمة المحركات بالترتيب. الميزانية والتسجيل هنا، والمحركات نفسها
  * بتتمرر كـ deps عشان تتختبر من غير شبكة.
@@ -133,22 +211,38 @@ export async function executePlan(usable, job, deps = {}) {
   const {
     budget = pistonBudget,
     judge0Budget: j0Budget = judge0Budget,
+    judge0ExtraBudget: j0ExtraBudget = judge0ExtraBudget,
+    godboltBudget: gbBudget = godboltBudget,
+    wandboxBudget: wbBudget = wandboxBudget,
     runDocker = runOnJudgeService,
     runPiston = runOnPiston,
     runJudge0 = runOnJudge0,
+    runJudge0Extra = runOnJudge0Extra,
+    runGodbolt = runOnGodbolt,
+    runWandbox = runOnWandbox,
     onFallback = (info) => log.warn('judge.fallback_used', info),
     onBudgetExhausted = (info) => log.warn('judge.public_budget_exhausted', info),
   } = deps;
 
-  const budgetFor = (backend) => {
-    if (backend === 'piston') return budget;
-    if (backend === 'judge0') return j0Budget;
-    return null;
+  const budgets = {
+    piston: budget,
+    judge0: j0Budget,
+    judge0_extra: j0ExtraBudget,
+    godbolt: gbBudget,
+    wandbox: wbBudget,
+  };
+  const runners = {
+    docker: runDocker,
+    piston: runPiston,
+    judge0: runJudge0,
+    judge0_extra: runJudge0Extra,
+    godbolt: runGodbolt,
+    wandbox: runWandbox,
   };
 
   let lastError;
   for (const backend of usable) {
-    const callBudget = budgetFor(backend);
+    const callBudget = budgets[backend] ?? null;
     if (callBudget && !(await callBudget.tryConsume())) {
       // الميزانية خلصت: مش بنبعت حاجة برّه، وبنكمّل على المحرك التالي لو موجود.
       onBudgetExhausted({
@@ -163,12 +257,8 @@ export async function executePlan(usable, job, deps = {}) {
     }
 
     try {
-      const result =
-        backend === 'docker'
-          ? await runDocker(job)
-          : backend === 'piston'
-            ? await runPiston(job)
-            : await runJudge0(job);
+      const runner = runners[backend] ?? runJudge0;
+      const result = await runner(job);
       if (backend !== usable[0]) {
         onFallback({
           backend,
@@ -201,16 +291,22 @@ export async function judgeSubmission(job) {
     backend: config.JUDGE_BACKEND,
     fallbackEnabled: config.JUDGE_FALLBACK_TO_PISTON,
     judge0Fallback: config.JUDGE_FALLBACK_TO_JUDGE0,
+    judge0ExtraFallback: config.JUDGE_FALLBACK_TO_JUDGE0_EXTRA,
+    godboltFallback: config.JUDGE_FALLBACK_TO_GODBOLT,
+    wandboxFallback: config.JUDGE_FALLBACK_TO_WANDBOX,
     dockerHealthy: health.ok,
   });
 
-  // التستات المخفية مش بتعدي لأي خدمة عامة مهما كانت الإعدادات (إلا بمفتاح
-  // المفتاح الصريح لكل محرك).
-  const usable = order.filter((backend) => {
-    if (backend === 'piston') return pistonAllowedFor(job);
-    if (backend === 'judge0') return judge0AllowedFor(job);
-    return true;
-  });
+  const allowChecks = {
+    piston: pistonAllowedFor,
+    judge0: judge0AllowedFor,
+    judge0_extra: judge0ExtraAllowedFor,
+    godbolt: godboltAllowedFor,
+    wandbox: wandboxAllowedFor,
+  };
+
+  // التستات المخفية مش بتعدي لأي خدمة عامة مهما كانت الإعدادات (إلا بالمفتاح الصريح لكل محرك).
+  const usable = order.filter((backend) => (allowChecks[backend] ? allowChecks[backend](job) : true));
   if (!usable.length) {
     const blocked = new Error(
       order.length

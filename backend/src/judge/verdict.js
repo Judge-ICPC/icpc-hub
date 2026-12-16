@@ -99,6 +99,30 @@ export function aggregateVerdict(result, problemPoints) {
   };
 }
 
+/** تكوين سطر نتيجة اختبار واحد من غير تسريب التستات المخفية. */
+export function buildTestResultEntry({ index, status, stdout = '', stderr = '', timeMs = null, memoryKb = null, test = {}, job = {} }) {
+  const entry = {
+    index,
+    status,
+    time_ms: timeMs,
+    memory_kb: memoryKb,
+    is_sample: Boolean(test.is_sample),
+  };
+  if (test.is_sample && status !== 'pass') {
+    entry.actual_preview = String(stdout ?? '').slice(0, 300);
+    entry.expected_preview = String(test.expected_output ?? '').slice(0, 300);
+    entry.diff_index = firstDifference(stdout, test.expected_output)?.index ?? null;
+  }
+  if (job.includeSampleOutput && test.is_sample) {
+    entry.stdout_preview = String(stdout ?? '').slice(0, 1200);
+    entry.stderr_preview = String(stderr ?? '').slice(0, 1200);
+    if (!job.customRun) {
+      entry.expected_preview = String(test.expected_output ?? '').slice(0, 1200);
+    }
+  }
+  return entry;
+}
+
 /** ملخص آمن للعميل: مفيش أي بيانات تست مخفي. */
 export function publicTestSummary(tests) {
   return tests.map((t) => ({
