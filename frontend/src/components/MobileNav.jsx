@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { isNavActive, navLinksFor } from '../lib/nav.js';
+import { groupNavLinks, isNavActive, navLinksFor } from '../lib/nav.js';
 import { useCoachPending } from '../lib/coachPending.js';
 import { currentUser, clearSession, initialsOf } from '../lib/session.js';
 import { roleLabel } from '../lib/roles.js';
@@ -128,28 +128,33 @@ export default function MobileNav({ open, onClose, triggerRef }) {
         </div>
 
         <nav className="mnav__links" aria-label={t('روابط المنصة')}>
-          {navLinksFor(currentUser()?.role, { coachPending }).map(({ to, label, icon, badge, live }) => {
-            const Icon = NAV_ICONS[icon];
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                className={`nav-item ${isNavActive(to, pathname) ? 'nav-item--active' : ''}`}
-                onClick={() => onCloseRef.current()}
-              >
-                <span className="nav-item__icon">
-                  <Icon />
-                </span>
-                <span>{t(label)}</span>
-                {badge && <span className="nav-item__badge num">{badge}</span>}
-                {live && (
-                  <span className="nav-item__badge" style={{ color: 'var(--accent)' }}>
-                    <span className="dot dot--live" />
-                  </span>
-                )}
-              </NavLink>
-            );
-          })}
+          {groupNavLinks(navLinksFor(currentUser()?.role, { coachPending })).map(({ group, items }) => (
+            <Fragment key={group}>
+              <span className="mnav__section">{t(group)}</span>
+              {items.map(({ to, label, icon, badge, live }) => {
+                const Icon = NAV_ICONS[icon];
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    className={`nav-item ${isNavActive(to, pathname) ? 'nav-item--active' : ''}`}
+                    onClick={() => onCloseRef.current()}
+                  >
+                    <span className="nav-item__icon">
+                      <Icon />
+                    </span>
+                    <span>{t(label)}</span>
+                    {badge && <span className="nav-item__badge num">{badge}</span>}
+                    {live && (
+                      <span className="nav-item__badge" style={{ color: 'var(--accent)' }}>
+                        <span className="dot dot--live" />
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </Fragment>
+          ))}
         </nav>
 
         <div className="mnav__bottom">

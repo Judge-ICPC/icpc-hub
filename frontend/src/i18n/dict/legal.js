@@ -39,8 +39,8 @@ export default {
     'So you can sign in, see your submissions and progress, appear on the public leaderboard, and let your coach follow your progress if you are on their team. We compute aggregate statistics such as the acceptance rate per problem without showing anyone your code.',
   'ملفك العام بيوري اسمك والـ handle والجامعة وعدد المسائل اللي حلّتها ونقاطك ومركزك. الإيميل مش بيظهر لأي حد تاني غيرك. كود التسليم بيظهر لك انت وللمدرب المسؤول عن فريقك. مفيش بيع أو مشاركة لبياناتك مع جهات إعلانية.':
     'Your public profile shows your name, handle, university, how many problems you solved, your points and your rank. Your email is never shown to anyone else. Submission code is visible to you and to the coach of your team. We do not sell or share your data with advertisers.',
-  'قاعدة البيانات والمصادقة على Supabase، والواجهة والـ API مستضافين على Vercel. الاتصال مشفّر، ومفاتيح الخدمة على السيرفر بس ومش بتوصل للمتصفح.':
-    'The database and authentication run on Supabase, and the site and API are hosted on Vercel. Connections are encrypted, and service keys live on the server only and never reach the browser.',
+  'قاعدة البيانات على Neon Postgres، والمصادقة وإدارة الجلسات عبر الـ API على Vercel. الاتصال مشفّر، ومفاتيح الخدمة على السيرفر بس ومش بتوصل للمتصفح.':
+    'The database runs on Neon Postgres, with authentication and sessions handled through the API on Vercel. Connections are encrypted, and service keys live on the server only and never reach the browser.',
   'بنحفظ في المتصفح: توكن الجلسة عشان تفضل داخل، واللغة (عربي/إنجليزي)، والوضع الليلي، والمستوى اللي اخترته في صفحة البداية. مفيش تتبّع إعلاني ولا أدوات تحليل طرف تالت.':
     'We keep in your browser: the session token so you stay signed in, the language (Arabic or English), the dark mode setting, and the level you picked on the start page. No ad tracking and no third-party analytics.',
   'البيانات بتفضل لحد ما تحذف حسابك. من "ملفي الشخصي" فيه قسم "حذف الحساب" بيطلب كلمة المرور وتأكيد، وبعدها بيتشال البروفايل وكل التسليمات وعضوية الفرق نهائيًا.':

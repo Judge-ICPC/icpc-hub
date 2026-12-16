@@ -1,9 +1,6 @@
 <div align="center">
 
-<!-- اللوجو الكامل (public/brand/icpc-hub-logo.png) بييجي مع PR الهوية #5.
-     لحد ما يتمرّج، بنستخدم علامة المشروع الموجودة في public/favicon-512.png.
-     بعد الدمج: استبدل السطر اللي تحت بـ public/brand/icpc-hub-logo.png -->
-<img src="public/favicon-512.png" alt="ICPC Hub" width="84" />
+<img src="frontend/public/favicon-512.png" alt="ICPC Hub" width="84" />
 
 # ICPC Hub
 
@@ -11,16 +8,16 @@
 
 [![Judge Hackathon 2026](https://img.shields.io/badge/Judge_Hackathon-2026-6E56CF?style=flat-square)](#)
 [![React 18](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)](#)
-[![Vite 5](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)](#)
+[![Vite](https://img.shields.io/badge/Vite-Build-646CFF?style=flat-square&logo=vite&logoColor=white)](#)
 [![Node 20+](https://img.shields.io/badge/Node-%E2%89%A520-339933?style=flat-square&logo=node.js&logoColor=white)](#)
 [![Express 4](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)](#)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_Auth-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](#)
+[![Neon Postgres](https://img.shields.io/badge/Neon-Postgres_18-00E599?style=flat-square&logo=postgresql&logoColor=white)](#)
 [![Judge](https://img.shields.io/badge/Judge-Docker_sandbox-2496ED?style=flat-square&logo=docker&logoColor=white)](#)
 [![عربي RTL](https://img.shields.io/badge/%D8%B9%D8%B1%D8%A8%D9%8A-RTL-22D3AE?style=flat-square)](#)
 
 **العربية** · [English](#english)
 
-**[الموقع المباشر: icpc-hub.vercel.app](https://icpc-hub.vercel.app)**
+**[الموقع المباشر: icpc-hub-umber.vercel.app](https://icpc-hub-umber.vercel.app)** · **[الـ API: icpc-hub-api-tan.vercel.app](https://icpc-hub-api-tan.vercel.app/healthz)**
 
 </div>
 
@@ -44,117 +41,97 @@ ICPC Hub منصة واحدة، عربي RTL، فيها الرحلة كاملة �
 
 | الوحدة | إيه اللي فيها | المكان في الكود |
 | --- | --- | --- |
-| **تدريب** | بنك مسائل على 9 مواضيع بفلترة بالموضوع والمستوى وبحث ونسبة حل، وصفحة حل فيها البيان والعينات والقيود، محرر كود، وتلميحات 3 مستويات بخصم 0/10/20%، وتصحيح على تستات المسألة المنشورة. وبنك المسائل ثنائي اللغة (بيان ومدخلات ومخرجات وقيود وشرح لكل مثال) مع زرار تبديل عربي/إنجليزي في صفحة الحل. الأعداد الحقيقية من `GET /api/stats` | `src/pages/ProblemBank.jsx` · `src/pages/ProblemSolve.jsx` · `server/src/routes/problems.js` · `server/src/routes/submissions.js` |
-| **تحليل (فرق)** | لوحة المدرب: أعضاء نشطين، متوسط نسبة القبول، خريطة إتقان المواضيع لكل عضو، تنبيهات مولّدة من بيانات التدريب، نشاط الأسبوع، وترتيب الفريق | `src/pages/CoachDashboard.jsx` · `server/src/routes/teams.js` · `server/src/lib/` |
-| **محاكاة** | مسابقة بتايمر من وقت البداية والنهاية الحقيقيين، لوحة نتائج ICPC (+20 دقيقة لكل محاولة غلط، وتجميد آخر `freeze_minutes`)، تغذية آخر التسليمات كل 10 ثواني، وحالة كل مسألة | `src/pages/LiveContest.jsx` · `server/src/routes/contests.js` · `contestFeed.js` · `leaderboard.js` |
-| **مجتمع** | مراجعات بين الزملاء على الحلول. الـ API موجود، والشاشة لسه معلّمة «قريبًا» على اللاندنج | `server/src/routes/reviews.js` |
+| **تدريب** | بنك مسائل على 9 مواضيع بفلترة بالموضوع والمستوى وبحث ونسبة حل، وصفحة حل فيها البيان والعينات والقيود، محرر كود، وتلميحات 3 مستويات بخصم 0/10/20%، وتصحيح على تستات المسألة المنشورة، مع دعم ثنائي اللغة (عربي/إنجليزي). الأعداد الحقيقية من `GET /api/stats` | `frontend/src/pages/ProblemBank.jsx` · `ProblemSolve.jsx` · `backend/src/routes/problems.js` · `submissions.js` |
+| **تحليل (فرق)** | لوحة المدرب، وضع الفريق ومسابقات الفريق الداخلية، أعضاء نشطين، متوسط نسبة القبول، خريطة إتقان المواضيع لكل عضو، نشاط الأسبوع، وترتيب الفريق | `frontend/src/pages/CoachDashboard.jsx` · `TeamMode.jsx` · `backend/src/routes/teams.js` · `teamContests.js` |
+| **محاكاة** | مسابقة بتايمر من وقت البداية والنهاية الحقيقيين، لوحة نتائج ICPC (+20 دقيقة لكل محاولة غلط، وتجميد آخر `freeze_minutes`)، تغذية آخر التسليمات، وتحديات 1v1 مباشرة | `frontend/src/pages/LiveContest.jsx` · `Duel.jsx` · `backend/src/routes/contests.js` · `duels.js` |
+| **مجتمع** | إعلانات الفريق ونقاشات المسائل ومراجعات الحلول بين الزملاء | `frontend/src/pages/Community.jsx` · `SubmissionReview.jsx` · `backend/src/routes/community.js` · `reviews.js` |
 
 ## الستاك
 
 | الطبقة | التقنية |
 | --- | --- |
-| الواجهة | React 18 · Vite 5 · React Router 6 · CodeMirror 6 (`@uiw/react-codemirror`) |
+| الواجهة | React 18 · Vite · React Router 6 · CodeMirror 6 (`@uiw/react-codemirror`) |
 | الـ API | Node 20+ · Express 4 · zod للفاليديشن · helmet · express-rate-limit |
-| البيانات والمصادقة | Supabase: Postgres + Auth (إيميل وباسورد) + RLS على كل جدول |
-| التصحيح | خدمة judge مستقلة على Docker sandbox (C++17 · Python · Java). Piston مقفول افتراضيًا (`JUDGE_FALLBACK_TO_PISTON=0`) ومش بديل شغال |
-| النشر | Vercel للواجهة (`vercel.json`: SPA rewrites + security headers) |
+| قاعدة البيانات والمصادقة | Neon Postgres (`pg`) + مصادقة JWT (HS256) و `scrypt` و `refresh_tokens` على السيرفر |
+| التصحيح | خدمة judge مستقلة على Docker sandbox (C++17 · Python · Java)، أو Judge0 CE على النشرة العامة (`JUDGE_BACKEND=judge0`) |
+| النشر | Vercel للواجهة (`frontend/vercel.json`) والـ API (`backend/vercel.json`) |
 
 ## طريقة التشغيل محليًا
 
-### 1) الواجهة
+### 1) الواجهة (`frontend/`)
 
 ```bash
+cd frontend
 cp .env.example .env      # VITE_API_URL=http://localhost:8787
 npm install
 npm run dev               # http://localhost:5199
-npm test                  # اختبارات المحوّلات (API → شكل الصفحة)
+npm test                  # اختبارات المحوّلات والتغطية
 npm run build
 ```
 
-### 2) قاعدة البيانات
+### 2) قاعدة البيانات (`backend/neon/migrations/`)
+
+تعمل المنصة على **Neon Postgres**. نفّذ ملفات الميجريشن بالترتيب من `0001_schema.sql` حتى `0013_v070_additions.sql` الموجودة في `backend/neon/migrations/` على قاعدة البيانات عبر `DATABASE_URL`.
+
+### 3) الـ API (`backend/`)
 
 ```bash
-cd supabase/tests && npm install && npm test   # اختبارات RLS على Postgres مؤقت
-```
-
-على مشروع Supabase حقيقي (بالترتيب، مرة واحدة):
-
-```bash
-supabase link --project-ref <PROJECT_REF>
-supabase db push          # 0001_schema ثم 0002_rls ثم 0003_submission_hints
-```
-
-### 3) الـ API
-
-```bash
-cd server
-cp .env.example .env      # SUPABASE_URL · SUPABASE_ANON_KEY · SUPABASE_SERVICE_ROLE_KEY · JUDGE_SERVICE_TOKEN
+cd backend
+cp .env.example .env      # DATABASE_URL · JWT_SECRET · ALLOWED_ORIGINS
 npm install
 npm run dev               # http://localhost:8787
 curl localhost:8787/healthz
 npm test
 ```
 
-### 4) محرك التصحيح (اختياري)
+### 4) محرك التصحيح (اختياري — `security/`)
 
 ```bash
-cd judge                  # الخطوات الكاملة في judge/README.md
+cd security               # الخطوات الكاملة في security/README.md
 ./build-images.sh         # 3 صور: icpc-judge-cpp · icpc-judge-python · icpc-judge-java
 ```
 
-خدمة الـ judge على VPS هي الخيار الكامل (كود الطالب والتستات المخفية ما بتخرجش من عندك). النشرة العامة دلوقتي بتصحح فعليًا على **Judge0 CE العام** (`JUDGE_BACKEND=judge0` · `JUDGE0_URL=https://ce.judge0.com` · `JUDGE0_ALLOW_HIDDEN_TESTS=1` · ميزانية `JUDGE0_MAX_CALLS=600` في الساعة): كل تسليمة بتتبعت كدفعة واحدة، والكود بيتبعت للخدمة العامة، والـ`expected_output` ما بيتبعتش أبدًا. يعني **مدخلات التستات المخفية بتعدي على خدمة عامة** — مقبول للتقديم، ومش مناسب لو المسائل بقت ملك حد. Piston مقفول افتراضيًا (`JUDGE_FALLBACK_TO_PISTON=0`) وواجهته العامة بقت whitelist من 15 فبراير 2026.
+خدمة الـ judge على VPS هي الخيار الكامل (كود الطالب والتستات المخفية ما بتخرجش من عندك). النشرة العامة دلوقتي بتصحح فعليًا على **Judge0 CE العام** (`JUDGE_BACKEND=judge0` · `JUDGE0_URL=https://ce.judge0.com` · `JUDGE0_ALLOW_HIDDEN_TESTS=1` · ميزانية `JUDGE0_MAX_CALLS=600` في الساعة). Piston مقفول افتراضيًا (`JUDGE_FALLBACK_TO_PISTON=0`).
 
 ### لما الـ API يقع
 
-كل صفحة بتقرا من الـ API بس، ومفيش بيانات احتياطية جوّه الواجهة. لو الطلب فشل (شبكة، مهلة، 401، 404، 5xx) الصفحة بتعرض كارت خطأ ظاهر بزرار **«حاول تاني»**، وبنك المسائل بيفضل يعيد المحاولة بدل ما يعرض صفر مسائل. ومفيش «Accepted» وهمي: التسليم بيتوقف لو الـ API مش شغال.
+كل صفحة بتقرا من الـ API بس، ومفيش بيانات احتياطية جوّه الواجهة. لو الطلب فشل (شبكة، مهلة، 401، 404، 5xx) الصفحة بتعرض كارت خطأ ظاهر بزرار **«حاول تاني»**، ومفيش «Accepted» وهمي: التسليم بيتوقف لو الـ API مش شغال.
 
 ## هيكل المجلدات
 
 ```
 icpc-hub/
-├── src/                     # الواجهة
-│   ├── components/          # AppShell · Sidebar · Topbar · CodeEditor · ProblemCard · Logo · Icons
-│   ├── pages/               # Landing · Login · ProblemBank · ProblemSolve · CoachDashboard · LiveContest · Profile
-│   ├── lib/                 # api · endpoints · adapters · hooks · session · mode
-│   └── styles/
-├── server/                  # الـ API
-│   ├── src/routes/          # auth · problems · submissions · contests · contestFeed · teams · reviews · leaderboard · features · health
-│   ├── src/judge/           # المحرك: docker · worker (piston ورا فلاج مقفول)
+├── frontend/                # الواجهة (React + Vite)
+│   ├── src/components/      # AppShell · Sidebar · Topbar · CodeEditor · ProblemCard
+│   ├── src/pages/           # Landing · Login · ConfirmEmail · ProblemBank · ProblemSolve · CoachDashboard · LiveContest · Profile
+│   ├── src/lib/             # api · endpoints · adapters · hooks · session · nav
+│   └── src/styles/
+├── backend/                 # الـ API (Express + Neon Postgres)
+│   ├── api/                 # نقطة دخول Vercel Serverless
+│   ├── neon/migrations/     # 0001..0013 لقاعدة بيانات Neon Postgres
+│   ├── src/routes/          # auth · problems · submissions · contests · teams · teamContests · duels · community · reviews · admin
+│   ├── src/judge/           # المحرك: docker · judge0 · worker
 │   ├── src/similarity/      # كشف التشابه بين التسليمات
-│   ├── src/lib/             # النقاط · الترتيب · لوحة الفريق · المراجعة الساكنة
-│   ├── scripts/             # similarity-report · import-problem-bank · merge-problem-bank · pentest
-│   └── test/                # 244 اختبار
-├── judge/                   # خدمة التصحيح على الـ VPS: Dockerfile.cpp/python/java · runner.py · server.mjs · systemd
-├── supabase/
-│   ├── migrations/          # 0001_schema · 0002_rls · 0003_submission_hints
-│   ├── seed/                # 0001_dev_seed · 0002_demo_contest
-│   └── tests/               # اختبارات RLS على Postgres مؤقت
-├── data/problems/           # بنك ديمو محلي: 20 مسألة · 256 تست · 60 تلميح · 20 حل C++17 + verify.py (بنك الإنتاج كامل في Supabase)
-├── docs/                    # architecture · demo-script · submission-checklist · backend · frontend · security
-├── scripts/shoot.mjs        # صور لكل الصفحات (puppeteer-core)
-└── vercel.json              # rewrites + security headers
+│   ├── src/lib/             # db · authService · auth · scoring · scoreboard · rateLimit
+│   ├── data/problems/       # بنك المسائل الأساسي (20 مسألة)
+│   ├── tools/bank/          # دفعات بنك المسائل الكاملة وأدوات التحقق
+│   └── test/                # اختبارات الوحدات والمسارات
+├── security/                # خدمة التصحيح المعزولة على Docker: Dockerfile.* · runner.py · server.mjs
+└── docs/                    # التوثيق والصور
 ```
 
 ## المستندات
 
 | الملف | إيه اللي فيه |
 | --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | مخطط المعمارية، تدفق التسليم من الواجهة للسيرفر للـ judge، وجدول متغيرات البيئة |
-| [`docs/demo-script.md`](docs/demo-script.md) | سيناريو ديمو 3 إلى 5 دقايق خطوة بخطوة، مبني على الصفحات الموجودة فعلًا |
-| [`docs/submission-checklist.md`](docs/submission-checklist.md) | اللي ناقص قبل التسليم في الهاكاثون |
-| [`docs/backend.md`](docs/backend.md) | الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل |
-| [`docs/frontend.md`](docs/frontend.md) | كل صفحة بتقرا من أنهي endpoint، واللي بيحصل لما الـ API يقع |
+| [`docs/architecture.md`](docs/architecture.md) | مخطط المعمارية وتدفق التسليم |
+| [`docs/demo-script.md`](docs/demo-script.md) | سيناريو ديمو 3 إلى 5 دقايق خطوة بخطوة |
+| [`docs/submission-checklist.md`](docs/submission-checklist.md) | قائمة المراجعة والتسليم |
+| [`backend/backend.md`](backend/backend.md) | الـ API مسار بمسار، محرك التصحيح، كشف التشابه، استيراد بنك المسائل |
+| [`backend/NEON-MIGRATION.md`](backend/NEON-MIGRATION.md) | تفاصيل النقل إلى Neon Postgres والمصادقة |
+| [`frontend/frontend.md`](frontend/frontend.md) | كل صفحة بتقرا من أنهي endpoint |
 | [`docs/security.md`](docs/security.md) | كل بند في دليل الأمان ومكانه في الكود |
-| [`supabase/README.md`](supabase/README.md) | الجداول، سياسات RLS، وطريقة التشغيل |
-| [`judge/README.md`](judge/README.md) | تنصيب خدمة التصحيح على VPS خطوة بخطوة |
-| [`docs/judge-choice.md`](docs/judge-choice.md) | قرار محرك التصحيح: VPS ولا Judge0 ولا من غير تصحيح على اللايف — بتكلفة ومخاطر كل خيار |
-
-## حالة المشروع بصراحة
-
-- **جاهز ومنشور:** الواجهة (7 صفحات عربي RTL) والـ API على Vercel، ومشروع Supabase متصل فيه بنك مسائل منشور بالكامل على 9 مواضيع، والبنك ثنائي اللغة (عربي/إنجليزي) مع زرار تبديل في صفحة الحل، مع الـ RLS وكشف التشابه والمحاكاة الحية.
-- **التصحيح شغّال على النشرة العامة:** `JUDGE_BACKEND=judge0` على `ce.judge0.com`، والتسليم بيرجع حكم حقيقي (اتأكد 14 ديسمبر 2026: تسليمة C++17 على «فاتورة الكهرباء» رجعت `Accepted — 12/12` في 6ms).
-- **مش جاهز:** فيديو الديمو، شاشة المجتمع لسه «قريبًا»، وخدمة تصحيح خاصة على VPS بدل الخدمة العامة. القائمة الكاملة في [`docs/submission-checklist.md`](docs/submission-checklist.md).
-- **حدود معروفة:** طابور التصحيح وقفل الدخول في الذاكرة (مناسب لنسخة واحدة)، الـ scoreboard بيتحسب من التسليمات في كل طلب، ومراجعة الكود تحليل ساكن مش موديل لغوي.
+| [`security/README.md`](security/README.md) | تنصيب خدمة التصحيح على VPS خطوة بخطوة |
 
 ---
 
@@ -164,7 +141,7 @@ icpc-hub/
 
 </div>
 
-**ICPC Hub** is a single Arabic-first (RTL) platform that walks a competitor from the first practice problem to a live contest. It was built as the submission for **Judge Hackathon 2026** (BATU ICPC community, 16 to 20 December 2026, online).
+**ICPC Hub** is a single Arabic-first (RTL) platform that walks a competitor from the first practice problem to a live contest. It was built for **Judge Hackathon 2026** (BATU ICPC community, 16 to 20 December 2026, online).
 
 ### The problem
 
@@ -172,51 +149,34 @@ ICPC training in most colleges is spread across disconnected tools: a problem ba
 
 ### The solution
 
-One platform where a single submission feeds everything: practice stats, standings, the coach's report and the live simulation. Practice problems carry authored hints with an explicit point penalty, grading runs on an isolated sandbox, and the coach dashboard is computed from the same submissions the students make.
-
-### The four modules
-
-| Module | What it does | Where |
-| --- | --- | --- |
-| **Practice** | 20 problems (8 easy, 8 medium, 4 hard) with topic and difficulty filters, solve rate, a code editor, 3-level hints (0/10/20% penalty) and grading against 256 test cases | `src/pages/ProblemBank.jsx` · `ProblemSolve.jsx` · `server/src/routes/problems.js` · `submissions.js` |
-| **Team analytics** | Coach dashboard: active members, average solve rate, per-topic mastery map, alerts generated from training data, weekly activity, team rank | `src/pages/CoachDashboard.jsx` · `server/src/routes/teams.js` |
-| **Simulation** | Live contest with a real start/end timer, ICPC standings (+20 minutes per wrong attempt, last `freeze_minutes` frozen), a submission feed polling every 10 seconds, and per-problem status | `src/pages/LiveContest.jsx` · `server/src/routes/contests.js` · `contestFeed.js` · `leaderboard.js` |
-| **Community** | Peer reviews on solutions. The API exists; the screen is still marked "coming soon" on the landing page | `server/src/routes/reviews.js` |
+One platform where a single submission feeds everything: practice stats, standings, the coach's report, and the live simulation. Practice problems carry authored hints with an explicit point penalty, grading runs on an isolated sandbox, and the coach dashboard is computed from the same submissions the students make.
 
 ### Stack
 
-React 18, Vite 5, React Router 6 and CodeMirror 6 on the front end. Node 20 with Express 4, zod, helmet and express-rate-limit behind it. Supabase provides Postgres, email/password auth and row level security on every table. Grading runs in a separate Docker-sandboxed judge service (C++17, Python, Java) on a VPS; the public deployment currently grades through the free public Judge0 CE instance (`JUDGE_BACKEND=judge0`), so student code and hidden test inputs leave the deployment, while Piston stays off by default. The front end deploys to Vercel (`vercel.json` adds SPA rewrites and security headers).
+React 18, Vite, React Router 6, and CodeMirror 6 on the front end (`frontend/`). Node 20+ with Express 4, zod, helmet, and express-rate-limit behind it (`backend/`). **Neon Postgres** (`pg`) stores all data, with server-side `scrypt` password hashing, HS256 JWTs, and rotating `refresh_tokens`. Grading runs in a separate Docker-sandboxed judge service (`security/`) on a VPS or via Judge0 CE (`JUDGE_BACKEND=judge0`) on the public deployment. Both the front end and API deploy to Vercel.
 
 ### Run it locally
 
 ```bash
 # front end
+cd frontend
 cp .env.example .env      # VITE_API_URL=http://localhost:8787
 npm install && npm run dev          # http://localhost:5199
 npm test && npm run build
 
-# database (RLS tests on a temporary Postgres)
-cd supabase/tests && npm install && npm test
-# on a real project: supabase link --project-ref <REF> && supabase db push
+# database: apply backend/neon/migrations/0001_schema.sql .. 0013_v070_additions.sql to Neon Postgres
 
 # API
-cd server && cp .env.example .env   # Supabase URL + keys + JUDGE_SERVICE_TOKEN
+cd backend
+cp .env.example .env      # DATABASE_URL + JWT_SECRET + ALLOWED_ORIGINS
 npm install && npm run dev          # http://localhost:8787
 npm test
 
-# judge service (optional, see judge/README.md)
-cd judge && ./build-images.sh
+# judge service (optional, see security/README.md)
+cd security && ./build-images.sh
 ```
 
-**No silent fallback.** Every page reads from the API only; there is no bundled sample data in the UI. When a request fails the page shows a visible error card with a retry button instead of zeros, and submission never shows a fake "Accepted".
-
-### Documentation
-
-`docs/architecture.md` (diagrams, submission flow, environment variables), `docs/demo-script.md` (3 to 5 minute demo walkthrough), `docs/submission-checklist.md` (what is still missing before the hackathon deadline), plus `docs/backend.md`, `docs/frontend.md`, `docs/security.md`, `supabase/README.md` and `judge/README.md`.
-
-### Status
-
-The front end and API are deployed on Vercel against a connected Supabase project holding the full published problem bank (real counts come from `GET /api/stats`), with a full English statement, input/output format, constraints and per-sample explanations that the solve page switches to with an ar/en toggle. Grading is live on the public deployment through the free Judge0 CE instance (`JUDGE_BACKEND=judge0`); the demo video is not recorded yet and the community screen is still a placeholder. See `docs/submission-checklist.md` for the full list.
+**No silent fallback.** Every page reads from the API only; there is no bundled sample data in the UI. When a request fails, the page shows a visible error card with a retry button instead of zeros, and submission never shows a fake "Accepted".
 
 ### License
 
@@ -224,4 +184,4 @@ MIT — see [LICENSE](LICENSE).
 
 ### Changelog
 
-Every tagged release is recorded in [CHANGELOG.md](CHANGELOG.md). The current version is v0.1.0.
+Every tagged release is recorded in [CHANGELOG.md](CHANGELOG.md).

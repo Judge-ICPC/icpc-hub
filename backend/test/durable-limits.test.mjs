@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { durableLimitsEnabled, emailDelayFromHits, throttleKey } from '../src/lib/durableStore.js';
-import { SupabaseStore } from '../src/lib/rateLimit.js';
+import { DbStore } from '../src/lib/rateLimit.js';
 
 /**
  * حدود الاستخدام الدائمة — المفتاح بيتوحّد (إيميل + IP)، التأخير التدريجي
@@ -45,7 +45,7 @@ test('العدّادات الدائمة بتشتغل في الإنتاج بس', 
 });
 
 test('مخزن express-rate-limit بيحترم العقد', async () => {
-  const store = new SupabaseStore('test-bucket');
+  const store = new DbStore('test-bucket');
   assert.equal(typeof store.init, 'function');
   assert.equal(typeof store.increment, 'function');
   assert.equal(typeof store.resetKey, 'function');

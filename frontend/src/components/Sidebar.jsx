@@ -1,7 +1,8 @@
+import { Fragment } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Brand from './Brand';
-import {IconUser, IconLogout} from './Icons';
-import { isNavActive, navLinksFor } from '../lib/nav.js';
+import { IconUser, IconLogout } from './Icons';
+import { groupNavLinks, isNavActive, navLinksFor } from '../lib/nav.js';
 import { useCoachPending } from '../lib/coachPending.js';
 import { NAV_ICONS } from './navIcons.js';
 import { currentUser as sessionUser, initialsOf, clearSession } from '../lib/session.js';
@@ -28,10 +29,12 @@ export default function Sidebar() {
 
   // نفس روابط قائمة الموبايل — مصدرها lib/nav.js، وروابط الأدمن بتزيد للأدمن بس
   const coachPending = useCoachPending(Boolean(session?.role));
-  const links = navLinksFor(session?.role, { coachPending }).map((link) => ({
-    ...link,
-    icon: NAV_ICONS[link.icon],
-  }));
+  const groups = groupNavLinks(
+    navLinksFor(session?.role, { coachPending }).map((link) => ({
+      ...link,
+      icon: NAV_ICONS[link.icon],
+    })),
+  );
 
   const signOut = async () => {
     await logout();
@@ -50,25 +53,28 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className="sidebar__section">{t('المنصة')}</div>
-
-      {links.map(({ to, label, icon: Icon, badge, live }) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={`nav-item ${isNavActive(to, pathname) ? 'nav-item--active' : ''}`}
-        >
-          <span className="nav-item__icon">
-            <Icon />
-          </span>
-          <span>{t(label)}</span>
-          {badge && <span className="nav-item__badge num">{badge}</span>}
-          {live && (
-            <span className="nav-item__badge" style={{ color: 'var(--accent)' }}>
-              <span className="dot dot--live" />
-            </span>
-          )}
-        </NavLink>
+      {groups.map(({ group, items }) => (
+        <Fragment key={group}>
+          <div className="sidebar__section">{t(group)}</div>
+          {items.map(({ to, label, icon: Icon, badge, live }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={`nav-item ${isNavActive(to, pathname) ? 'nav-item--active' : ''}`}
+            >
+              <span className="nav-item__icon">
+                <Icon />
+              </span>
+              <span>{t(label)}</span>
+              {badge && <span className="nav-item__badge num">{badge}</span>}
+              {live && (
+                <span className="nav-item__badge" style={{ color: 'var(--accent)' }}>
+                  <span className="dot dot--live" />
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </Fragment>
       ))}
 
       <div className="sidebar__foot">

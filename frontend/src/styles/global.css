@@ -19,10 +19,6 @@ body,
 body {
   margin: 0;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(900px 520px at 88% -12%, rgba(34, 211, 174, 0.09), transparent 62%),
-    radial-gradient(760px 520px at 4% 4%, rgba(108, 92, 231, 0.07), transparent 60%);
-  background-repeat: no-repeat;
   color: var(--text);
   font-family: var(--font-ar);
   font-size: 15px;
@@ -232,9 +228,14 @@ button {
 
 .sidebar__section {
   font-size: 11px;
+  font-weight: 700;
   color: var(--muted-2);
   padding: 14px 12px 6px;
   letter-spacing: 0.02em;
+}
+
+.sidebar__section:not(:first-of-type) {
+  margin-top: 6px;
 }
 
 .nav-item {
@@ -403,11 +404,6 @@ button {
 /* زر قائمة الموبايل — مخفي على سطح المكتب (السايدبار ظاهر).
    محدَّد بـ .topbar__actions عشان يغلب .btn اللي بيحدد display بعد كده. */
 .topbar__actions .topbar__menu {
-  display: none;
-}
-
-/* الشارة على الموبايل: نص قصير بدل العنوان الكامل عشان الشريط ما يفيضش */
-.topbar__source-short {
   display: none;
 }
 
@@ -2438,6 +2434,17 @@ button {
   gap: 6px;
 }
 
+.mnav__section {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-2);
+  padding: 10px 8px 2px;
+}
+
+.mnav__section:first-child {
+  padding-top: 2px;
+}
+
 /* آخر الدرج: مفاتيح العرض (لو مش مسجّل) + حساب المستخدم أو رابط الدخول */
 .mnav__bottom {
   margin-top: auto;
@@ -2929,21 +2936,11 @@ button {
     flex: 1 1 0;
     justify-content: center;
   }
-  .topbar__source-full {
-    display: none;
-  }
-  .topbar__source-short {
-    display: inline;
-  }
   /* زرار الوضع وزرار اللغة: أيقونات بس على الموبايل عشان الشريط ما يفيضش */
   .topbar .theme-switch > span {
     display: none;
   }
   .topbar .lang-switch > span:not(.lang-switch__code) {
-    display: none;
-  }
-  /* الشارة بتختفي على الموبايل: زر القائمة + الوضع + اللغة + التنبيهات بياخدوا العرض */
-  .topbar__source {
     display: none;
   }
   /* بلوك العنوان بيلاقي مكانه وينقص بـ … بدل ما يفيض أفقيًا */
@@ -2976,10 +2973,6 @@ button {
     gap: 10px;
   }
   .topbar__title {
-    display: none;
-  }
-  /* جرس التنبيهات لسه من غير وظيفة — مش واخد مكان على الموبايل */
-  .topbar__bell {
     display: none;
   }
   .topbar__brand {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import Brand from '../components/Brand';
 import {
   IconArrow,
@@ -95,38 +95,11 @@ function SectionLabel({ index, children }) {
   );
 }
 
-function StatusChip({ status, t }) {
-  const label = status === 'live' ? t('شغال') : status === 'partial' ? t('شغال جزئيًا') : t('قيد التطوير');
-  return (
-    <span className={`lp-status lp-status--${status}`}>
-      <span className="lp-status__dot" aria-hidden="true" />
-      {label}
-    </span>
-  );
-}
-
-function RevealSection({ children, ...props }) {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.section
-      {...props}
-      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.section>
-  );
-}
-
-function FeatureCopy({ t, icon: Icon, title, line, bullets, ctaTo, ctaLabel, status }) {
+function FeatureCopy({ t, icon: Icon, title, line, bullets, ctaTo, ctaLabel }) {
   return (
     <div className="lp-feature__copy">
       <div className="lp-feature__head">
         <span className="lp-feature__icon"><Icon width={18} height={18} /></span>
-        <StatusChip status={status} t={t} />
       </div>
       <h3 className="lp-feature__title">{title}</h3>
       <p className="lp-feature__line">{line}</p>
@@ -146,9 +119,6 @@ function FeatureCopy({ t, icon: Icon, title, line, bullets, ctaTo, ctaLabel, sta
 export default function Landing() {
   const t = useT();
   const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, { stiffness: 140, damping: 32, restDelta: 0.001 });
-  const progressOrigin = document.documentElement.dir === 'rtl' ? 'right' : 'left';
   const [stats, setStats] = useState(null);
   const [flags, setFlags] = useState(null);
   const [problems, setProblems] = useState([]);
@@ -222,18 +192,12 @@ export default function Landing() {
   const problemsCount = formatNumber(stats?.problems);
   const testsCount = formatNumber(stats?.tests);
   const contestsCount = formatNumber(stats?.contests);
-  const practiceStatus = judgingOn === true ? 'live' : 'partial';
 
   return (
     <div className="lp">
       <a className="lp__skip" href="#lp-main">{t('تخطي للمحتوى')}</a>
 
       <header className="lp-nav">
-        <motion.span
-          className="lp-nav__progress"
-          style={{ scaleX: smoothProgress, transformOrigin: progressOrigin }}
-          aria-hidden="true"
-        />
         <div className="lp__container lp-nav__inner">
           <Link to="/" className="lp-nav__brand" aria-label="ICPC Hub">
             <Brand variant="lockup" />
@@ -438,7 +402,6 @@ export default function Landing() {
               <FeatureCopy
                 t={t}
                 icon={IconCode}
-                status={practiceStatus}
                 title={t('من البنك للمحرر في خطوتين')}
                 line={t('كل مسألة ليها موضوع ومستوى ونقاط، ونسبة الحل بتتحسب من التسليمات الفعلية. التلميحات تلات مستويات، وكل فتح بيتسجل على السيرفر وبيخصم من نقاط التسليم.')}
                 bullets={[
@@ -469,7 +432,6 @@ export default function Landing() {
               <FeatureCopy
                 t={t}
                 icon={IconTarget}
-                status="live"
                 title={t('من غير ما تسأل حد وصل لفين')}
                 line={t('لوحة المدرب بتتجمع من تسليمات الأعضاء الفعلية: مين حل إيه، ونسبة القبول، وآخر نشاط، وخريطة إتقان لكل عضو في كل موضوع.')}
                 bullets={[
@@ -500,7 +462,6 @@ export default function Landing() {
               <FeatureCopy
                 t={t}
                 icon={IconTrophy}
-                status="live"
                 title={t('نفس قواعد الترتيب — من غير جدول يدوي')}
                 line={t('محاكاة كاملة من وقت البداية للنهاية الحقيقيين: ترتيب بعدد الحلول ثم الجزاء (+20 لكل محاولة غلط)، وتجميد للوحة قبل النهاية، وتغذية بآخر التسليمات.')}
                 bullets={[
@@ -526,7 +487,6 @@ export default function Landing() {
                   <h2 className="lp-feature__title lp-feature__title--inline" id="lp-community-title">
                     {t('إعلانات ونقاش — جوه المنصة')}
                   </h2>
-                  <StatusChip status="live" t={t} />
                 </div>
                 <p className="lp-feature__line">
                   {t('لوحة إعلانات للمدربين والأدمن، ونقاش على كل مسألة للمسجّلين — بدل ما الكلام يتوزع بين الشات والملفات.')}

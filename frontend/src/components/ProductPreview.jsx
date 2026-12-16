@@ -19,9 +19,6 @@ const CONTEST_COLUMNS = ['A', 'B', 'C', 'D', 'E'];
 function WindowBar({ route, title, end }) {
   return (
     <div className="pv-bar">
-      <span className="pv-bar__dots" aria-hidden="true">
-        <span /> <span /> <span />
-      </span>
       <span className="pv-bar__route" dir="ltr">{route}</span>
       <span className="pv-bar__title">{title}</span>
       <span className="pv-bar__end">{end}</span>

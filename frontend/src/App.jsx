@@ -34,6 +34,7 @@ const SubmissionReview = lazyWithRetry(() => import('./pages/SubmissionReview'))
 const AdminDashboard = lazyWithRetry(() => import('./pages/AdminDashboard'));
 const ForgotPassword = lazyWithRetry(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword'));
+const ConfirmEmail = lazyWithRetry(() => import('./pages/ConfirmEmail'));
 const Terms = lazyWithRetry(() => import('./pages/Terms'));
 const Privacy = lazyWithRetry(() => import('./pages/Privacy'));
 const Security = lazyWithRetry(() => import('./pages/Security'));
@@ -41,8 +42,8 @@ const SkillMap = lazyWithRetry(() => import('./pages/SkillMap'));
 const Numbers = lazyWithRetry(() => import('./pages/Numbers'));
 
 /**
- * رابط الاستعادة ممكن يرجع على أي مسار حسب Site URL في Supabase، والتوكنات
- * بتبقى في الهاش. لو لقينا هاش استعادة، بنوديه لصفحة تعيين كلمة المرور.
+ * لو وصل رابط استعادة كلمة المرور على مسار غير `/reset-password` وفيه التوكنات
+ * في الهاش، بنحوّله مباشرة لصفحة تعيين كلمة المرور.
  */
 /**
  * انتهاء الجلسة (التجديد في api.js فشل): نحذّر صفحة الدخول بـ ?expired=1
@@ -50,7 +51,7 @@ const Numbers = lazyWithRetry(() => import('./pages/Numbers'));
  * العامة (اللاندنج والبنك والقانوني) مش بتتحوّل — الجلسة مش لازمة ليها.
  */
 const PUBLIC_PATHS = new Set([
-  '/', '/login', '/forgot-password', '/reset-password', '/terms', '/privacy',
+  '/', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/terms', '/privacy',
   '/problems', '/contest', '/leaderboard', '/start', '/practice', '/security',
   '/review', '/numbers',
 ]);
@@ -115,6 +116,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/confirm-email" element={<ConfirmEmail />} />
       <Route path="/start" element={<Start />} />
       <Route path="/path" element={<LearningPath />} />
       <Route path="/problems" element={<ProblemBank />} />

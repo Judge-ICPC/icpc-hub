@@ -37,6 +37,7 @@ export async function login({ email, password, remember = true }) {
   const profile = await withToken(data.session.access_token, () => api.get('/api/auth/me'));
   const session = { ...data.session, user: profile.user };
   saveSession(session, { remember });
+  clearProblemsCache();
   return session;
 }
 
@@ -71,8 +72,13 @@ export async function register({ email, password, name, handle, university, reme
   const profile = await withToken(data.session.access_token, () => api.get('/api/auth/me'));
   const session = { ...data.session, user: profile.user };
   saveSession(session, { remember });
+  clearProblemsCache();
   return { needsEmailConfirmation: false, session, user: session.user };
 }
+
+/** تأكيد البريد الإلكتروني عبر التوكن القادم في رابط رسالة التفعيل. */
+export const confirmEmail = (token) =>
+  api.post('/api/auth/confirm-email', { token }, { auth: false });
 
 /** طلب تفعيل دور مدرب: بيتسجل طلب عند السيرفر، والأدمن هو اللي يوافق. */
 export const requestCoachRole = () => api.post('/api/auth/coach-request', {});
@@ -90,10 +96,6 @@ async function withToken(token, fn) {
 
 /**
  * تبنّي جلسة جاهزة جاية من رابط تأكيد الإيميل.
- *
- * Supabase بيرجّع التوكنات في الهاش بعد ما الإيميل يتأكد (`type=signup`)،
- * فبنستخدمها على طول بدل ما نطلب من الطالب يكتب الإيميل والباسورد تاني بعد
- * ما أكّد — وده كان بيخلي اللي بيأكد إيميله يحس إن حسابه مش متسجل.
  */
 export async function adoptSession({ access_token, refresh_token, expires_at }) {
   const profile = await withToken(access_token, () => api.get('/api/auth/me'));
@@ -104,14 +106,15 @@ export async function adoptSession({ access_token, refresh_token, expires_at }) 
     user: profile.user,
   };
   saveSession(session);
+  clearProblemsCache();
   return session;
 }
 
-/** نسيت كلمة المرور: السيرفر بيطلب من Supabase يبعت رابط الاستعادة. */
+/** نسيت كلمة المرور: السيرفر يرسل رابط الاستعادة إلى البريد. */
 export const requestPasswordReset = (email) =>
   api.post('/api/auth/forgot-password', { email }, { auth: false });
 
-/** تعيين كلمة مرور جديدة بتوكنات رابط الاستعادة اللي Supabase بعتها. */
+/** تعيين كلمة مرور جديدة بتوكن رابط الاستعادة. */
 export const resetPassword = ({ access_token, refresh_token, password }) =>
   api.post('/api/auth/reset-password', { access_token, refresh_token, password }, { auth: false });
 
@@ -122,6 +125,7 @@ export async function logout() {
     // حتى لو السيرفر مش متاح، الجلسة المحلية بتتمسح
   }
   clearSession();
+  clearProblemsCache();
 }
 
 export const me = () => api.get('/api/auth/me');
@@ -143,20 +147,57 @@ export async function deleteAccount({ password, confirm }) {
   return data;
 }
 
+const PROBLEMS_CACHE_TTL_MS = 60_000;
+let problemsCache = null; // { userId, value, expiresAt }
+let problemsInFlight = null; // { userId, promise }
+
+export function clearProblemsCache() {
+  problemsCache = null;
+  problemsInFlight = null;
+}
+
 /**
  * كل مسائل البنك — الـ API بيرجّع 100 في الصفحة، فبنقرأ الباقي عشان أي
- * صفحة محتاجة أسماء المسائل تلاقيها كلها مش أول 100 بس. العدد نفسه بييجي
- * من `total` بتاع السيرفر (مصدر واحد)، مش مكتوب هنا.
+ * صفحة محتاجة أسماء المسائل تلاقيها كلها مش أول 100 بس.
+ *
+ * عند الاستدعاء بدون فلاتر: النتيجة بتتكاش 60 ثانية في الذاكرة وبتتشارك
+ * بين الصفحات بدل إعادة تحميل أكثر من 1,000 مسألة مع كل تنقّل.
  */
 export async function listAllProblems(params = {}) {
-  const first = await listProblems({ limit: 100, offset: 0, ...params });
-  const items = [...(first.items ?? [])];
-  const total = Number(first.total ?? items.length);
-  const offsets = [];
-  for (let offset = 100; offset < total; offset += 100) offsets.push(offset);
-  const rest = await Promise.all(offsets.map((offset) => listProblems({ limit: 100, offset, ...params })));
-  for (const page of rest) items.push(...(page.items ?? []));
-  return { items, total };
+  const hasParams = Object.keys(params).length > 0;
+  const userId = getSession()?.user?.id ?? 'guest';
+
+  if (!hasParams) {
+    if (problemsCache && problemsCache.userId === userId && problemsCache.expiresAt > Date.now()) {
+      return problemsCache.value;
+    }
+    if (problemsInFlight && problemsInFlight.userId === userId) {
+      return problemsInFlight.promise;
+    }
+  }
+
+  const run = async () => {
+    const first = await listProblems({ limit: 100, offset: 0, ...params });
+    const items = [...(first.items ?? [])];
+    const total = Number(first.total ?? items.length);
+    const offsets = [];
+    for (let offset = 100; offset < total; offset += 100) offsets.push(offset);
+    const rest = await Promise.all(offsets.map((offset) => listProblems({ limit: 100, offset, ...params })));
+    for (const page of rest) items.push(...(page.items ?? []));
+    const result = { items, total };
+    if (!hasParams) {
+      problemsCache = { userId, value: result, expiresAt: Date.now() + PROBLEMS_CACHE_TTL_MS };
+    }
+    return result;
+  };
+
+  if (hasParams) return run();
+
+  const promise = run().finally(() => {
+    if (problemsInFlight?.promise === promise) problemsInFlight = null;
+  });
+  problemsInFlight = { userId, promise };
+  return promise;
 }
 
 export const getProblem = (slug) => api.get(`/api/problems/${encodeURIComponent(slug)}`);

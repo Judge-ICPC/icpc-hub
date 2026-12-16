@@ -39,7 +39,7 @@ function handlerFactory(name) {
  * العقد: init(options) + increment(key) → {totalHits, resetTime}.
  * لو الداتابيز وقعت بيرجّع عدّاد 1 (يعني يعدّي) بدل ما يقفل الموقع.
  */
-export class SupabaseStore {
+export class DbStore {
   constructor(bucket) {
     this.bucket = bucket;
     this.windowMs = 60_000;
@@ -63,7 +63,7 @@ export class SupabaseStore {
   }
 }
 
-const storeFor = (bucket) => (durable.durableLimitsEnabled() ? new SupabaseStore(bucket) : undefined);
+const storeFor = (bucket) => (durable.durableLimitsEnabled() ? new DbStore(bucket) : undefined);
 
 const shared = {
   standardHeaders: 'draft-7',

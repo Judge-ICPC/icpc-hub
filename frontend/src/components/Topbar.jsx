@@ -1,20 +1,17 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconBell, IconMenu } from './Icons';
+import { IconMenu } from './Icons';
 import MobileNav from './MobileNav';
-import { useDataSource } from '../lib/mode.js';
 import { useT } from '../i18n/index.js';
 import LanguageSwitch from './LanguageSwitch';
 import ThemeSwitch from './ThemeSwitch';
 import Brand from './Brand';
 
 /**
- * الشريط العلوي: بيقول للمستخدم بياناته جاية منين — API حقيقي ولا وضع ديمو.
- * نفس الشكل، الشارة بس بتتغيّر. على الموبايل فيه زر قائمة بيفتح نفس روابط
- * السايدبار (السايدبار نفسه مخفي تحت 900px).
+ * الشريط العلوي: مسار الصفحة والعنوان ومفاتيح اللغة والثيم،
+ * مع زر قائمة الموبايل لفتح روابط التنقّل (السايدبار مخفي تحت 900px).
  */
 export default function Topbar({ title, crumb }) {
-  const source = useDataSource();
   const t = useT();
   const [navOpen, setNavOpen] = useState(false);
   const menuRef = useRef(null);
@@ -48,23 +45,10 @@ export default function Topbar({ title, crumb }) {
           >
             <IconMenu width={18} height={18} />
           </button>
-          {source === 'api' && (
-            <span className="badge badge--muted topbar__source" title={t('بيانات حقيقية · API')}>
-              <span className="topbar__source-full">{t('بيانات حقيقية · API')}</span>
-              <span className="topbar__source-short">API</span>
-            </span>
-          )}
           <div className="topbar__switches">
             <ThemeSwitch />
             <LanguageSwitch />
           </div>
-          <button
-            className="btn btn--ghost btn--sm topbar__bell"
-            type="button"
-            aria-label={t('التنبيهات')}
-          >
-            <IconBell width={16} height={16} />
-          </button>
         </div>
       </header>
 
