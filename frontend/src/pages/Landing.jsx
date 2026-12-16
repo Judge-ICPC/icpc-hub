@@ -365,7 +365,13 @@ export default function Landing() {
 
               <div className="lp-title-wrap">
                 <span className="lp-sticker lp-sticker--a" aria-hidden="true">
-                  <span className="num" dir="ltr">{problemsCount || '1,048'}</span> {t('مسألة')}
+                  {problemsCount ? (
+                    <>
+                      <span className="num" dir="ltr">{problemsCount}</span> {t('مسائل منشورة')}
+                    </>
+                  ) : (
+                    t('بنك مسائل متدرج')
+                  )}
                 </span>
                 <span className="lp-sticker lp-sticker--b" dir="ltr" aria-hidden="true">
                   C++17 · Python · Java

@@ -202,7 +202,8 @@ export default {
   'تحليل Codeforces': 'CF Post-Mortem',
   'جرّب تحليل Codeforces': 'Try CF Post-Mortem',
   'تصفح المسائل': 'Browse problems',
-  'مسألة': 'Problems',
+  'مسائل منشورة': 'published problems',
+  'بنك مسائل متدرج': 'Curated problem bank',
   'مدعوم في هاكاثون JudgeCraft 2026 من': 'Powered in JudgeCraft 2026 by',
   'أدوات مصممة للسباق الحقيقي': 'Built for real ICPC rounds',
   'من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.':
