@@ -33,7 +33,17 @@ import {
 } from '../lib/endpoints.js';
 import { problemFromApiDetail, verdictKey } from '../lib/adapters.js';
 import { pollUntil, useResource } from '../lib/hooks.js';
-import { IconArrow, IconCheck, IconLock, IconPlay, IconSend, IconSpark } from '../components/Icons';
+import {
+  IconArrow,
+  IconBookDuo,
+  IconCheck,
+  IconCode,
+  IconLightbulbDuo,
+  IconLock,
+  IconPlay,
+  IconSend,
+  IconShield,
+} from '../components/Icons';
 import { currentUser } from '../lib/session.js';
 import { isOnline } from '../lib/pwa.js';
 import { recordAttempt } from '../lib/reviewQueue.js';
@@ -421,8 +431,9 @@ export default function ProblemSolve() {
       )}
 
       <div className={`solve${focusMode ? ' solve--focus' : ''}`}>
-        {/* بيان المسألة */}
-        <article className="statement">
+        <div className="solve__left">
+          {/* بيان المسألة */}
+          <article className="statement">
           <div className="statement__head">
             <div className="statement__meta">
               <span className="problem-card__code">{problem.code}</span>
@@ -432,11 +443,7 @@ export default function ProblemSolve() {
             </div>
             <h2 className="statement__title">{problem.title}</h2>
             {problem.bilingual.en && (
-              <div
-                role="group"
-                aria-label={t('لغة البيان')}
-                style={{ display: 'inline-flex', gap: 4, marginTop: 8 }}
-              >
+              <div className="stmt-lang" role="group" aria-label={t('لغة البيان')}>
                 {[
                   { code: 'ar', label: t('العربية') },
                   { code: 'en', label: 'English' },
@@ -446,17 +453,8 @@ export default function ProblemSolve() {
                     type="button"
                     onClick={() => setUiLanguage(option.code)}
                     aria-pressed={problem.lang === option.code}
-                    style={{
-                      cursor: 'pointer',
-                      borderRadius: 999,
-                      border: '1px solid var(--line, #2a2f3a)',
-                      background:
-                        problem.lang === option.code ? 'var(--accent, #2ee6a8)' : 'transparent',
-                      color: problem.lang === option.code ? '#04110c' : 'inherit',
-                      padding: '3px 12px',
-                      fontSize: 12,
-                      fontFamily: option.code === 'en' ? 'var(--font-en)' : 'var(--font-ar)',
-                    }}
+                    className={`stmt-lang__btn${problem.lang === option.code ? ' stmt-lang__btn--active' : ''}`}
+                    style={{ fontFamily: option.code === 'en' ? 'var(--font-en)' : 'var(--font-ar)' }}
                   >
                     {option.label}
                   </button>
@@ -560,6 +558,8 @@ export default function ProblemSolve() {
             )}
           </div>
         </article>
+        {problem?.id && <ProblemDiscussion problemId={problem.id} />}
+        </div>
 
         {/* مساحة الشغل */}
         <div className="workspace">
@@ -584,7 +584,7 @@ export default function ProblemSolve() {
               )}
               <span className="badge badge--muted" role="status">
                 <span className="dot" style={{ background: saveState === 'saved' ? 'var(--accent)' : 'var(--muted)' }} />
-                {saveState === 'saved' ? t('اتحفظ على جهازك ✓') : t('بيحفظ…')}
+                {saveState === 'saved' ? t('محفوظ ✓') : t('بيحفظ…')}
               </span>
               <button className="btn btn--ghost btn--sm" type="button" onClick={resetCode}>
                 {t('إعادة ضبط')}
@@ -597,44 +597,45 @@ export default function ProblemSolve() {
               >
                 {focusMode ? t('خروج من التركيز') : t('وضع التركيز')}
               </button>
-              <span className="editor-bar__spacer" />
-              {currentUser() ? (
-                <>
-                  <button
-                    className="btn btn--ghost btn--sm"
-                    type="button"
-                    onClick={run}
-                    disabled={judging || running}
-                    title={t('تشغيل على العينات (Ctrl+Enter)')}
-                  >
-                    {running ? <span className="spinner" /> : <IconPlay width={14} height={14} />}
-                    {t('تشغيل')}
-                    <kbd className="kbd">Ctrl↵</kbd>
-                  </button>
-                  <button
-                    className="btn btn--primary btn--sm"
-                    type="button"
-                    onClick={submit}
-                    disabled={judging}
-                    title={t('تسليم رسمي (Ctrl+Shift+Enter)')}
-                  >
-                    <IconSend width={14} height={14} />
-                    {t('تسليم')}
-                    <kbd className="kbd kbd--on-accent">Ctrl⇧↵</kbd>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link className="btn btn--ghost btn--sm" to="/login">
-                    <IconPlay width={14} height={14} />
-                    {t('تشغيل')}
-                  </Link>
-                  <Link className="btn btn--primary btn--sm" to="/login">
-                    <IconSend width={14} height={14} />
-                    {t('تسليم')}
-                  </Link>
-                </>
-              )}
+              <div className="editor-bar__actions">
+                {currentUser() ? (
+                  <>
+                    <button
+                      className="btn btn--ghost btn--sm"
+                      type="button"
+                      onClick={run}
+                      disabled={judging || running}
+                      title={t('تشغيل على العينات (Ctrl+Enter)')}
+                    >
+                      {running ? <span className="spinner" /> : <IconPlay width={14} height={14} />}
+                      {t('تشغيل')}
+                      <kbd className="kbd">Ctrl↵</kbd>
+                    </button>
+                    <button
+                      className="btn btn--primary btn--sm"
+                      type="button"
+                      onClick={submit}
+                      disabled={judging}
+                      title={t('تسليم رسمي (Ctrl+Shift+Enter)')}
+                    >
+                      <IconSend width={14} height={14} />
+                      {t('تسليم')}
+                      <kbd className="kbd kbd--on-accent">Ctrl⇧↵</kbd>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link className="btn btn--ghost btn--sm" to="/login">
+                      <IconPlay width={14} height={14} />
+                      {t('تشغيل')}
+                    </Link>
+                    <Link className="btn btn--primary btn--sm" to="/login">
+                      <IconSend width={14} height={14} />
+                      {t('تسليم')}
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
             <Suspense
               fallback={
@@ -865,7 +866,7 @@ export default function ProblemSolve() {
                         onClick={askReview}
                         disabled={reviewing}
                       >
-                        <IconSpark width={14} height={14} />
+                        <IconCode width={14} height={14} />
                         {reviewing ? t('بتراجع…') : t('راجع الكود (تعقيد وأسلوب)')}
                       </button>
 
@@ -910,7 +911,9 @@ export default function ProblemSolve() {
           {/* التلميحات المتدرجة */}
           <div className="card">
             <div className="card__head">
-              <IconSpark width={16} height={16} style={{ color: 'var(--accent)' }} />
+              <span className="icon-tile">
+                <IconLightbulbDuo width={18} height={18} />
+              </span>
               <div>
                 <div className="card__title">{t('تلميحات تدريجية')}</div>
                 <div className="card__hint">{t('كل تلميح بيفتح خطوة تفكير، ومش بيوريك الحل')}</div>
@@ -960,7 +963,7 @@ export default function ProblemSolve() {
                 )}
               </div>
               <div className="hints__foot">
-                <IconSpark width={13} height={13} />
+                <IconShield width={14} height={14} />
                 {t('كل تلميح بيتفتح من السيرفر وبيتسجل هناك — الخصم بيتحسب على التسليم في السيرفر، مش من المتصفح.')}
               </div>
             </div>
@@ -970,7 +973,9 @@ export default function ProblemSolve() {
           {problem?.editorial && (
             <div className="card">
               <div className="card__head">
-                <IconSpark width={16} height={16} style={{ color: 'var(--accent)' }} />
+                <span className="icon-tile">
+                  <IconBookDuo width={18} height={18} />
+                </span>
                 <div>
                   <div className="card__title">{t('الشرح')}</div>
                   <div className="card__hint">{t('الفكرة والحل الكامل — افتحه بعد ما تجرب بنفسك')}</div>
@@ -1030,8 +1035,6 @@ export default function ProblemSolve() {
 
           <StudyResources topic={problem?.topic} />
         </div>
-
-        {problem?.id && <ProblemDiscussion problemId={problem.id} />}
       </div>
     </AppShell>
   );

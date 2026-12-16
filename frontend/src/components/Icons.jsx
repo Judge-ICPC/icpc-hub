@@ -260,3 +260,107 @@ export const IconCoachDuo = (p) => (
     <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H53.39a8,8,0,0,0,7.23-4.57,48,48,0,0,1,86.76,0,8,8,0,0,0,7.23,4.57H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM80,144a24,24,0,1,1,24,24A24,24,0,0,1,80,144Zm136,56H159.43a64.39,64.39,0,0,0-28.83-26.16,40,40,0,1,0-53.2,0A64.39,64.39,0,0,0,48.57,200H40V56H216ZM56,96V80a8,8,0,0,1,8-8H192a8,8,0,0,1,8,8v96a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h8V88H72v8a8,8,0,0,1-16,0Z" />
   </svg>
 );
+
+const duoStroke = {
+  width: 18,
+  height: 18,
+  viewBox: '0 0 256 256',
+  fill: 'none',
+};
+
+/** مصباح تلميح (Phosphor lightbulb, duotone). */
+export const IconLightbulbDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <path d="M176,232H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16ZM128,24a72,72,0,0,0-48,125.63V176a16,16,0,0,0,16,16h64a16,16,0,0,0,16-16V149.63A72,72,0,0,0,128,24Z" fill="currentColor" opacity="0.2" />
+    <path d="M128,24A72,72,0,0,0,80,149.63V176a16,16,0,0,0,16,16h64a16,16,0,0,0,16-16V149.63A72,72,0,0,0,128,24Z" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <line x1="88" y1="224" x2="168" y2="224" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+    <path d="M112,136l16-32,16,32" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <line x1="128" y1="136" x2="128" y2="192" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+  </svg>
+);
+
+/** كتاب مفتوح (Phosphor book-open, duotone) — للشروحات ومصادر المذاكرة. */
+export const IconBookDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <path d="M128,88a32,32,0,0,1,32-32h64a8,8,0,0,1,8,8V192a8,8,0,0,1-8,8H160a32,32,0,0,0-32,32Z" fill="currentColor" opacity="0.2" />
+    <path d="M128,88a32,32,0,0,0-32-32H32a8,8,0,0,0-8,8V192a8,8,0,0,0,8,8H96a32,32,0,0,1,32,32Z" fill="currentColor" opacity="0.1" />
+    <path d="M128,88a32,32,0,0,1,32-32h64a8,8,0,0,1,8,8V192a8,8,0,0,1-8,8H160a32,32,0,0,0-32,32" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M24,192a8,8,0,0,0,8,8H96a32,32,0,0,1,32,32V88A32,32,0,0,0,96,56H32a8,8,0,0,0-8,8Z" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** شبكة معرفة (Phosphor share-network, duotone) — لجراف المسائل والمسار. */
+export const IconGraphDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <circle cx="64" cy="128" r="32" fill="currentColor" opacity="0.22" />
+    <circle cx="180" cy="64" r="32" fill="currentColor" opacity="0.22" />
+    <circle cx="180" cy="192" r="32" fill="currentColor" opacity="0.22" />
+    <line x1="92" y1="112" x2="152" y2="79" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+    <line x1="92" y1="144" x2="152" y2="177" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+    <circle cx="64" cy="128" r="32" stroke="currentColor" strokeWidth="16" />
+    <circle cx="180" cy="64" r="32" stroke="currentColor" strokeWidth="16" />
+    <circle cx="180" cy="192" r="32" stroke="currentColor" strokeWidth="16" />
+  </svg>
+);
+
+/** حوار ونقاش (Phosphor chats, duotone). */
+export const IconChatsDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <path d="M88,184H168l40,32V112a8,8,0,0,0-8-8H184v48a8,8,0,0,1-8,8H88Z" fill="currentColor" opacity="0.2" />
+    <path d="M176,40H32a8,8,0,0,0-8,8V184l40-32H176a8,8,0,0,0,8-8V48A8,8,0,0,0,176,40Z" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M88,152v32a8,8,0,0,0,8,8h80l40,32V104a8,8,0,0,0-8-8H184" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** كأس المسابقات (Phosphor trophy, duotone). */
+export const IconTrophyDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <path d="M56,48H200v64a72,72,0,0,1-144,0Z" fill="currentColor" opacity="0.2" />
+    <path d="M56,48H200v64a72,72,0,0,1-144,0Z" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M56,64H32A16,16,0,0,0,16,80v16a40,40,0,0,0,40,40" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M200,64h24a16,16,0,0,1,16,16v16a40,40,0,0,1-40,40" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <line x1="128" y1="184" x2="128" y2="224" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+    <line x1="88" y1="224" x2="168" y2="224" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+  </svg>
+);
+
+/** سيفان / مواجهة 1 ضد 1 (duotone). */
+export const IconSwordDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <polygon points="160,24 232,24 232,96 104,224 32,152" fill="currentColor" opacity="0.2" />
+    <polyline points="148 44 216 44 216 112 104 224 32 152 148 44" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <line x1="40" y1="104" x2="152" y2="216" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+    <line x1="32" y1="224" x2="68" y2="188" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+  </svg>
+);
+
+/** مؤشرات وإتقان المهارات (Phosphor chart-bar, duotone). */
+export const IconChartDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <rect x="156" y="40" width="52" height="176" rx="8" fill="currentColor" opacity="0.22" />
+    <rect x="44" y="136" width="52" height="80" rx="8" stroke="currentColor" strokeWidth="16" strokeLinejoin="round" />
+    <rect x="100" y="88" width="56" height="128" rx="8" stroke="currentColor" strokeWidth="16" strokeLinejoin="round" />
+    <rect x="156" y="40" width="52" height="176" rx="8" stroke="currentColor" strokeWidth="16" strokeLinejoin="round" />
+    <line x1="28" y1="216" x2="228" y2="216" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+  </svg>
+);
+
+/** تكرار متباعد (Phosphor arrows-clockwise, duotone). */
+export const IconRepeatDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <circle cx="128" cy="128" r="80" fill="currentColor" opacity="0.16" />
+    <path d="M188,68A84,84,0,0,0,46,112" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points="196 36 196 76 156 76" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M68,188A84,84,0,0,0,210,144" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points="60 220 60 180 100 180" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** بوصلة البداية والتعلّم (Phosphor compass, duotone). */
+export const IconCompassDuo = (p) => (
+  <svg {...duoStroke} {...p} aria-hidden="true">
+    <circle cx="128" cy="128" r="96" fill="currentColor" opacity="0.18" />
+    <circle cx="128" cy="128" r="96" stroke="currentColor" strokeWidth="16" />
+    <polygon points="172 84 144 144 84 172 112 112 172 84" stroke="currentColor" strokeWidth="16" strokeLinejoin="round" />
+  </svg>
+);

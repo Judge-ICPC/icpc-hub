@@ -26,7 +26,7 @@ const SUBMISSION_LIMIT = 2000;
 /** أقصى عدد مسائل من البنك بتدخل اختيار الخطة. */
 const BANK_LIMIT = 2000;
 
-const BANK_COLUMNS = 'id, slug, title, topic, difficulty, points';
+const BANK_COLUMNS = 'id, slug, title, title_en, topic, difficulty, points';
 
 async function loadBank() {
   const { data, error } = await db
@@ -64,7 +64,7 @@ analysisRouter.get('/contests/:slug/analysis', requireAuth, async (req, res, nex
     const [{ data: links, error: linksError }, { data: subs, error: subsError }] = await Promise.all([
       db
         .from('contest_problems')
-        .select('code, ordinal, problem:problems(id, slug, title, topic, difficulty, points)')
+        .select('code, ordinal, problem:problems(id, slug, title, title_en, topic, difficulty, points)')
         .eq('contest_id', contest.id)
         .order('ordinal'),
       db

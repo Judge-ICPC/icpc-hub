@@ -54,7 +54,7 @@ async function graph() {
   if (!syncedToMemgraph && memgraphClient.enabled) {
     syncedToMemgraph = true;
     const rows = [...g.nodes.values()].map((n) => ({
-      id: n.id, slug: n.slug, title: n.title, topic: n.topic, difficulty: n.difficulty,
+      id: n.id, slug: n.slug, title: n.title, title_en: n.title_en ?? null, topic: n.topic, difficulty: n.difficulty,
     }));
     memgraphClient
       .syncProblems(rows)
@@ -125,7 +125,7 @@ graphRouter.get('/path', requireAuth, async (req, res, next) => {
     const sealedIds = await sealedIdsFor(req);
     const path = learningPath(g, solvedIds, { limit: 3 });
     // خطة التعلّم كمان مش بتقترح مسألة جولة لسه مابدأتش.
-    path.next = dropSealedNodes(path.next, sealedIds);
+    path.next = dropSealedNodes(path.next, sealedIds).map(withTitleEn);
     return res.json({
       solved: solvedIds.length,
       total: g.problemCount,

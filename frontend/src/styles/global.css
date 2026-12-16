@@ -1264,11 +1264,32 @@ html[data-vt='lang']::view-transition-new(root) {
 /* ============================================================
    6) صفحة حل المسألة
    ============================================================ */
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-line);
+  background: linear-gradient(155deg, var(--accent-soft), rgba(var(--tint), 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: var(--accent);
+}
+
 .solve {
   display: grid;
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+.solve__left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .statement {
@@ -1298,6 +1319,37 @@ html[data-vt='lang']::view-transition-new(root) {
   font-size: 19px;
   font-weight: 700;
   line-height: 1.45;
+}
+
+.stmt-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.stmt-lang__btn {
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-dim);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.stmt-lang__btn:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.stmt-lang__btn--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
 }
 
 .statement__body {
@@ -1398,7 +1450,7 @@ html[data-vt='lang']::view-transition-new(root) {
   align-items: center;
   /* يلتف بدل ما يتزح بره الكارت (اللي عليه overflow:hidden) على الموبايل */
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 7px;
   row-gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
@@ -1408,21 +1460,29 @@ html[data-vt='lang']::view-transition-new(root) {
 .editor-bar__lang {
   height: 32px;
   width: auto;
-  min-width: 128px;
+  min-width: 108px;
   font-size: 12.5px;
   border-radius: 9px;
-  padding-inline: 10px 28px;
-  background-position: right 13px center, right 8px center;
+  padding-inline: 10px 26px;
+  background-position: right 11px center, right 6px center;
   direction: ltr;
   font-family: var(--font-en);
 }
 
 .editor-bar__lang:dir(rtl) {
-  background-position: left 13px center, left 8px center;
+  background-position: left 11px center, left 6px center;
 }
 
 .editor-bar__spacer {
   margin-inline-start: auto;
+}
+
+.editor-bar__actions {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
 }
 
 .editor-host {

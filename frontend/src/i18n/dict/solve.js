@@ -1,5 +1,6 @@
 // حل المسألة
 export default {
+  'محفوظ ✓': 'Saved ✓',
   'الشرح': 'Editorial',
   'الفكرة والحل الكامل — افتحه بعد ما تجرب بنفسك': 'The idea and the full solution — open it after you try on your own',
   'افتح الشرح': 'Open editorial',

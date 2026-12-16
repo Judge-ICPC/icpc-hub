@@ -4,17 +4,19 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import PublicShell from '../components/PublicShell';
 import {
   IconArrow,
-  IconBolt,
+  IconChartDuo,
   IconCheck,
-  IconClock,
   IconCode,
+  IconCompassDuo,
   IconEye,
+  IconGraphDuo,
   IconLock,
-  IconRepeat,
+  IconRepeatDuo,
   IconSearch,
   IconShield,
+  IconSwordDuo,
   IconTarget,
-  IconTrophy,
+  IconTrophyDuo,
   IconWrench,
 } from '../components/Icons';
 import { ConstellationCanvas, NumberTicker } from '../components/MotionKit';
@@ -37,37 +39,37 @@ const QUICK_HANDLES = ['tourist', 'Benq', 'jiangly'];
 const DIRECTORY_TOOLS = [
   {
     to: '/cf-postmortem',
-    icon: IconTrophy,
+    icon: IconTrophyDuo,
     title: 'تحليل جولة Codeforces',
     desc: 'خريطة زمنية للتسليمات، جزاء ICPC (+20)، محاكي ماذا لو، ورادار كيمياء الفريق.',
   },
   {
     to: '/contest',
-    icon: IconClock,
+    icon: IconCompassDuo,
     title: 'المحاكاة الحية',
     desc: 'لوحة ترتيب ICPC حقيقية مع مؤقت الجولة وتجميد النتائج قبل النهاية.',
   },
   {
     to: '/duel',
-    icon: IconBolt,
+    icon: IconSwordDuo,
     title: 'تحدي 1 ضد 1',
     desc: 'منافسة مباشرة بين متسابقين على نفس المسألة بأسرع وقت قبول.',
   },
   {
     to: '/skills',
-    icon: IconTarget,
+    icon: IconChartDuo,
     title: 'خريطة المهارات',
     desc: 'حلقات إتقان تفاعلية عبر 9 موضوعات ICPC من تسليماتك الفعلية.',
   },
   {
     to: '/path',
-    icon: IconTarget,
+    icon: IconGraphDuo,
     title: 'مسار التعلّم',
     desc: 'ترشيح ذكي لأضعف موضوع عندك مع مسائل متدرجة من البنك.',
   },
   {
     to: '/review',
-    icon: IconRepeat,
+    icon: IconRepeatDuo,
     title: 'المراجعة المتباعدة',
     desc: 'جدول مراجعة ذكي للمسائل اللي حليتها عشان تفضل في ذاكرتك.',
   },
@@ -1204,7 +1206,7 @@ export default function Tools() {
               return (
                 <Link key={item.to} to={item.to} className="tools-dir-card">
                   <span className="tools-dir-card__icon" aria-hidden="true">
-                    <Icon width={18} height={18} />
+                    <Icon width={20} height={20} />
                   </span>
                   <h3 className="tools-dir-card__name">{t(item.title)}</h3>
                   <p className="tools-dir-card__desc">{t(item.desc)}</p>

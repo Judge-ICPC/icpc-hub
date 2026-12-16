@@ -6,7 +6,7 @@ import { useResource } from '../lib/hooks.js';
 import { normalisePath, topicStatus } from '../lib/learningPath.js';
 import { difficultyAr } from '../lib/uiMaps.js';
 import { IconTarget, IconBolt, IconArrow, IconTrophy } from '../components/Icons';
-import { useT } from '../i18n/index.js';
+import { useLanguage, useT } from '../i18n/index.js';
 import '../styles/path.css';
 
 /**
@@ -16,6 +16,7 @@ import '../styles/path.css';
  */
 export default function LearningPath() {
   const t = useT();
+  const lang = useLanguage();
   const signedIn = Boolean(getSession()?.user);
 
   const { data, loading, error, reload } = useResource(() => getLearningPath(), {
@@ -96,7 +97,7 @@ export default function LearningPath() {
               <ul className="lp-next__list">
                 {path.next.map((problem) => (
                   <li className="lp-next__item" key={problem.slug ?? problem.id}>
-                    <span className="lp-next__title">{problem.title}</span>
+                    <span className="lp-next__title">{(lang === 'en' && problem.title_en) || problem.title}</span>
                     <span className={'pr-diff pr-diff--' + (problem.difficulty ?? '')}>
                       {problem.difficulty ? t(difficultyAr[problem.difficulty] ?? problem.difficulty) : '—'}
                     </span>

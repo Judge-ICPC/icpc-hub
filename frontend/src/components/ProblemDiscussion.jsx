@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconSend, IconCheck, IconLock, IconUsers } from './Icons';
+import { IconSend, IconCheck, IconLock, IconChatsDuo } from './Icons';
 import { problemPosts, createPost, updatePost, deletePost } from '../lib/endpoints.js';
 import { canManagePost, timeAgo, roleLabel } from '../lib/community.js';
 import { getSession } from '../lib/session.js';
@@ -233,8 +233,8 @@ export default function ProblemDiscussion({ problemId }) {
   return (
     <section className="cd" aria-label={t('نقاش المسألة')}>
       <header className="cd-head">
-        <span className="cd-head__icon">
-          <IconUsers width={18} height={18} />
+        <span className="icon-tile">
+          <IconChatsDuo width={18} height={18} />
         </span>
         <div>
           <h2 className="cd-head__title">{t('النقاش')}</h2>

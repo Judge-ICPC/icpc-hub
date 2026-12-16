@@ -131,6 +131,7 @@ export function buildLearningPlan({ weak = [], bank = [], excludeIds = [], perTo
         id: problem.id,
         slug: problem.slug,
         title: problem.title,
+        title_en: problem.title_en ?? null,
         difficulty: problem.difficulty,
         points: problem.points ?? null,
       }));

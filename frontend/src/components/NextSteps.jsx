@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getGraphNext } from '../lib/endpoints.js';
 import { useT, useLanguage } from '../i18n/index.js';
 import DifficultyBadge from './DifficultyBadge';
-import { IconBolt } from './Icons';
+import { IconGraphDuo } from './Icons';
 
 /**
  * «اللي حل المسألة دي جرّب بعدها» — من جراف المعرفة في السيرفر.
@@ -41,7 +41,9 @@ export default function NextSteps({ slug }) {
   return (
     <div className="card">
       <div className="card__head">
-        <IconBolt width={16} height={16} style={{ color: 'var(--accent)' }} />
+        <span className="icon-tile">
+          <IconGraphDuo width={18} height={18} />
+        </span>
         <div>
           <div className="card__title">{t('اللي بعدها')}</div>
           <div className="card__hint">{t('مبني على مسائل حلها ناس حلوا المسألة دي — من جراف المعرفة')}</div>

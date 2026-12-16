@@ -6,8 +6,8 @@ import { listProblems } from '../lib/endpoints.js';
 import { problemListFromApi } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { LEVELS, STEPS, firstTip, savedLevel, saveLevel, starterPicks } from '../lib/onboarding.js';
-import { IconCheck, IconArrow, IconSpark, IconTarget, IconBolt } from '../components/Icons';
-import { useT } from '../i18n/index.js';
+import { IconCheck, IconArrow, IconCompassDuo, IconTarget, IconBolt } from '../components/Icons';
+import { useLanguage, useT } from '../i18n/index.js';
 import '../styles/onboarding.css';
 
 /**
@@ -21,6 +21,7 @@ async function loadBank() {
 
 export default function Start() {
   const t = useT();
+  const lang = useLanguage();
   const { data, loading, error, reload } = useResource(loadBank);
   const [level, setLevel] = useState('beginner');
 
@@ -97,7 +98,9 @@ export default function Start() {
           ))}
         </div>
         <div className="start-tip">
-          <IconSpark width={16} height={16} />
+          <span className="icon-tile">
+            <IconCompassDuo width={18} height={18} />
+          </span>
           <p>{t(firstTip(level))}</p>
         </div>
       </section>
@@ -129,7 +132,7 @@ export default function Start() {
               <li className="start-pick" key={problem.slug ?? problem.id}>
                 <span className="start-pick__num">{index + 1}</span>
                 <Link to={`/problem/${problem.slug ?? problem.id}`} className="start-pick__title">
-                  {problem.title}
+                  {(lang === 'en' && problem.title_en) || problem.title}
                 </Link>
                 <span className={'start-pick__diff start-pick__diff--' + problem.difficulty}>
                   {t(difficultyAr[problem.difficulty] ?? problem.difficulty)}

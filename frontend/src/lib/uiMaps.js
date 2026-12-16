@@ -19,7 +19,7 @@ int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    // اقرأ الإدخال هنا، واطبع الناتج بالشكل المطلوب في المسألة.
+    // Read input and print the required output.
     // TODO: write your solution here
 
     return 0;
@@ -31,7 +31,7 @@ def main():
     data = sys.stdin.buffer.read().split()
     if not data:
         return
-    # اقرأ الإدخال من data، واطبع الناتج بالشكل المطلوب في المسألة.
+    # Read input from data and print the required output.
     # TODO: write your solution here
 
 
@@ -42,7 +42,7 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) throws IOException {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-        // اقرأ الإدخال من br، واطبع الناتج بالشكل المطلوب في المسألة.
+        // Read input from br and print the required output.
         // TODO: write your solution here
     }
 }`,

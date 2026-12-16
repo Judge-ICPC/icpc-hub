@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getStudyResources } from '../lib/endpoints.js';
 import { useT } from '../i18n/index.js';
-import { IconSpark } from './Icons';
+import { IconBookDuo } from './Icons';
 
 /**
  * كارت «مصادر مذاكرة للموضوع» في صفحة المسألة.
@@ -46,7 +46,9 @@ export default function StudyResources({ topic }) {
   return (
     <div className="card">
       <div className="card__head">
-        <IconSpark width={16} height={16} style={{ color: 'var(--accent)' }} />
+        <span className="icon-tile">
+          <IconBookDuo width={18} height={18} />
+        </span>
         <div>
           <div className="card__title">{t('مصادر مذاكرة للموضوع')}</div>
           <div className="card__hint">{t('شروحات ومراجع عن {topic} — مش حلول للمسألة.', { topic })}</div>

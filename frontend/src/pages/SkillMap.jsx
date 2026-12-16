@@ -6,7 +6,7 @@ import { getContestAnalysis, listContests, mySkillMap } from '../lib/endpoints.j
 import { useResource } from '../lib/hooks.js';
 import { difficultyAr } from '../lib/uiMaps.js';
 import { IconTarget, IconAlert, IconArrow, IconBolt, IconCheck } from '../components/Icons';
-import { useT } from '../i18n/index.js';
+import { useLanguage, useT } from '../i18n/index.js';
 import '../styles/skillmap.css';
 import { motion, useReducedMotion } from 'motion/react';
 import { NumberTicker } from '../components/MotionKit';
@@ -84,7 +84,7 @@ function SkillRing({ row, t, weakest, index }) {
   );
 }
 
-function PlanCard({ entry, t }) {
+function PlanCard({ entry, t, lang }) {
   return (
     <div className="sk-plan">
       <div className="sk-plan__head">
@@ -102,7 +102,7 @@ function PlanCard({ entry, t }) {
           {entry.problems.map((problem) => (
             <li key={problem.id}>
               <Link to={`/problem/${encodeURIComponent(problem.slug)}`} className="sk-plan__link">
-                <span className="sk-plan__title">{problem.title}</span>
+                <span className="sk-plan__title">{(lang === 'en' && problem.title_en) || problem.title}</span>
                 <span className="sk-plan__tag">{problem.difficulty ? t(difficultyAr[problem.difficulty] ?? problem.difficulty) : '—'}</span>
                 <IconArrow width={14} height={14} />
               </Link>
@@ -115,7 +115,7 @@ function PlanCard({ entry, t }) {
 }
 
 /** جسم التحليل: نفس الشكل لمصدر «كل تسليماتي» وللاعب واحد من مسابقة. */
-function AnalysisBody({ skillMap, weak, strong, plan, totals, t }) {
+function AnalysisBody({ skillMap, weak, strong, plan, totals, t, lang }) {
   if (!skillMap || skillMap.length === 0) {
     return (
       <div className="card sk-empty">
@@ -206,7 +206,7 @@ function AnalysisBody({ skillMap, weak, strong, plan, totals, t }) {
         ) : (
           <div className="sk-plans">
             {plan.map((entry) => (
-              <PlanCard key={entry.topic} entry={entry} t={t} />
+              <PlanCard key={entry.topic} entry={entry} t={t} lang={lang} />
             ))}
           </div>
         )}
@@ -217,6 +217,7 @@ function AnalysisBody({ skillMap, weak, strong, plan, totals, t }) {
 
 export default function SkillMap() {
   const t = useT();
+  const lang = useLanguage();
   const signedIn = Boolean(getSession()?.user);
   const [source, setSource] = useState('all');
   const [slug, setSlug] = useState(null);
@@ -287,6 +288,7 @@ export default function SkillMap() {
             plan={mine.data.plan}
             totals={mine.data.totals}
             t={t}
+            lang={lang}
           />
         )
       : activePlayer && (
@@ -301,6 +303,7 @@ export default function SkillMap() {
               submissions: activePlayer.submissions,
             }}
             t={t}
+            lang={lang}
           />
         );
 

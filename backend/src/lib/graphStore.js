@@ -51,7 +51,7 @@ export async function loadGraphFromDb({ supabase, cache, now = Date.now() } = {}
   const problems = await pageAll(async (from, to) => {
     const { data, error } = await supabase
       .from('problems')
-      .select('id, slug, title, topic, difficulty, tags')
+      .select('id, slug, title, title_en, topic, difficulty, tags')
       .eq('is_published', true)
       .order('id', { ascending: true })
       .range(from, to);
