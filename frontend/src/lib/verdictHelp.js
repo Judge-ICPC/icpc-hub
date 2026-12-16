@@ -15,11 +15,11 @@ const HELP = {
     what: 'الحل بيدّي نتيجة غلط على واحد أو أكتر من التستات المخفية.',
     next: 'جرّب الحالات الحدّية: أصغر مدخل، أكبر مدخل، والقيم السالبة أو الصفر لو مسموحة. وابص على نوع البيانات (int ولا long long).',
   },
-  time_limit_exceeded: {
+  time_limit: {
     what: 'الحل بياخد وقت أطول من حد المسألة.',
     next: 'شوف لو فيه خطوة جوه حلقة بتتكرر من غير داعي، أو لو محتاج خوارزمية أسرع (بحث ثنائي، ترتيب مسبق، أو تقليل التعقيد).',
   },
-  memory_limit_exceeded: {
+  memory_limit: {
     what: 'الحل بيستخدم ذاكرة أكتر من حد المسألة.',
     next: 'قلل المصفوفات الكبيرة أو استخدم نوع بيانات أصغر، وتأكد إنك مش بتحتفظ بكل المدخلات في الذاكرة من غير داعي.',
   },
@@ -37,6 +37,19 @@ const HELP = {
   },
 };
 
+/**
+ * أسماء بديلة لنفس الحكم. الباك إند بيبعت `time_limit` و`memory_limit`
+ * (شوف backend/src/judge/verdict.js)، بس بعض الردود القديمة والـrunners
+ * بترجع الصيغة الطويلة `*_exceeded` — والاتنين لازم يلاقوا نفس الشرح،
+ * مش نص «الحكم مش معروف للواجهة» للطالب اللي جاله TLE.
+ */
+const ALIASES = {
+  time_limit_exceeded: 'time_limit',
+  memory_limit_exceeded: 'memory_limit',
+  tle: 'time_limit',
+  mle: 'memory_limit',
+};
+
 const FALLBACK = {
   what: 'الحكم مش معروف للواجهة.',
   next: 'افتح سجل التسليمات وشوف تفاصيل التسليمة.',
@@ -44,7 +57,8 @@ const FALLBACK = {
 
 /** شرح الحكم: { what, next } — أو نص افتراضي لحكم غير معروف. */
 export function verdictHelp(status) {
-  return HELP[status] ?? FALLBACK;
+  const key = ALIASES[status] ?? status;
+  return HELP[key] ?? FALLBACK;
 }
 
 /** هل الحكم ده محتاج الطالب يعدّل الكود؟ (بس للعرض، مش قرار تصحيح) */
