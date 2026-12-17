@@ -10,6 +10,7 @@ import {
   formatClock,
   isPracticeFinished,
   pickPracticeProblems,
+  practiceScoreState,
   problemCode,
   readPracticeSession,
   remainingSeconds,
@@ -213,4 +214,36 @@ test('crossedThreshold: الحد صفر (انتهى الوقت) ومدخلات �
   assert.equal(crossedThreshold(null, 100, 300), false);
   assert.equal(crossedThreshold(302, null, 300), false);
   assert.equal(crossedThreshold(302, 300, 'مش رقم'), false);
+});
+
+test('نتيجة المحاكاة ما تقولش «حليت ٠» لما طلب التسليمات يفشل', () => {
+  const session = { id: 'p1', problems: [], startedAt: 1, endsAt: 2 };
+
+  // فشل ومفيش بيانات خالص: لازم تحذير وإعادة محاولة.
+  assert.deepEqual(
+    practiceScoreState({ signedIn: true, session, error: new Error('boom'), data: null }),
+    { state: 'failed', warn: true, retry: true },
+  );
+
+  // فشل بعد تحميل ناجح: البيانات قديمة، فبنقول كده بدل ما نسكت.
+  assert.deepEqual(
+    practiceScoreState({ signedIn: true, session, error: new Error('boom'), data: { items: [1] } }),
+    { state: 'stale', warn: true, retry: true },
+  );
+
+  // كله تمام.
+  assert.deepEqual(
+    practiceScoreState({ signedIn: true, session, data: { items: [] } }),
+    { state: 'ok', warn: false, retry: false },
+  );
+
+  // أول تحميل لسه شغال: مفيش تحذير كاذب.
+  assert.deepEqual(
+    practiceScoreState({ signedIn: true, session, loading: true }),
+    { state: 'loading', warn: false, retry: false },
+  );
+
+  // من غير جولة أو من غير تسجيل دخول مفيش حاجة نقولها.
+  assert.equal(practiceScoreState({ signedIn: false, session }).state, 'idle');
+  assert.equal(practiceScoreState({ signedIn: true, session: null, error: new Error('x') }).warn, false);
 });
