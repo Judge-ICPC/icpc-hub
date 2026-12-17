@@ -234,7 +234,7 @@ export default function Tools() {
       setDna(res);
     } catch (err) {
       setDna(null);
-      setDnaError(err?.message || t('مش قادرين نكمّل'));
+      setDnaError(t(err?.message) || t('مش قادرين نكمّل'));
     } finally {
       setDnaLoading(false);
     }
@@ -291,7 +291,7 @@ export default function Tools() {
       setStudioData(res);
     } catch (err) {
       setStudioData(null);
-      setStudioError(err?.message || t('مش قادرين نكمّل'));
+      setStudioError(t(err?.message) || t('مش قادرين نكمّل'));
     } finally {
       setStudioLoading(false);
     }
@@ -314,7 +314,7 @@ export default function Tools() {
       const res = await startCfVerify(verifyHandle.trim());
       setChallenge(res);
     } catch (err) {
-      setVerifyError(err?.message || t('مش قادرين نكمّل'));
+      setVerifyError(t(err?.message) || t('مش قادرين نكمّل'));
     } finally {
       setVerifyLoading(false);
     }
@@ -331,7 +331,7 @@ export default function Tools() {
       setChallenge(null);
       setVerifySuccess(t('تم توثيق الحساب بنجاح! تقدر تشيل الكود من بروفايل Codeforces الآن.'));
     } catch (err) {
-      setVerifyError(err?.message || t('مش قادرين نكمّل'));
+      setVerifyError(t(err?.message) || t('مش قادرين نكمّل'));
     } finally {
       setVerifyLoading(false);
     }
@@ -345,7 +345,7 @@ export default function Tools() {
       setVerifiedLink(null);
       setVerifySuccess('');
     } catch (err) {
-      setVerifyError(err?.message || t('مش قادرين نكمّل'));
+      setVerifyError(t(err?.message) || t('مش قادرين نكمّل'));
     } finally {
       setVerifyLoading(false);
     }

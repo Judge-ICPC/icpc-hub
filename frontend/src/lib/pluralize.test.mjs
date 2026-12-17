@@ -68,3 +68,11 @@ test('رسايل أخطاء الـAPI بتتحوّل مع اللغة', () => {
   assert.equal(translate('مش قادر أوصل للـ API'), "Can't reach the API right now");
   assert.equal(translate('الـ API اتأخر في الرد'), 'The API took too long to respond');
 });
+
+test('رسايل Codeforces بتتحوّل مع اللغة', () => {
+  setLanguage('en');
+  // صفحة الأدوات بتعرض err.message من عميل Codeforces عبر t().
+  assert.equal(translate('رد Codeforces مش مقروء. جرّب تاني.'), 'The Codeforces response could not be read. Try again.');
+  assert.equal(translate('Codeforces رجّعت خطأ.'), 'Codeforces returned an error.');
+  assert.equal(translate('المسابقة مش موجودة على Codeforces.'), 'That contest does not exist on Codeforces.');
+});

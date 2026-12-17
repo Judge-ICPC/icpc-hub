@@ -1,5 +1,10 @@
 /** قاموس صفحة الأدوات وتكامل Codeforces — المفتاح هو النص العربي. */
 export default {
+  // رسايل عميل Codeforces (lib/codeforces.js) — بتظهر في صفحة الأدوات.
+  'رد Codeforces مش مقروء. جرّب تاني.': 'The Codeforces response could not be read. Try again.',
+  'Codeforces رجّعت خطأ.': 'Codeforces returned an error.',
+  'المسابقة مش موجودة على Codeforces.': 'That contest does not exist on Codeforces.',
+
   'لوحة التحكم': 'Dashboard',
   'يوم': 'day',
   'الأدوات': 'Tools',
