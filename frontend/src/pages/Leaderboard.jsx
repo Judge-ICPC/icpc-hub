@@ -5,6 +5,7 @@ import { IconTrophy, IconStar, IconFlame } from '../components/Icons';
 import { publicLeaderboard } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import { useT } from '../i18n/index.js';
+import { freshnessLabel } from '../lib/freshness.js';
 import '../styles/leaderboard.css';
 
 /**
@@ -41,6 +42,9 @@ export default function Leaderboard() {
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const total = data?.total_ranked ?? rows.length;
   const matches = data?.matches ?? rows.length;
+  // اللوحة بتتحدّث مع كل تغيير فلتر/بحث، بس «آخر تحديث» بيوري إن الأرقام
+  // دي من إمتى — عشان ما تتقراش كأنها لحظية وهي قديمة.
+  const fresh = freshnessLabel(data?.updated_at);
 
   return (
     <AppShell title={t('الترتيب العام')} crumb="الترتيب العام">
@@ -150,6 +154,10 @@ export default function Leaderboard() {
           </div>
         )}
       </div>
+
+      {fresh && rows.length > 0 && (
+        <p className="board-foot">{t(fresh.key, fresh.vars)}</p>
+      )}
 
       {search && rows.length > 0 && (
         <p className="board-foot">
