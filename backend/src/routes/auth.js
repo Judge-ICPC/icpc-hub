@@ -27,6 +27,8 @@ import { validateAvatarInput } from '../lib/avatar.js';
 import { badRequest, conflict, tooMany, unauthorized, unavailable } from '../lib/errors.js';
 import { cleanText, clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
+import { credentialsCheckFor, sessionIssuerFor } from '../lib/passwordCheck.js';
+import { failureStatus, LOCKED_MESSAGE, preCheckDelayMs } from '../lib/loginPolicy.js';
 import { loginEmailThrottle, loginIpLimiter, loginThrottle, refreshLimiter, registerLimiter, teamActionLimiter } from '../lib/rateLimit.js';
 import { registerResponseBody } from '../lib/registration.js';
 import { validateDeleteRequest, teamBlockMessage } from '../lib/accountDeletion.js';
@@ -71,6 +73,18 @@ async function findUserByEmail(email) {
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+/**
+ * التحقق الافتراضي من بيانات الدخول: مستخدم بالإيميل + مقارنة الباسورد بالهاش.
+ * بره الـ route عشان الاختبارات تحقن نسخة وهمية (شوف lib/passwordCheck.js).
+ *
+ * @returns {Promise<{ok: boolean, user: object|null}>}
+ */
+async function defaultVerifyCredentials(email, password) {
+  const user = await findUserByEmail(email);
+  const ok = user ? await verifyPassword(password, user.password_hash) : false;
+  return { ok, user: ok ? user : null };
 }
 
 authRouter.post('/register', registerLimiter, async (req, res, next) => {
@@ -187,29 +201,41 @@ authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
     const email = body.email.toLowerCase();
 
     const lock = await loginThrottle.check(email, ip);
-    if (lock.locked) {
-      await securityEvent('auth.login_locked', { email_domain: email.split('@')[1], ip });
-      throw tooMany('الحساب مقفول مؤقتًا بعد محاولات فاشلة كتير', {
-        retry_after_ms: lock.retryAfterMs,
-      });
-    }
-    const emailDelay = (await loginEmailThrottle.check(email)).delayMs;
-    if (emailDelay) await sleep(emailDelay);
 
-    const user = await findUserByEmail(email);
-    const passwordOk = user ? await verifyPassword(body.password, user.password_hash) : false;
+    // عدّاد الإيميل لوحده: بيبطّئ المحاولات الموزّعة على IPs مختلفة (من غير قفل).
+    const emailDelay = (await loginEmailThrottle.check(email)).delayMs;
+
+    // القفل مش بيرفض الباسورد الصح.
+    // قبل كده كان أي قفل (إيميل+IP) بيرد 429 قبل ما يبص على الباسورد أصلًا،
+    // فصاحب الحساب على شبكة مشتركة (قاعة/كامبس) يقدر يتقفل بره حسابه بـ 5
+    // محاولات غلط من حد تاني على نفس الـIP. دلوقتي بنتحقق دايمًا، بتأخير
+    // قصير محدود لو القفل شغال — والباسورد الصح بيعدي.
+    const delay = preCheckDelayMs({ lock, emailDelayMs: emailDelay });
+    if (delay) await sleep(delay);
+
+    const checkCredentials = credentialsCheckFor(req, defaultVerifyCredentials);
+    const { user, ok: passwordOk } = await checkCredentials(email, body.password);
 
     if (!passwordOk) {
       const state = await loginThrottle.fail(email, ip);
       await loginEmailThrottle.fail(email);
       await audit('auth.login_failed', { ip, meta: { email_domain: email.split('@')[1] } });
       log.warn('auth.login_failed', { ip, email_domain: email.split('@')[1] });
-      if (state.locked) {
-        await securityEvent('auth.bruteforce_suspected', {
-          email_domain: email.split('@')[1], ip, lockout_ms: state.retryAfterMs,
+      // كان مقفول أصلًا أو القفل اشتغل دلوقتي: الرد 429 في الحالتين.
+      if (failureStatus({ wasLocked: lock.locked, nowLocked: state.locked }) === 429) {
+        await securityEvent(lock.locked ? 'auth.login_locked' : 'auth.bruteforce_suspected', {
+          email_domain: email.split('@')[1], ip, lockout_ms: state.retryAfterMs || lock.retryAfterMs,
         });
+        throw tooMany(LOCKED_MESSAGE, { retry_after_ms: state.retryAfterMs || lock.retryAfterMs });
       }
       throw unauthorized('الإيميل أو الباسورد غلط');
+    }
+
+    // دخل بكلمة صح وهو مقفول = صاحب الحساب مش مهاجم: بنفك القفل ونسجل الحدث.
+    if (lock.locked) {
+      await securityEvent('auth.login_locked_owner_ok', {
+        email_domain: email.split('@')[1], ip, lockout_ms: lock.retryAfterMs,
+      });
     }
 
     if (!user.email_confirmed_at) {
@@ -228,9 +254,10 @@ authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
     await audit('auth.login', { userId: user.id, ip });
     log.info('auth.login', { user_id: user.id, ip });
 
+    const issue = sessionIssuerFor(req, issueSession);
     res.json({
       user: { id: user.id, email: user.email, role: user.role },
-      session: await issueSession(user),
+      session: await issue(user),
     });
   } catch (err) {
     next(err);
