@@ -93,3 +93,33 @@ test('مفيش نص عربي مباشر في JSX من غير t()', () => {
   }
   assert.deepEqual(leaks, [], `نص عربي مباشرة في JSX من غير t():\n${leaks.join('\n')}`);
 });
+
+test('رسايل السيرفر العربي كلها لها ترجمة', async () => {
+  // رسايل الـbackend بتوصل للواجهة زي ما هي وبتتعرض عبر t()، فأي رسالة من
+  // غير ترجمة بتطلع عربي في واجهة إنجليزي.
+  const backend = fileURLToPath(new URL('../../../backend/src', import.meta.url));
+  if (!fs.existsSync(backend)) return; // الواجهة لوحدها من غير الـrepo الكامل
+
+  const walkBackend = (dir, out = []) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkBackend(full, out);
+      else if (entry.name.endsWith('.js') && !entry.name.endsWith('.test.js')) out.push(full);
+    }
+    return out;
+  };
+
+  const AR = /[\u0600-\u06FF]/;
+  const missing = new Set();
+  for (const file of walkBackend(backend)) {
+    // config.js رسايل إعدادات بتطلع وقت تشغيل السيرفر، مش في صفحة.
+    if (path.basename(file) === 'config.js') continue;
+    const src = fs.readFileSync(file, 'utf8');
+    for (const m of src.matchAll(/(?:message|error):\s*'((?:[^'\\]|\\.)*)'/g)) {
+      const msg = m[1];
+      if (!AR.test(msg) || msg.length < 3) continue;
+      if (!covered(msg)) missing.add(`${path.relative(backend, file)}: ${msg.slice(0, 70)}`);
+    }
+  }
+  assert.deepEqual([...missing], [], `رسايل سيرفر من غير ترجمة:\n${[...missing].join('\n')}`);
+});

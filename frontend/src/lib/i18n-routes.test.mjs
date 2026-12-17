@@ -103,8 +103,12 @@ test('طبقة الهيكل فيها كل المجموعات اللي بيستخ
   );
 });
 
+// مجموعات بتتحمّل مع الهيكل ومش بيلقطها فحص t('…') في ملفات الهيكل:
+// - apiErrors: رسايل السيرفر بتوصل لأي صفحة (مش نص مكتوب في ملف).
+const SHELL_EXTRA_OK = ['apiErrors'];
+
 test('مفيش مجموعة في طبقة الهيكل زيادة عن اللزوم', () => {
-  const extra = SHELL_GROUPS.filter((g) => !shellNeeded.includes(g));
+  const extra = SHELL_GROUPS.filter((g) => !shellNeeded.includes(g) && !SHELL_EXTRA_OK.includes(g));
   assert.deepEqual(extra, [], `مجموعات في SHELL_GROUPS ومش محتاجة: ${extra.join(', ')}`);
 });
 

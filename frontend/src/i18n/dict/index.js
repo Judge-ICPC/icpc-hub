@@ -14,8 +14,9 @@ import spacedReview from './spacedReview.js';
 import tools from './tools.js';
 import workspace from './workspace.js';
 import cfpostmortem from './cfpostmortem.js';
+import apiErrors from './apiErrors.js';
 import duel from './duel.js';
 
 // قاموس طبقة الهيكل: اللي بيستخدمه التطبيق من أول رسم. باقي المجموعات
 // (practice، reviews، submissions، skillmap…) بتتحمّل مع صفحتها — انظر layers.js.
-export const EN_DICT = Object.assign({}, admin, cfpostmortem, coach, community, data, duel, landing, legal, live, login, problembank, profile, shell, solve, spacedReview, tools, workspace);
+export const EN_DICT = Object.assign({}, admin, apiErrors, cfpostmortem, coach, community, data, duel, landing, legal, live, login, problembank, profile, shell, solve, spacedReview, tools, workspace);

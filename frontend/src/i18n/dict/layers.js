@@ -11,7 +11,7 @@
  */
 
 export const SHELL_GROUPS = [
-  'admin', 'cfpostmortem', 'coach', 'community', 'data', 'duel', 'landing', 'legal',
+  'admin', 'apiErrors', 'cfpostmortem', 'coach', 'community', 'data', 'duel', 'landing', 'legal',
   'live', 'login', 'problembank', 'profile', 'shell', 'solve', 'spacedReview', 'tools', 'workspace',
 ];
 
