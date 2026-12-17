@@ -2,6 +2,13 @@
 export default {
   'مش قادر أجيب المسائل دلوقتي — جرّب تحاول تاني.': 'Cannot load the problems right now — try again.',
 
+  'حفظ المسألة': 'Save problem',
+  'شيلها من المحفوظة': 'Remove from saved',
+  'في المحفوظة': 'Saved',
+  'قائمتي': 'My list',
+  'المحفوظة': 'Saved',
+  'مفيش مسائل محفوظة مطابقة للفلتر ده. دوس النجمة على أي مسألة عشان ترجع لها بعدين.':
+    'No saved problems match this filter. Tap the star on any problem to come back to it later.',
   'في الصفحة': 'Per page',
   'ابحث في بنك المسائل بالعنوان أو التاج': 'Search the problem bank by title or tag',
   'حالة الحل': 'Progress',

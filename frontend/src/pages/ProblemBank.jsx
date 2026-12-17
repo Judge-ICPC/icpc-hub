@@ -21,7 +21,8 @@ import {
   writeFilters,
 } from '../lib/bankFilter.js';
 import { getSession } from '../lib/session.js';
-import { IconSearch, IconGrid, IconCheck, IconFlame, IconTrophy, IconBolt, IconClose } from '../components/Icons';
+import { filterSavedProblems, isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
+import { IconSearch, IconGrid, IconCheck, IconFlame, IconTrophy, IconBolt, IconClose, IconStar } from '../components/Icons';
 import { useT } from '../i18n/index.js';
 import { matchSummary } from '../lib/bankFilters.js';
 import { pickRandomProblem } from '../lib/randomPick.js';
@@ -54,7 +55,8 @@ async function loadBank() {
   return problemListFromApi({ list, mine, board });
 }
 
-function AnimatedProblemCard({ problem, index }) {
+function AnimatedProblemCard({ problem, index, saved, onToggleSave }) {
+  const t = useT();
   const reduceMotion = useReducedMotion();
 
   function moveSpotlight(event) {
@@ -74,6 +76,17 @@ function AnimatedProblemCard({ problem, index }) {
       onPointerMove={moveSpotlight}
     >
       <ProblemCard problem={problem} />
+      {/* النجمة برة اللينك: زرار جوه <a> بيبلع الضغطة ويفتح المسألة بالغلط. */}
+      <button
+        type="button"
+        className={'problem-save' + (saved ? ' is-saved' : '')}
+        aria-pressed={saved}
+        aria-label={saved ? t('شيلها من المحفوظة') : t('حفظ المسألة')}
+        title={saved ? t('شيلها من المحفوظة') : t('حفظ المسألة')}
+        onClick={() => onToggleSave(problem)}
+      >
+        <IconStar width={15} height={15} />
+      </button>
     </motion.div>
   );
 }
@@ -91,6 +104,18 @@ export default function ProblemBank() {
   // الطالب يبعت رابط الفلتر لزميله، وبعدها بتتزامن مع الرابط مع كل تغيير.
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState(() => readFilters(searchParams));
+  // قائمة المحفوظة على جهاز الطالب: بتتقرأ مرة عند الفتح وبتتكتب مع كل تغيير.
+  const storage = typeof window === 'undefined' ? null : window.localStorage;
+  const [savedList, setSavedList] = useState(() => readSaved(storage));
+  const [savedOnly, setSavedOnly] = useState(false);
+
+  function toggleSave(problem) {
+    setSavedList((prev) => {
+      const next = toggleSaved(prev, problem);
+      writeSaved(storage, next.list);
+      return next.list;
+    });
+  }
   const { topic, difficulty: diff, status, query, sort } = filters;
   const setTopic = (value) => setFilters((f) => ({ ...f, topic: value }));
   const setDiff = (value) => setFilters((f) => ({ ...f, difficulty: value }));
@@ -108,13 +133,18 @@ export default function ProblemBank() {
   const [page, setPage] = useState(1);
   useEffect(() => {
     setPage(1);
-  }, [topic, diff, status, query, sort]);
+  }, [topic, diff, status, query, sort, savedOnly]);
 
   const items = data?.items ?? [];
   const topics = useMemo(() => [...new Set(items.map((p) => p.topic))], [items]);
   const difficulties = ['Easy', 'Medium', 'Hard'];
 
-  const filtered = useMemo(() => filterProblems(items, filters), [items, filters]);
+  const filtered = useMemo(() => {
+    const matched = filterProblems(items, filters);
+    if (!savedOnly) return matched;
+    const keys = new Set(savedList.map((item) => item.key));
+    return matched.filter((problem) => keys.has(problemKey(problem)));
+  }, [items, filters, savedOnly, savedList]);
   const diffCounts = useMemo(() => countsBy(items, 'difficulty'), [items]);
   const statusCounts = useMemo(() => countStatuses(items), [items]);
   const activeCount = activeFilterCount(filters);
@@ -353,6 +383,23 @@ export default function ProblemBank() {
             </div>
           </div>
         )}
+
+        {savedList.length > 0 && (
+          <div className="filters__row">
+            <span className="filters__label">{t('قائمتي')}</span>
+            <div className="chips">
+              <button
+                type="button"
+                className={`chip ${savedOnly ? 'chip--active' : ''}`}
+                aria-pressed={savedOnly}
+                onClick={() => setSavedOnly((v) => !v)}
+              >
+                <IconStar width={13} height={13} />
+                {t('المحفوظة')} <span className="chip__count">{savedList.length}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {loading && !items.length && (
@@ -390,11 +437,21 @@ export default function ProblemBank() {
       )}
 
       {filtered.length === 0 && items.length > 0 ? (
-        <div className="card empty">{t('مفيش مسائل مطابقة للفلتر ده. جرّب تشيل فلتر أو تغيّر كلمة البحث.')}</div>
+        <div className="card empty">
+          {savedOnly
+            ? t('مفيش مسائل محفوظة مطابقة للفلتر ده. دوس النجمة على أي مسألة عشان ترجع لها بعدين.')
+            : t('مفيش مسائل مطابقة للفلتر ده. جرّب تشيل فلتر أو تغيّر كلمة البحث.')}
+        </div>
       ) : (
         <div className="problem-grid">
           {visible.map((p, index) => (
-            <AnimatedProblemCard key={p.slug} problem={p} index={index} />
+            <AnimatedProblemCard
+              key={p.slug}
+              problem={p}
+              index={index}
+              saved={isSaved(savedList, problemKey(p))}
+              onToggleSave={toggleSave}
+            />
           ))}
         </div>
       )}
