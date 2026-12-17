@@ -41,7 +41,7 @@ export const SECURITY_CONTENT = {
           },
           {
             k: 'قفل بعد 5 محاولات دخول',
-            v: 'خمس محاولات فاشلة على نفس الإيميل وIP بتقفل الدخول 15 دقيقة، والعدّاد في قاعدة البيانات عشان مايتوزّعش على نسخ السيرفر.',
+            v: 'خمس محاولات فاشلة على نفس الإيميل وIP بتقفل الدخول 3 دقايق، والعدّاد في قاعدة البيانات عشان مايتوزّعش على نسخ السيرفر. القفل بيأخّر التحقق (ثانيتين كحد أقصى) مش بيرفضه: صاحب الحساب بيدخل بالباسورد الصح حتى وهو مقفول، والمحاولة الغلط بترجع 429.',
             where: 'backend/src/lib/rateLimit.js',
           },
           {
@@ -178,6 +178,11 @@ export const SECURITY_CONTENT = {
             v: 'أي خطأ بيرجع رسالة قصيرة ومعرّف طلب. مفيش stack ولا رسالة من قاعدة البيانات للعميل، وJSON مكسور بيرجع 400 مش 500.',
             where: 'backend/src/lib/errors.js',
           },
+          {
+            k: 'مفيش طلب بيعلّق على الداتابيز',
+            v: 'كل استعلام له سقف زمني (8 ثواني، و2.5 ثانية لفحص الصحة). لو الداتابيز بطيت، الرد 503 برسالة «جرّب تاني» بدل ما الطلب يفضل معلّق لحد ما المنصة تقتله — و/healthz بيرد بسرعة عشان المراقبة تفرّق بين بطء ووقوع.',
+            where: 'backend/src/lib/db.js',
+          },
         ],
       },
       {
@@ -188,7 +193,7 @@ export const SECURITY_CONTENT = {
           head: ['الحاجة', 'الحد'],
           rows: [
             ['التسليم', '10 في الدقيقة لكل مستخدم'],
-            ['محاولات الدخول', '5 فاشلة، وبعدها قفل 15 دقيقة'],
+            ['محاولات الدخول', '5 فاشلة، وبعدها قفل 3 دقايق'],
             ['التسجيل', '5 حسابات في الساعة لكل IP'],
             ['المراجعات', '20 في الساعة لكل مستخدم'],
             ['عمليات الفرق', '15 في الساعة لكل مستخدم'],
@@ -367,7 +372,7 @@ export const SECURITY_CONTENT = {
           },
           {
             k: 'Lockout after 5 login attempts',
-            v: 'Five failed attempts on the same email and IP lock login for 15 minutes, and the counter lives in the database so it is shared across server instances.',
+            v: 'Five failed attempts on the same email and IP lock login for 3 minutes, and the counter lives in the database so it is shared across server instances. The lock delays verification (2 seconds max) instead of rejecting it: the account owner still gets in with the right password, and a wrong attempt returns 429.',
             where: 'backend/src/lib/rateLimit.js',
           },
           {
@@ -504,6 +509,11 @@ export const SECURITY_CONTENT = {
             v: 'Every error returns a short message and a request id. No stack traces and no database messages reach the client, and malformed JSON returns 400, not 500.',
             where: 'backend/src/lib/errors.js',
           },
+          {
+            k: 'No request hangs on the database',
+            v: 'Every query has a time limit (8 seconds, and 2.5 seconds for the health check). If the database slows down the response is a 503 asking you to retry, instead of a request hanging until the platform kills it — and /healthz answers fast so monitoring can tell slow from down.',
+            where: 'backend/src/lib/db.js',
+          },
         ],
       },
       {
@@ -514,7 +524,7 @@ export const SECURITY_CONTENT = {
           head: ['What', 'Limit'],
           rows: [
             ['Submissions', '10 per minute per user'],
-            ['Login attempts', '5 failures, then a 15-minute lockout'],
+            ['Login attempts', '5 failures, then a 3-minute lockout'],
             ['Registration', '5 accounts per hour per IP'],
             ['Reviews', '20 per hour per user'],
             ['Team actions', '15 per hour per user'],
