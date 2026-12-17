@@ -211,4 +211,10 @@ export default {
     'The owner can ask for a recheck from their submission history, which picks it up again right away.',
   'فيه {n} تسليم بيتصحح دلوقتي، أقدمهم من {m} دقيقة.':
     '{n} submission(s) judging right now, the oldest for {m} minute(s).',
+  'التسليم اتصحح: {v}': 'The submission was judged: {v}',
+  'حد تاني واخد التسليم ده دلوقتي — استنى النتيجة.': 'Someone else just claimed this submission - wait for the verdict.',
+  'التسليم اتاخد للتصحيح تاني.': 'The submission was picked up for judging again.',
+  'من {m} دقيقة': 'for {m} minute(s)',
+  'محجوز': 'claimed',
+  'أعد التصحيح': 'Recheck',
 };
