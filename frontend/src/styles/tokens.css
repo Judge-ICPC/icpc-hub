@@ -61,9 +61,10 @@
   --shadow-card: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
   --shadow-glow: 0 10px 30px -12px rgba(34, 211, 174, 0.35);
 
-  --font-ar: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  --font-ar: 'Alexandria', 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  --font-ar-serif: 'Amiri', Georgia, serif;
   --font-en: 'Inter', system-ui, sans-serif;
-  --font-display: 'Poppins', 'Inter', sans-serif;
+  --font-display: 'Poppins', 'Inter', 'Alexandria', 'Cairo', 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 
   --sidebar-w: 258px;

@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { AR_EG_DICT } from './arEg.js';
 import PATTERNS from './dict/patterns.js';
 import { GROUP_LOADERS, ROUTE_GROUPS, groupsMissing } from './dict/layers.js';
 
@@ -70,12 +71,12 @@ export function loadRouteDict(page) {
 }
 
 // Arabic is the source key; English is the default interface language.
-// Users can switch to Arabic at any time and the choice persists in localStorage.
+// Users can switch to Arabic (colloquial Egyptian via AR_EG_DICT) at any time and the choice persists in localStorage.
 export const LANG_KEY = 'icpc.lang';
 export const LANGS = ['en', 'ar'];
 
 const TITLES = {
-  ar: 'ICPC Hub — منصة تدريب وإدارة مسابقات ICPC',
+  ar: 'ICPC Hub — مكانك تتمرّن وتكسب مسابقات ICPC',
   en: 'ICPC Hub — Competitive Programming Training & Contests',
 };
 
@@ -233,7 +234,7 @@ function singularizeEnglish(out) {
 
 export function translate(text, vars) {
   if (typeof text !== 'string') return text;
-  let out = current === 'en' ? lookup(text) : text;
+  let out = current === 'en' ? lookup(text) : (AR_EG_DICT[text] ?? text);
   if (vars) {
     out = out.replace(/\{(\w+)\}/g, (m, key) => (vars[key] !== undefined ? String(vars[key]) : m));
   }
