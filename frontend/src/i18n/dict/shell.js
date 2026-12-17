@@ -101,4 +101,10 @@ export default {
   'مسابقة {name} على ICPC Hub — {n} مسائل، {m} دقيقة.':
     'Contest {name} on ICPC Hub — {n} problems, {m} minutes.',
   'أنت': 'you',
+  // «آخر تحديث» بتتستخدم في أكتر من صفحة (الترتيب، لوحة المسابقة، الأرقام)،
+  // فمكانها طبقة الهيكل — وإلا صفحة زي المسابقة تشوفها عربي في واجهة إنجليزي.
+  'آخر تحديث دلوقتي': 'Updated just now',
+  'آخر تحديث قبل {n} دقيقة': 'Updated {n} minutes ago',
+  'آخر تحديث قبل {n} ساعة': 'Updated {n} hours ago',
+  'آخر تحديث قبل {n} يوم': 'Updated {n} days ago',
 };

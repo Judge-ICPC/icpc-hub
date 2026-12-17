@@ -27,3 +27,14 @@ test('وقت في المستقبل أو قيمة غلط ما بيكسروش ال
 test('بياخد نص ISO كمان', () => {
   assert.deepEqual(freshnessLabel('2026-12-17T05:58:00Z', NOW), { key: 'آخر تحديث قبل {n} دقيقة', vars: { n: 2 } });
 });
+
+test('اللوحة اللي بتتحدّث كل ١٠ ثواني بتفضل «دلوقتي»', () => {
+  const loadedAt = Date.parse('2026-12-17T19:00:00.000Z');
+  // دورة تحديث واحدة: ١٠ ثواني
+  assert.deepEqual(freshnessLabel(loadedAt, loadedAt + 10_000), { key: 'آخر تحديث دلوقتي', vars: {} });
+  // لو التحديث اتأخر (تاب في الخلفية) الرقم بيبان
+  assert.deepEqual(freshnessLabel(loadedAt, loadedAt + 3 * 60_000), {
+    key: 'آخر تحديث قبل {n} دقيقة',
+    vars: { n: 3 },
+  });
+});
