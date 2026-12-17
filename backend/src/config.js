@@ -40,6 +40,11 @@ const schema = z
     TRUST_PROXY: trustProxy,
 
     DATABASE_URL: z.string().min(10, 'DATABASE_URL لازم يكون رابط Postgres صحيح'),
+    // مهلة أي استعلام على الداتابيز. بدونها الطلب بيفضل معلّق لما الداتابيز
+    // بطيت، والمستخدم بيشوف الموقع واقع بدل خطأ سريع (عطل ١٧ ديسمبر).
+    DB_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(8000),
+    // مهلة فحص الصحة على الداتابيز — أقصر عشان /healthz يرد بسرعة دايمًا.
+    HEALTH_DB_TIMEOUT_MS: z.coerce.number().int().min(200).max(10000).default(2500),
     JWT_SECRET: z.string().min(32, 'JWT_SECRET لازم 32 حرف على الأقل'),
 
     ALLOWED_ORIGINS: csv('http://localhost:5199'),

@@ -4,6 +4,7 @@
  */
 import { log, newRequestId } from './logger.js';
 import { captureServerError } from '../instrument.js';
+import { isTimeoutError } from './upstreamTimeout.js';
 
 export class ApiError extends Error {
   constructor(status, code, message, details) {
@@ -98,6 +99,17 @@ export function classifyError(err) {
       status: 503,
       code: 'upstream_unavailable',
       message: 'خدمة البيانات مش متاحة دلوقتي، جرّب تاني بعد شوية',
+      details: undefined,
+    };
+  }
+
+  // مهلة على نداء خارجي (داتابيز بطيئة/مخنوقة) = 503 مش 500: مفيش عيب في
+  // الكود، والعميل المفروض يعرف إنه يجرّب تاني بعد شوية.
+  if (isTimeoutError(err)) {
+    return {
+      status: 503,
+      code: 'upstream_timeout',
+      message: 'خدمة البيانات بطيئة دلوقتي، جرّب تاني بعد شوية',
       details: undefined,
     };
   }
