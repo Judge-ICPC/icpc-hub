@@ -53,4 +53,6 @@ export default {
   'ICPC Hub — تأليف أصلي': 'ICPC Hub Original',
   'يوم': 'day',
   'أيام': 'days',
+  'من المسائل الظاهرة بعد الفلترة، ويفضّل اللي لسه ماتحلتش':
+    'From the problems currently shown, preferring ones you have not solved',
 };
