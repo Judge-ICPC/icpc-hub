@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setDataSource } from './mode.js';
 import { shouldPollNow } from './polling.js';
+import { createLatestGuard } from './latestRequest.js';
 
 export function useResource(load, { deps = [], enabled = true, pollMs = 0 } = {}) {
   const [state, setState] = useState({
@@ -20,6 +21,9 @@ export function useResource(load, { deps = [], enabled = true, pollMs = 0 } = {}
   const loadRef = useRef(load);
   loadRef.current = load;
   const mounted = useRef(true);
+  // لو الـdeps اتغيّرت قبل ما الرد القديم يوصل، الرد القديم مايكتبش فوق الجديد.
+  const latest = useRef(null);
+  if (!latest.current) latest.current = createLatestGuard();
 
   useEffect(() => {
     mounted.current = true;
@@ -29,14 +33,15 @@ export function useResource(load, { deps = [], enabled = true, pollMs = 0 } = {}
   }, []);
 
   const run = useCallback(async ({ silent = false } = {}) => {
+    const token = latest.current.begin();
     if (!silent) setState((prev) => ({ ...prev, loading: prev.data == null }));
     try {
       const data = await loadRef.current();
-      if (!mounted.current) return;
+      if (!mounted.current || !latest.current.isCurrent(token)) return;
       setState({ data, source: 'api', loading: false, error: null });
       setDataSource('api');
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || !latest.current.isCurrent(token)) return;
       setState((prev) => ({ data: prev.data, source: 'api', loading: false, error }));
     }
   }, []);
