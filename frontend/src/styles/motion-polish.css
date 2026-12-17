@@ -411,6 +411,19 @@
   opacity: 1;
 }
 
+/* «حاولت ومحلتش» على كارت المسألة */
+.problem-card__attempted {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn, #fbbf24) 45%, transparent);
+  color: var(--warn, #fbbf24);
+  font-size: 11px;
+  line-height: 1;
+}
+
 .problem-save {
   position: absolute;
   inset-inline-start: 10px;

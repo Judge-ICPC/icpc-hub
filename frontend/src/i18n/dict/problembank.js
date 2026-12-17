@@ -2,6 +2,8 @@
 export default {
   'مش قادر أجيب المسائل دلوقتي — جرّب تحاول تاني.': 'Cannot load the problems right now — try again.',
 
+  'حاولت': 'Attempted',
+  'جرّبتها ولسه محلهاش': 'You tried it and have not solved it yet',
   'حفظ المسألة': 'Save problem',
   'شيلها من المحفوظة': 'Remove from saved',
   'في المحفوظة': 'Saved',

@@ -31,6 +31,12 @@ export default function ProblemCard({ problem }) {
             {t('اتحلت')}
           </span>
         )}
+        {/* جرّبها ومسك فيها: غير «اتحلت» وغير «لسه» — عشان يعرف يرجّع لها. */}
+        {problem.attempted && (
+          <span className="problem-card__attempted" title={t('جرّبتها ولسه محلهاش')}>
+            {t('حاولت')}
+          </span>
+        )}
       </div>
 
       {/* lang من النص نفسه: عنوان المسألة ممكن يفضل عربي في واجهة إنجليزي

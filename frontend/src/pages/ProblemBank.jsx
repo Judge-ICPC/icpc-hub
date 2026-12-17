@@ -8,6 +8,7 @@ import { listAllProblems, mySubmissions, publicLeaderboard } from '../lib/endpoi
 import { ApiUnavailable } from '../lib/api.js';
 
 import { problemListFromApi } from '../lib/adapters.js';
+import { attemptedProblemIds, withAttemptedFlag } from '../lib/attemptedProblems.js';
 import { useResource } from '../lib/hooks.js';
 import {
   activeFilterCount,
@@ -52,7 +53,9 @@ async function loadBank() {
     signedIn ? mySubmissions(100).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
     publicLeaderboard().catch(() => null),
   ]);
-  return problemListFromApi({ list, mine, board });
+  const data = problemListFromApi({ list, mine, board });
+  // «حاولت ومحلتش»: من نفس سجل التسليمات المحمّل — مفيش طلب زيادة.
+  return { ...data, items: withAttemptedFlag(data.items, attemptedProblemIds(mine?.items)) };
 }
 
 function AnimatedProblemCard({ problem, index, saved, onToggleSave }) {
