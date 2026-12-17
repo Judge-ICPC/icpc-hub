@@ -155,7 +155,7 @@ export default function Numbers() {
               {t('آخر تحديث')}:{' '}
               <span className="num" dir="ltr">
                 {/* بتوقيت القاهرة زي باقي المنصة، مش بتوقيت جهاز الزائر */}
-                {cairoTimeLabel(data.updated_at)}
+                {t(cairoTimeLabel(data.updated_at))}
               </span>
               {data.solvers_capped ? ` · ${t('عدد المتسابقين محسوب على آخر ٥٠٠٠ حل مقبول')}` : ''}
             </p>

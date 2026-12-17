@@ -142,7 +142,7 @@ export default function AdminBalloons() {
                     </div>
                     <div className="ai-case-meta">
                       {/* بتوقيت القاهرة زي باقي أوقات المنصة، مش بتوقيت جهاز اللاب */}
-                      <span>{contestClock(b.accepted_at)}</span>
+                      <span>{t(contestClock(b.accepted_at))}</span>
                       <Link to={`/submissions/${b.submission_id}`}>{t('افتح التسليم')}</Link>
                     </div>
                   </li>
