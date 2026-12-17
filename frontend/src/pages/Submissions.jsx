@@ -4,7 +4,7 @@ import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
-import { historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from '../lib/submissionHistory.js';
+import { emptyHistoryHint, historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from '../lib/submissionHistory.js';
 import { verdictKey, whenLabel } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
@@ -174,9 +174,33 @@ export default function Submissions() {
 
         {signedIn && loading && <p className="sb-empty">{t('بيحمّل…')}</p>}
         {signedIn && error && <p className="sb-empty sb-empty--error">{t('مش قادر أجيب سجل التسليمات دلوقتي.')}</p>}
-        {signedIn && !loading && !error && rows.length === 0 && (
-          <p className="sb-empty">{t('مفيش تسليمات في القسم ده لسه.')}</p>
-        )}
+        {signedIn && !loading && !error && rows.length === 0 && (() => {
+          const hint = emptyHistoryHint({ total: all.length, filter, problemFiltered: Boolean(problemId) });
+          if (hint.kind === 'other-tabs') {
+            return (
+              <p className="sb-empty">
+                {t('مفيش تسليمات في القسم ده، بس عندك {n} في تاب تاني.', { n: hint.total })}{' '}
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setFilter('all')}>
+                  {t('اعرض الكل')}
+                </button>
+              </p>
+            );
+          }
+          if (hint.kind === 'problem') {
+            return (
+              <p className="sb-empty">
+                {t('مفيش محاولات على المسألة دي لسه.')}{' '}
+                <Link to="/submissions">{t('شيل فلتر المسألة')}</Link>
+              </p>
+            );
+          }
+          return (
+            <p className="sb-empty">
+              {t('لسه مفيش تسليمات. أول ما تسلّم حل، السجل والنتيجة بيظهروا هنا.')}{' '}
+              <Link to="/problems">{t('تصفح المسائل')}</Link>
+            </p>
+          );
+        })()}
 
         {signedIn && history.hasMore && (
           <div className="sb-more">
