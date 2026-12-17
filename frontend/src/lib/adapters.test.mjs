@@ -439,7 +439,7 @@ test('التسليمات الغلط والتواريخ الغلط مش بتتح�
 // «أول حل» في المسابقة كان بيتقارن كنص، فمسابقة ٥ أيام (أكتر من ١٠٠ ساعة)
 // كانت بتسمّي الفريق الغلط أول حل.
 // ---------------------------------------------------------------------------
-import { clockMinutes } from './adapters.js';
+import { clockMinutes, cairoTimeLabel } from './adapters.js';
 
 test('clockMinutes: تحويل وقت العرض لدقايق رقميّة', () => {
   assert.equal(clockMinutes('00:30'), 30);
@@ -482,4 +482,11 @@ test('كارت حالة المسائل بيقول حالتي أنا في كل م
   // من غير فريق (زائر/فردي): مفيش حالة شخصية
   const none = contestFromApi({ detail, board, myTeamId: null });
   assert.deepEqual(none.problemList.map((p) => p.mine), [null, null, null]);
+});
+
+test('cairoTimeLabel: أي وقت بيتعرض بتوقيت القاهرة', () => {
+  assert.equal(cairoTimeLabel('2026-12-17T06:44:53Z'), '8:44 ص');
+  assert.equal(cairoTimeLabel('2026-12-17T21:05:00Z'), '11:05 م');
+  assert.equal(cairoTimeLabel(null), '—');
+  assert.equal(cairoTimeLabel('مش تاريخ'), '—');
 });

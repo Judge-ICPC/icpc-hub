@@ -98,6 +98,15 @@ const cairoClock = new Intl.DateTimeFormat('en-GB', {
   hour12: false,
 });
 
+/**
+ * ساعة الحيط بتوقيت القاهرة لأي وقت (مش وقت المسابقة بس).
+ *
+ * أي وقت بيتعرض في المنصة بيتحسب بتوقيت القاهرة: ساعة المسابقة، ساعة التجميد،
+ * «آخر تحديث» في أرقام المنصة. من غير كده جهاز متظبّط على UTC أو مسافر بيشوف
+ * وقت مختلف عن اللي كل حاجة تانية بتقوله.
+ */
+export const cairoTimeLabel = (iso) => contestClock(iso);
+
 export function contestClock(iso) {
   if (!iso) return '—';
   const date = new Date(iso);
