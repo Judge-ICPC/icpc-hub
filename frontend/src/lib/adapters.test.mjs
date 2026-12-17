@@ -582,3 +582,36 @@ test('عناصر recent من غير problem_id بتتشال', () => {
   assert.equal(profile.recent.length, 1);
   assert.equal(profile.recent[0].problemId, 'p1');
 });
+
+/* ============ عدّاد «محلولة» في بنك المسائل ============ */
+
+test('بنك المسائل: «محلولة» بيتعدّ من كل المسائل مش من آخر ١٠٠ تسليم', () => {
+  // ٣ مسائل محلولة من ٣ (القايمة كاملة) — و«mine» فيه آخر تسليمين بس،
+  // فالعدّ القديم كان بيقول ١ أو ٢ بدل ٣.
+  const list = {
+    total: 3,
+    items: [
+      { id: 'p1', slug: 'p1', solved: true },
+      { id: 'p2', slug: 'p2', solved: true },
+      { id: 'p3', slug: 'p3', solved: true },
+    ],
+  };
+  const mine = { items: [{ problem_id: 'p1', verdict: 'accepted' }, { problem_id: 'p3', verdict: 'accepted' }] };
+  const out = problemListFromApi({ list, mine, board: null });
+  assert.equal(out.stats.solved, 3);
+  assert.equal(out.stats.total, 3);
+});
+
+test('بنك المسائل: صفحة جزئية مايتعدّش منها (بيرجع لتسليمات الطالب)', () => {
+  const list = { total: 1048, items: [{ id: 'p1', slug: 'p1', solved: true }, { id: 'p2', slug: 'p2', solved: false }] };
+  const mine = { items: [{ problem_id: 'p1', verdict: 'accepted' }, { problem_id: 'p9', verdict: 'accepted' }] };
+  const out = problemListFromApi({ list, mine, board: null });
+  assert.equal(out.stats.solved, 2, 'من تسليمات الطالب مش من الصفحة');
+  assert.equal(out.stats.total, 1048);
+});
+
+test('بنك المسائل: زائر من غير تسليمات = صفر محلولة', () => {
+  const list = { total: 2, items: [{ id: 'p1', slug: 'p1' }, { id: 'p2', slug: 'p2' }] };
+  const out = problemListFromApi({ list, mine: { items: [] }, board: null });
+  assert.equal(out.stats.solved, 0);
+});
