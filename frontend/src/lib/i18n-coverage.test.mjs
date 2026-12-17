@@ -72,3 +72,24 @@ test('مفيش ترجمة فاضية أو نسخة عربي من نفس النص
     .map(([ar]) => ar);
   assert.deepEqual(bad, [], `مدخلات قاموس فاضية أو عربي زي ما هي: ${bad.join(' | ')}`);
 });
+
+test('مفيش نص عربي مباشر في JSX من غير t()', () => {
+  // النصوص اللي بتتحوّل لازم تعدي على t(). النص العربي المكتوب مباشرة جوه JSX
+  // بيفضل عربي في واجهة إنجليزي — الاختبار ده بيلقط السطور اللي كلها نص عربي
+  // ومفيهاش استدعاء ترجمة (زي «التفاصيل والمراجعات» في سجل التسليمات).
+  const AR = /[\u0600-\u06FF]/;
+  const onlyArabic = /^[\u0600-\u06FF\s،؛:!؟.()«»\-\u2014\u060C0-9]+$/;
+  const leaks = [];
+  for (const file of walk(SRC)) {
+    if (!file.endsWith('.jsx')) continue;
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      const text = line.trim();
+      if (!text || text.startsWith('//') || text.startsWith('*') || text.startsWith('/*')) return;
+      if (!AR.test(text)) return;
+      if (/['"`]|t\(/.test(text)) return;
+      if (onlyArabic.test(text)) leaks.push(`${path.relative(SRC, file)}:${i + 1}: ${text.slice(0, 60)}`);
+    });
+  }
+  assert.deepEqual(leaks, [], `نص عربي مباشرة في JSX من غير t():\n${leaks.join('\n')}`);
+});

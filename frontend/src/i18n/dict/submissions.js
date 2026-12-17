@@ -1,5 +1,7 @@
 // سجل التسليمات
 export default {
+  'التفاصيل والمراجعات': 'Details & reviews',
+
   'بتعرض محاولاتك على المسألة دي بس.': 'Showing only your attempts on this problem.',
   'شيل الفلتر': 'Clear filter',
   'تسليماتي على المسألة دي': 'My submissions on this problem',
