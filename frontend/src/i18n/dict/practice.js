@@ -18,6 +18,7 @@ export default {
   'مفيش مسائل كافية في البنك للمستوى ده.': 'Not enough problems in the bank for this level.',
   'البنك مش متاح دلوقتي. جرّب تاني.': 'The problem bank is not available right now. Try again.',
   'جولاتك السابقة': 'Your past rounds',
+  'المحلول في كل جولة — الأقدم شمال.': 'Solved per round — oldest on the left.',
   'التاريخ': 'Date',
   'النوع': 'Type',
   'حليت': 'Solved',

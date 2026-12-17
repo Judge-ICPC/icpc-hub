@@ -22,7 +22,8 @@ import {
   savePracticeSession,
   scorePractice,
 } from '../lib/practice.js';
-import { formatRoundDate, historySummary, readHistory, recordRound, writeHistory } from '../lib/practiceHistory.js';
+import { formatRoundDate, historySeries, historySummary, readHistory, recordRound, writeHistory } from '../lib/practiceHistory.js';
+import Sparkline from '../components/Sparkline';
 import { IconBolt, IconClock, IconRepeat, IconTarget, IconTrophy } from '../components/Icons';
 import { useT } from '../i18n/index.js';
 import '../styles/practice.css';
@@ -525,6 +526,14 @@ export default function Practice() {
             <IconRepeat width={17} height={17} />
             {t('جولاتك السابقة')}
           </h2>
+          {history.length > 1 && (
+            <div className="pr-history__chart">
+              <Sparkline values={historySeries(history)} width={160} height={40} />
+              <span className="pr-note">
+                {t('المحلول في كل جولة — الأقدم شمال.')}
+              </span>
+            </div>
+          )}
           <div className="pr-table" role="table" aria-label={t('جولاتك السابقة')}>
             <div className="pr-row pr-row--head" role="row">
               <span role="columnheader">{t('التاريخ')}</span>

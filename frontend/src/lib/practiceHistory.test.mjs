@@ -6,6 +6,7 @@ import {
   HISTORY_MAX,
   bestRound,
   formatRoundDate,
+  historySeries,
   historySummary,
   normalizeHistory,
   readHistory,
@@ -77,4 +78,12 @@ test('تاريخ الجولة بصيغة ثابتة', () => {
   assert.equal(formatRoundDate(0), '—');
   assert.equal(formatRoundDate(null), '—');
   assert.match(formatRoundDate(1797546121817), /^\d{2}\/\d{2} \d{2}:\d{2}$/);
+});
+
+test('سلسلة الرسم من الأقدم للأحدث والقيم الباظة صفر', () => {
+  const list = [round('c', 4, 20), round('b', 2, 40), round('a', 1, 60)];
+  assert.deepEqual(historySeries(list), [1, 2, 4]);
+  assert.deepEqual(historySeries(list, 'penalty'), [60, 40, 20]);
+  assert.deepEqual(historySeries([]), []);
+  assert.deepEqual(historySeries([{ id: 'x', solved: 'oops' }]), [0]);
 });

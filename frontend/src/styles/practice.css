@@ -423,3 +423,16 @@
 .pr-history .pr-row > span.num {
   white-space: nowrap;
 }
+
+/* رسم تطور الجولات فوق جدول السجل */
+.pr-history__chart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+
+.pr-history__chart .pr-note {
+  margin: 0;
+}
