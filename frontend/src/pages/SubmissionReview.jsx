@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
-import { IconRepeat, IconStar, IconCheck, IconCode, IconSend, IconUsers, IconTarget } from '../components/Icons';
+import { IconRepeat, IconStar, IconCheck, IconCode, IconSend, IconUsers, IconTarget, IconBolt } from '../components/Icons';
+import { CopyButton } from '../components/SolveRunPanels';
+import { submissionFileName } from '../lib/submissionFile.js';
 import { ApiUnavailable } from '../lib/api.js';
 import { createReview, getSubmission, listAllProblems, listReviews, myTeam, setSubmissionSharing } from '../lib/endpoints.js';
 import { timeAgo } from '../lib/community.js';
@@ -577,9 +579,39 @@ export default function SubmissionReview() {
                 {t('الكود')}
               </h2>
               {sub.code ? (
-                <pre className="sr-code" dir="ltr">
-                  {sub.code}
-                </pre>
+                <>
+                  {/* الكود بيتنسخ أو بيتنزل كملف بلغة التسليمة — الطالب بيحتفظ
+                      بحله أو يبعته للمدرب من غير ما ينسخ من <pre> بإيده. */}
+                  <div className="sr-code-actions">
+                    <CopyButton text={sub.code} className="btn btn--secondary btn--sm" />
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => {
+                        const name = submissionFileName({
+                          language: sub.language,
+                          problemSlug: problem?.slug,
+                          submissionId: sub.id,
+                        });
+                        const blob = new Blob([sub.code], { type: 'text/plain;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = name;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      }}
+                    >
+                      <IconBolt width={14} height={14} />
+                      {t('نزّل الملف')}
+                    </button>
+                  </div>
+                  <pre className="sr-code" dir="ltr">
+                    {sub.code}
+                  </pre>
+                </>
               ) : (
                 <p className="sb-empty">{t('الكود مش متاح للتسليم ده.')}</p>
               )}
