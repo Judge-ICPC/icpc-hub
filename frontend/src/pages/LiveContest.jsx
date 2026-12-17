@@ -264,9 +264,16 @@ export default function LiveContest() {
               {t('حليت إيه، ضيّعت وقتك فين، وأنهي مواضيع تذاكرها بعدين — كله في صفحة تحليل بعد المسابقة.')}
             </p>
           </div>
-          <Link to={`/post-mortem?contest=${encodeURIComponent(contest.slug ?? '')}`} className="btn btn--primary btn--sm">
-            {t('افتح تحليل المسابقة')}
-          </Link>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link to={`/post-mortem?contest=${encodeURIComponent(contest.slug ?? '')}`} className="btn btn--primary btn--sm">
+              {t('افتح تحليل المسابقة')}
+            </Link>
+            {contest.id && (
+              <Link to={`/submissions?contest=${contest.id}`} className="btn btn--secondary btn--sm">
+                {t('تسليماتي في المسابقة دي')}
+              </Link>
+            )}
+          </div>
         </div>
       )}
 

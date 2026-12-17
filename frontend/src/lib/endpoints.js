@@ -269,10 +269,13 @@ export const setSubmissionSharing = (id, shared) =>
 // بتطلب من السيرفر ياخد التسليم المعلّق تاني (التصحيح اللي عدّى ميزانية وقته).
 export const recheckSubmission = (id) => api.post(`/api/submissions/${encodeURIComponent(id)}/recheck`, {});
 
-export const mySubmissions = (limit = 100, offset = 0, problemId = null) => {
-  const base = `/api/submissions/mine?limit=${limit}&offset=${offset}`;
+export const mySubmissions = (limit = 100, offset = 0, problemId = null, contestId = null) => {
+  let url = `/api/submissions/mine?limit=${limit}&offset=${offset}`;
   // فلتر مسألة واحدة (من /submissions?problem=<uuid>) — الفلتر على السيرفر.
-  return api.get(problemId ? `${base}&problem_id=${encodeURIComponent(problemId)}` : base);
+  if (problemId) url += `&problem_id=${encodeURIComponent(problemId)}`;
+  // وفلتر مسابقة واحدة (من /submissions?contest=<uuid>).
+  if (contestId) url += `&contest_id=${encodeURIComponent(contestId)}`;
+  return api.get(url);
 };
 
 export const requestCodeReview = (submissionId) =>

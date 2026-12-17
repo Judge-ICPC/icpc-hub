@@ -228,7 +228,7 @@ submissionsRouter.post('/run', requireAuth, submissionLimiter, async (req, res, 
 
 submissionsRouter.get('/mine', requireAuth, async (req, res, next) => {
   try {
-    const { limit, offset, problem_id: problemId } = parse(mineSubmissionsSchema, req.query);
+    const { limit, offset, problem_id: problemId, contest_id: contestId } = parse(mineSubmissionsSchema, req.query);
     let query = db
       .from('submissions')
       .select('id, problem_id, contest_id, language, verdict, points, runtime_ms, tests_passed, tests_total, created_at', {
@@ -237,6 +237,9 @@ submissionsRouter.get('/mine', requireAuth, async (req, res, next) => {
       .eq('user_id', req.user.id);
     // محاولات مسألة واحدة: الفلتر على السيرفر عشان العدّاد والصفحات يبقوا صح.
     if (problemId) query = query.eq('problem_id', problemId);
+    // محاولات مسابقة واحدة (من /submissions?contest=<uuid>) — بعد ما المسابقة
+    // تخلص الطالب عايز يشوف تسليماته هو في المسابقة دي بس.
+    if (contestId) query = query.eq('contest_id', contestId);
     const { data, error, count } = await query
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
