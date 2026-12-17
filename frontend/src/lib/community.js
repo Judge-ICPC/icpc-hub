@@ -4,6 +4,7 @@
  *
  * الملف ده من غير JSX عشان الاختبارات تستورده مباشرة.
  */
+import { CAIRO_TZ } from './adapters.js';
 
 export function canAnnounce(role) {
   return role === 'admin';
@@ -32,7 +33,8 @@ export function timeAgo(iso, now = Date.now()) {
   if (diff < hour) return `${Math.floor(diff / minute)} دقيقة`;
   if (diff < day) return `${Math.floor(diff / hour)} ساعة`;
   if (diff < 7 * day) return `${Math.floor(diff / day)} يوم`;
-  return new Date(then).toLocaleDateString('ar-EG');
+  // تاريخ البوست بيوم القاهرة، زي كل وقت تاني في المنصة (مش يوم جهاز الزائر).
+  return new Date(then).toLocaleDateString('ar-EG', { timeZone: CAIRO_TZ });
 }
 
 /** وصف الدور للعرض جنب الاسم. */

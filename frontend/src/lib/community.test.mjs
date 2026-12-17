@@ -34,6 +34,15 @@ test('timeAgo: دقايق وساعات وأيام', () => {
   assert.equal(timeAgo('2026-12-06T12:00:00Z', now), '2 يوم');
 });
 
+test('timeAgo: التاريخ القديم بيوم القاهرة مش يوم الجهاز', () => {
+  const now = Date.parse('2026-12-31T00:00:00Z');
+  // اللحظتين دول يومين مختلفين في القاهرة (١٧ و١٦ ديسمبر) بس نفس اليوم في UTC.
+  const lateCairo = timeAgo('2026-12-16T22:30:00Z', now);
+  const earlyCairo = timeAgo('2026-12-16T20:00:00Z', now);
+  assert.notEqual(lateCairo, earlyCairo, 'اليوم بيتحسب في القاهرة');
+  assert.equal(timeAgo('مش تاريخ', now), '');
+});
+
 test('roleLabel', () => {
   assert.equal(roleLabel('admin'), 'أدمن');
   assert.equal(roleLabel('coach'), 'مدرب');
