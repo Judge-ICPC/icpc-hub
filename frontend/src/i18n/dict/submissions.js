@@ -55,4 +55,10 @@ export default {
   'تصفح المسائل': 'Browse problems',
   'فيه {n} تسليم لسه بيتصحح — النتيجة هتظهر هنا لوحدها.': '{n} submission(s) still judging - the verdict will appear here on its own.',
   'تحديث': 'Refresh',
+  'نتيجة التحكيم': 'Judge result',
+  'رسالة المترجم': 'Compiler message',
+  'تست {n}': 'Test {n}',
+  'المتوقع': 'expected',
+  'اللي طلع': 'got',
+  'أول اختلاف عند {i}': 'first difference at character {i}',
 };

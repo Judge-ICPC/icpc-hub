@@ -109,3 +109,28 @@ export function recheckCandidates(rows = [], { asked = new Set() } = {}) {
   }
   return out;
 }
+
+/**
+ * اللي الطالب محتاجه من حكم التصحيح: رسالة المترجم، والتستات اللي فشلت.
+ *
+ * السجل كان بيعرض اسم الحكم وبس، فطالب جاله Compilation Error بعد ما قفل
+ * الصفحة ماكانش عنده أي طريقة يشوف رسالة المترجم غير إنه يسلّم تاني.
+ * الدالة دي بتختار اللي يتعرض من صف التسليم (بترتيب الحكم) عشان تتختبر.
+ */
+export function judgeOutput(row) {
+  const compile =
+    typeof row?.compile_output === 'string' && row.compile_output.trim() ? row.compile_output.trim() : null;
+  const summary = Array.isArray(row?.test_summary) ? row.test_summary : [];
+  const failures = summary
+    .filter((item) => item && item.status && item.status !== 'pass')
+    .map((item) => ({
+      index: item.index,
+      status: item.status,
+      sample: Boolean(item.is_sample),
+      expected: item.expected_preview ?? null,
+      actual: item.actual_preview ?? null,
+      diffIndex: Number.isInteger(item.diff_index) ? item.diff_index : null,
+    }))
+    .slice(0, 5);
+  return { compile, failures, hasOutput: Boolean(compile) || failures.length > 0 };
+}
