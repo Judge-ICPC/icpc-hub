@@ -34,6 +34,7 @@ import {
 import { problemFromApiDetail, verdictKey } from '../lib/adapters.js';
 import { pollUntil, useResource } from '../lib/hooks.js';
 import { langProps } from '../lib/langTag.js';
+import { initialLanguage } from '../lib/retryDraft.js';
 import {
   IconArrow,
   IconBookDuo,
@@ -108,7 +109,11 @@ export default function ProblemSolve() {
     [contestSlug, contestDetail, problem?.id],
   );
 
-  const [language, setLanguage] = useState('cpp');
+  // ?lang=python في الرابط معناها «افتح المحرر باللغة دي» — جاية من زرار
+  // «حاول تاني بالكود ده» في صفحة التسليم، عشان المسودة تتحمّل صح.
+  const [language, setLanguage] = useState(() =>
+    initialLanguage(typeof window === 'undefined' ? '' : window.location.search),
+  );
   const [codes, setCodes] = useState(freshCodeBuffers);
   // التلميحات: السيرفر بيبعت المفتوح بس، وكل فتح بيتسجل عنده.
   const [openedHints, setOpenedHints] = useState([]);
