@@ -20,6 +20,18 @@ const clock = (s) => s.replace(/ ص$/, ' AM').replace(/ م$/, ' PM');
 export default [
   // رسايل عميل الـAPI (lib/api.js) بتتولد عربي وبتمر على t() في الصفحات.
   [/^الطلب فشل \((\d{3})\)$/, (m) => `Request failed (${m[1]})`],
+  // مسح الفريق: رسايل السيرفر بتتولّد بالعدد/الأسماء، فمش ممكن تبقى مفاتيح ثابتة.
+  [
+    /^الفريق عنده (\d+) مسابقة مسجلة — مسح الفريق بيمسح المسابقات وتسليماتها\. انقل التسليمات أو اطلب من الأدمن مسح قسري\.$/,
+    (m) =>
+      `This team has ${m[1]} registered contests — deleting it deletes the contests and their submissions. Move the submissions or ask an admin to force-delete.`,
+  ],
+  [
+    /^انت مدرب لفريق (.+) — احذف الفريق أو انقل ملكيته الأول، وبعدها اقدر تحذف حسابك\.$/,
+    // أسماء الفرق بتيجي من السيرفر مفصولة بفاصلة عربية؛ في الإنجليزي بتبقى فاصلة عادية.
+    (m, tr) =>
+      `You coach ${tr(m[1]).replace(/،/g, ',')} — delete the team or hand it over first, then you can delete your account.`,
+  ],
   [/^اليوم (.+)$/, (m, tr) => `Today ${tr(m[1])}`],
   [/^أمس (.+)$/, (m, tr) => `Yesterday ${tr(m[1])}`],
   [/^(\d{1,2}:\d{2} [صم])$/, (m) => clock(m[1])],

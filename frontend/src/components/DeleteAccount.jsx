@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { deleteAccount } from '../lib/endpoints.js';
 import { IconAlert } from './Icons';
 import { useT } from '../i18n/index.js';
@@ -17,6 +17,7 @@ export default function DeleteAccount() {
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [teamBlocked, setTeamBlocked] = useState(false);
   const [done, setDone] = useState(false);
 
   const canSubmit = password.length > 0 && confirm.trim() === 'DELETE' && !busy;
@@ -26,11 +27,16 @@ export default function DeleteAccount() {
     if (!canSubmit) return;
     setBusy(true);
     setError('');
+    setTeamBlocked(false);
     try {
       await deleteAccount({ password, confirm: 'DELETE' });
       setDone(true);
       setTimeout(() => navigate('/', { replace: true }), 1200);
     } catch (err) {
+      // 409 team_owned: الحساب مش هيتحذف وفيه فريق باسمه. قبل كده كانت
+      // الرسالة بتقول «احذف الفريق الأول» ومفيش أي مكان في المنصة يعمل كده —
+      // دلوقتي فيه زرار مسح الفريق في صفحة الفريق، فبنوّدي المستخدم ليه.
+      setTeamBlocked(err?.code === 'team_owned');
       setError(err?.message || t('مش عارفين نحذف الحساب دلوقتي. جرّب تاني.'));
     } finally {
       setBusy(false);
@@ -96,6 +102,11 @@ export default function DeleteAccount() {
             <p className="delete-account__error" role="alert" id="delete-account-error">
               {t(error)}
             </p>
+          ) : null}
+          {teamBlocked ? (
+            <Link to="/coach" className="btn btn--secondary btn--sm">
+              {t('افتح صفحة فريقي')}
+            </Link>
           ) : null}
           <button className="btn btn--danger btn--sm" type="submit" disabled={!canSubmit}>
             {busy ? t('بيتحذف…') : t('احذف الحساب نهائيًا')}

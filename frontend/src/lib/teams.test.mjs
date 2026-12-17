@@ -4,7 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createTeamBody, inviteCodeError, normaliseInviteCode, teamNameError } from './teams.js';
+import {
+  canDeleteTeamFromUi,
+  createTeamBody,
+  deleteTeamConfirmError,
+  inviteCodeError,
+  normaliseInviteCode,
+  teamNameError,
+} from './teams.js';
 
 test('كود الدعوة بيتنظف: مسافات وحالة أحرف', () => {
   assert.equal(normaliseInviteCode('  AB12CD34EF  '), 'ab12cd34ef');
@@ -33,4 +40,21 @@ test('جسم إنشاء الفريق: الاسم مقصوص والجامعة ا�
   });
   assert.deepEqual(createTeamBody({ name: 'فريق A', university: '   ' }), { name: 'فريق A' });
   assert.deepEqual(createTeamBody({}), { name: '' });
+});
+
+test('مسح الفريق: التأكيد لازم يطابق الاسم بالظبط (زي السيرفر)', () => {
+  assert.equal(deleteTeamConfirmError('', 'Cairo Tigers'), 'confirm_required');
+  assert.equal(deleteTeamConfirmError('   ', 'Cairo Tigers'), 'confirm_required');
+  assert.equal(deleteTeamConfirmError(undefined, 'Cairo Tigers'), 'confirm_required');
+  assert.equal(deleteTeamConfirmError('Cairo', 'Cairo Tigers'), 'confirm_mismatch');
+  assert.equal(deleteTeamConfirmError('Cairo Tigers', 'Cairo Tigers'), null);
+  assert.equal(deleteTeamConfirmError('  cairo tigers  ', 'Cairo Tigers'), null);
+  // فريق من غير اسم: مفيش تأكيد ممكن يطابقه
+  assert.equal(deleteTeamConfirmError('أي حاجة', ''), 'confirm_mismatch');
+});
+
+test('زرار مسح الفريق لصاحب الفريق بس', () => {
+  assert.equal(canDeleteTeamFromUi('coach'), true);
+  assert.equal(canDeleteTeamFromUi('member'), false);
+  assert.equal(canDeleteTeamFromUi(undefined), false);
 });

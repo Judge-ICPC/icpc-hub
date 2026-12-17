@@ -4,8 +4,15 @@ import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import Sparkline from '../components/Sparkline';
 import { teamFromApi, cairoTimeLabel } from '../lib/adapters.js';
-import { createTeam, joinTeam, myTeam } from '../lib/endpoints.js';
-import { createTeamBody, inviteCodeError, normaliseInviteCode, teamNameError } from '../lib/teams.js';
+import { createTeam, deleteTeam, joinTeam, myTeam } from '../lib/endpoints.js';
+import {
+  canDeleteTeamFromUi,
+  createTeamBody,
+  deleteTeamConfirmError,
+  inviteCodeError,
+  normaliseInviteCode,
+  teamNameError,
+} from '../lib/teams.js';
 import { useResource } from '../lib/hooks.js';
 import { IconAlert, IconUsers, IconCheck, IconClock, IconTarget } from '../components/Icons';
 import { useT } from '../i18n/index.js';
@@ -269,6 +276,103 @@ function ActivityPillChart({ days }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * مسح الفريق — الطريق الوحيد لصاحب الفريق يمسح فريقه.
+ *
+ * قبل كده الواجهة كانت بتقول في «حذف الحساب»: «احذف الفريق أو انقل ملكيته
+ * الأول»، ومفيش أي زرار في المنصة بيعمل كده — فالفريق (والاسم اللي اتكتب
+ * غلط) كان متعلّق مع صاحبه للأبد، وحذف الحساب بيرجع 409 team_owned.
+ *
+ * السيرفر هو الحكم: بيطلب اسم الفريق بالظبط في confirm، وبيرفض لو الفريق
+ * عنده مسابقات مسجلة (الكاسكيد بيمسح المسابقات وتسليماتها).
+ */
+function TeamDangerZone({ team, onDeleted }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+
+  const problem = deleteTeamConfirmError(confirm, team.name);
+
+  const remove = async () => {
+    if (problem || busy) return;
+    setBusy(true);
+    setFailure('');
+    try {
+      await deleteTeam(team.id, { confirm: confirm.trim() });
+      onDeleted();
+    } catch (err) {
+      setFailure(err?.message || t('مش عارفين نمسح الفريق دلوقتي. جرّب تاني.'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card">
+      <div className="card__head">
+        <div>
+          <div className="card__title">{t('مسح الفريق')}</div>
+          <div className="card__hint">{t('بيمسح الفريق وعضويته نهائيًا — مفيش رجوع.')}</div>
+        </div>
+      </div>
+      <div className="card__body">
+        {!open ? (
+          <button className="btn btn--secondary btn--sm" type="button" onClick={() => setOpen(true)}>
+            {t('عايز تمسح الفريق')}
+          </button>
+        ) : (
+          <form
+            className="delete-account"
+            onSubmit={(event) => {
+              event.preventDefault();
+              remove();
+            }}
+          >
+            <div className="delete-account__warn">
+              <IconAlert width={16} height={16} />
+              <span>{t('اكتب اسم الفريق ({name}) بالظبط للتأكيد.', { name: team.name })}</span>
+            </div>
+            <label className="delete-account__field">
+              <span>{t('اسم الفريق')}</span>
+              <input
+                className="input"
+                type="text"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                aria-invalid={failure ? true : undefined}
+                aria-describedby={failure ? 'team-delete-error' : undefined}
+              />
+            </label>
+            {failure ? (
+              <p className="delete-account__error" role="alert" id="team-delete-error">
+                {t(failure)}
+              </p>
+            ) : null}
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn--danger btn--sm" type="submit" disabled={Boolean(problem) || busy}>
+                {busy ? t('بيتمسح…') : t('امسح الفريق')}
+              </button>
+              <button
+                className="btn btn--secondary btn--sm"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  setConfirm('');
+                  setFailure('');
+                }}
+              >
+                {t('إلغاء')}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 }
@@ -692,6 +796,8 @@ export default function CoachDashboard() {
           </div>
         </div>
       </div>
+
+      {canDeleteTeamFromUi(viewerRole) && <TeamDangerZone team={team} onDeleted={reload} />}
 
     </AppShell>
   );
