@@ -8,6 +8,7 @@ export const NAV_LINKS = [
   // التدريب
   { to: '/start', label: 'ابدأ من هنا', icon: 'bolt', group: 'التدريب' },
   { to: '/problems', label: 'بنك المسائل', icon: 'grid', group: 'التدريب' },
+  { to: '/saved', label: 'المحفوظة', icon: 'star', group: 'التدريب' },
   { to: '/tools', label: 'الأدوات', icon: 'tools', group: 'التدريب' },
   { to: '/path', label: 'مسار التعلّم', icon: 'target', group: 'التدريب' },
   { to: '/review', label: 'مراجعة اليوم', icon: 'repeat', group: 'التدريب' },
