@@ -33,8 +33,8 @@ if (typeof window !== 'undefined') {
     // تسخين حزم الصفحات في وقت الفراغ: الـ service worker بيكاش أي ملف بيتطلب،
     // فبعد أول زيارة أونلاين الصفحات الأساسية كلها بتشتغل أوفلاين.
     const warm = () => prefetchPages();
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warm, { timeout: 6000 });
-    else setTimeout(warm, 4000);
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warm, { timeout: 9000 });
+    else setTimeout(warm, 6000);
   };
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start, { once: true });

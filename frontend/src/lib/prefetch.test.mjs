@@ -5,12 +5,12 @@ import { prefetchPages, shouldPrefetch } from './prefetch.js';
 
 const ok = () => Promise.resolve({ default: () => null });
 
-test('توفير البيانات أو شبكة 2G بتلغي التسخين', () => {
+test('توفير البيانات أو أي شبكة أبطأ من 4G بتلغي التسخين', () => {
   assert.equal(shouldPrefetch(null), true);
   assert.equal(shouldPrefetch({ saveData: true, effectiveType: '4g' }), false);
   assert.equal(shouldPrefetch({ saveData: false, effectiveType: 'slow-2g' }), false);
   assert.equal(shouldPrefetch({ saveData: false, effectiveType: '2g' }), false);
-  assert.equal(shouldPrefetch({ saveData: false, effectiveType: '3g' }), true);
+  assert.equal(shouldPrefetch({ saveData: false, effectiveType: '3g' }), false);
   assert.equal(shouldPrefetch({ saveData: false, effectiveType: '4g' }), true);
 
   let calls = 0;
