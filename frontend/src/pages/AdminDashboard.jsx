@@ -236,7 +236,7 @@ export default function AdminDashboard() {
       {error && (
         <div className="alert alert--danger admin-alert" role="alert">
           <IconLock width={15} height={15} />
-          <span>{error.message || t('حصل خطأ')}</span>
+          <span>{t(error.message) || t('حصل خطأ')}</span>
         </div>
       )}
 

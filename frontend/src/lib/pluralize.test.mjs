@@ -57,3 +57,14 @@ test('ساعة القاهرة بتتحوّل مع اللغة: ص/م بتبقى A
   assert.equal(translate('8:44 ص'), '8:44 AM');
   assert.equal(translate('11:05 م'), '11:05 PM');
 });
+
+test('رسايل أخطاء الـAPI بتتحوّل مع اللغة', () => {
+  setLanguage('en');
+  // الصفحات بتعرض error.message عبر t() — من غير ترجمة بتطلع عربي في إنجليزي.
+  assert.equal(translate('الطلب فشل (500)'), 'Request failed (500)');
+  assert.equal(translate('الطلب فشل (404)'), 'Request failed (404)');
+  assert.equal(translate('السيرفر مش متاح دلوقتي'), 'The server is unavailable right now');
+  assert.equal(translate('محتاج تسجيل دخول'), 'You need to sign in first');
+  assert.equal(translate('مش قادر أوصل للـ API'), "Can't reach the API right now");
+  assert.equal(translate('الـ API اتأخر في الرد'), 'The API took too long to respond');
+});

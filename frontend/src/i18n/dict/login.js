@@ -104,7 +104,6 @@ export default {
   'الـ API مش متاح دلوقتي': 'The API is not available right now',
   'مش قادر أوصل للـ API': "Can't reach the API",
   'الـ API اتأخر في الرد': 'The API took too long to respond',
-  'السيرفر مش متاح دلوقتي': 'The server is not available right now',
   'الدور لازم يكون student أو coach أو admin': 'Role must be student, coach, or admin',
   'تأكيد البريد الإلكتروني': 'Email confirmation',
   'خطوة واحدة': 'one step',
