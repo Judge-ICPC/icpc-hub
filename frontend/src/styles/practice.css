@@ -413,3 +413,13 @@
   padding-top: 14px;
   border-top: 1px solid var(--border);
 }
+
+/* سجل الجولات عنده ٤ أعمدة مش ٧ زي جدول المسائل — من غير شبكة خاصة بيه
+   الأعمدة بتتزنق في أول المساحة والتاريخ بيتقسم على سطرين. */
+.pr-history .pr-row {
+  grid-template-columns: 1.1fr 1fr 1fr 1fr;
+}
+
+.pr-history .pr-row > span.num {
+  white-space: nowrap;
+}
