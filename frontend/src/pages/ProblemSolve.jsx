@@ -294,6 +294,9 @@ export default function ProblemSolve() {
       }, {
         intervalMs: 1200,
         timeoutMs: 120000,
+        // طلب واحد بايظ (نت قطع لحظة) مايوقفش الانتظار — التسليم اتسجل فعلًا
+        // وبالتحكم، وإظهار «فشل» هنا بيخلي الطالب يعيد التسليم.
+        maxErrors: 3,
         shouldStop: (row) => row && row.verdict && row.verdict !== 'pending',
       });
       setVerdict({
