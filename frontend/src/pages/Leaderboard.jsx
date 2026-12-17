@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { IconTrophy, IconStar, IconFlame } from '../components/Icons';
@@ -23,13 +23,24 @@ const PERIODS = [
 export default function Leaderboard() {
   const t = useT();
   const [period, setPeriod] = useState('all');
-  const { data, loading, error } = useResource(() => publicLeaderboard({ period, limit: 50 }), {
-    fallback: () => ({ period, rows: [], total_ranked: 0 }),
-    deps: [period],
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+
+  // البحث بيتبعت للسيرفر (عشان يلاقي أي حد في الترتيب مش أول ٥٠ بس)، وبنستنى
+  // نص ثانية بعد آخر حرف بدل طلب مع كل ضغطة.
+  useEffect(() => {
+    const id = setTimeout(() => setSearch(query.trim()), 300);
+    return () => clearTimeout(id);
+  }, [query]);
+
+  const { data, loading, error } = useResource(() => publicLeaderboard({ period, limit: 50, q: search }), {
+    fallback: () => ({ period, rows: [], total_ranked: 0, matches: 0 }),
+    deps: [period, search],
   });
 
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const total = data?.total_ranked ?? rows.length;
+  const matches = data?.matches ?? rows.length;
 
   return (
     <AppShell title={t('الترتيب العام')} crumb="الترتيب العام">
@@ -41,6 +52,16 @@ export default function Leaderboard() {
           <p className="board-sub">
             {t('النقاط من المسائل المختلفة المحلولة — كل مسألة مرة واحدة، والمسألة الصعبة بنقاط أكتر.')}
           </p>
+        </div>
+        <div className="board-search">
+          <input
+            type="search"
+            className="board-search__input"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('دوّر باسم الطالب أو الـ handle')}
+            aria-label={t('بحث في الترتيب')}
+          />
         </div>
         <div className="board-tabs" role="tablist" aria-label={t('الفترة')}>
           {PERIODS.map((item) => (
@@ -60,7 +81,19 @@ export default function Leaderboard() {
 
       <div className="card board-card">
         {loading && rows.length === 0 && <div className="board-empty">{t('جاري تحميل الترتيب…')}</div>}
-        {!loading && rows.length === 0 && (
+        {!loading && rows.length === 0 && search && !error && (
+          <div className="board-empty">
+            <p className="board-empty__title">{t('مفيش حد بالاسم ده في الترتيب.')}</p>
+            <p className="board-empty__body">
+              {t('البحث بيشوف الاسم والـ handle في كل الترتيب. جرّب جزء من الاسم.')}
+            </p>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setQuery('')}>
+              {t('شيل البحث')}
+            </button>
+          </div>
+        )}
+
+        {!loading && rows.length === 0 && !search && (
           <div className="board-empty">
             <p className="board-empty__title">
               {t(error ? 'مش قادر أجيب الترتيب دلوقتي' : 'مفيش حد على اللوحة في الفترة دي لسه')}
@@ -118,7 +151,13 @@ export default function Leaderboard() {
         )}
       </div>
 
-      {total > rows.length && (
+      {search && rows.length > 0 && (
+        <p className="board-foot">
+          {t('{m} نتيجة من {n} طالب في الترتيب.', { m: matches, n: total })}
+        </p>
+      )}
+
+      {!search && total > rows.length && (
         <p className="board-foot">
           {t('بيظهر أول')} {rows.length} {t('من')} {total} {t('طالب في الترتيب.')}
         </p>

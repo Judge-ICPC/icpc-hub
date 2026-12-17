@@ -268,3 +268,17 @@
     grid-template-columns: 80px minmax(0, 1fr) 36px;
   }
 }
+
+/* صندوق البحث في الترتيب العام */
+.board-search { flex: 1 1 240px; min-width: 200px; }
+.board-search__input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(var(--surface-rgb), 0.6);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.board-search__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
