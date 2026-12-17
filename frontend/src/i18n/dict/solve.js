@@ -1,5 +1,12 @@
 // حل المسألة
 export default {
+  'نبّهني بالنتيجة': 'Notify me',
+  'التنبيه شغال': 'Alerts on',
+  'إشعار لما التصحيح يخلص وانت في تاب تاني': 'Notify me when judging finishes while you are in another tab',
+  'المتصفح ده مش بيدعم الإشعارات.': 'This browser does not support notifications.',
+  'المتصفح رافض الإشعارات — تقدر تسمح بيها من إعدادات الموقع.':
+    'The browser is blocking notifications — you can allow them in the site settings.',
+  'الحكم جاهز: {v}': 'Verdict ready: {v}',
   'محفوظ ✓': 'Saved ✓',
   'الشرح': 'Editorial',
   'الفكرة والحل الكامل — افتحه بعد ما تجرب بنفسك': 'The idea and the full solution — open it after you try on your own',
