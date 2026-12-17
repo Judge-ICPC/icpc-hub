@@ -1,6 +1,6 @@
 # حالة النشر — إيه اللي بيوصل للناس فعلًا
 
-آخر تحقق: **١٧ ديسمبر ٢٠٢٦، ١٢:٣٠ م EET** (الكوميت `6f17f71` على `main`).
+آخر تحقق: **١٧ ديسمبر ٢٠٢٦، ٨:٠٠ م EET** (الكوميت `3b9bfd8` على `main`).
 
 الملف ده مش خطة نشر — ده سجل للحالة الفعلية اللي اتقاست من بره، عشان أي حد
 ياخد قراره وهو شايف الحقيقة مش الافتراض.
@@ -14,7 +14,7 @@
 
 | الحاجة | الحالة |
 | --- | --- |
-| `main` | `6f17f71` — CI أخضر (API / Web / Bank / Neon) |
+| `main` | `3b9bfd8` — CI أخضر (API / Web / Bank / Neon) |
 | الواجهة `icpc-hub.vercel.app` | شغالة، والباندل **لسه** `index-B1Dtum40.js` — مفيش أي حاجة اتدمجت بعد آخر نشرة واصلالها (ولا حتى شغل النهارده) |
 | API فيرسال `icpc-hub-api-tan.vercel.app` | شغال، و`/api/features` **مفيهوش** `email_confirmation` (اتضاف في `0e1ad1b`) |
 | API Northflank `p01--icpc-hub-api--ycqzd97pn9fs.code.run` | شغال و`/healthz` تمام، و`/api/features` **فيه** `email_confirmation: false` — يعني أحدث من نسخة فيرسال |
@@ -23,6 +23,28 @@
 | workflow `contest-cron` | شغال — آخر تشغيل ١٧ ديسمبر ٠٧:٣٦ UTC ونجح |
 | secret `VERCEL_TOKEN` في الريبو | **مش موجود** (`total_count: 0`) |
 | tags | موجودة لحد `v0.6.1`، والـworkflow بيتفعّل على `v*` بس |
+
+## اللي اتقاس ١٧ ديسمبر ٨:٠٠ م — مين مربوط بمين في فيرسال
+
+سؤال «هل الدمج بينشر أوتوماتيك؟» اتجاوب بالقياس، والنتيجة إن **ريبو المنظمة
+مش مربوط بأي مشروع فيرسال**، فالـ`deploymentEnabled` مش شغال على حاجة:
+
+| الحاجة | اللي اتقاس |
+| --- | --- |
+| مشروع `icpc-hub-api` (حساب `mtzm5552@gmail.com`) | Git connection = **`moatazsmohamed/icpc-hub`** (الريبو الشخصي)، متوصل ٨ ديسمبر. آخر نشر Production: `ebe0b91` — PR #195 هناك — ١٦ ديسمبر ٩:٢٦ م EET. مفيش أي deployment في ١٧ ديسمبر. |
+| GitHub Deployments API على `Judge-ICPC/icpc-hub` | **صفر records** — مفيش Vercel Git integration بتعمل deployments من الريبو ده |
+| team `teamwaslatech` (شايل `icpc-hub.vercel.app` و`icpc-hub-api-tan.vercel.app`) | **404 Not Found** لكل مساراته من الحساب المتاح — قوايم الـdeployments وإعدادات الربط مش مقروءة من هنا |
+| `"deploymentEnabled": {"main": true}` في `frontend/vercel.json` و`backend/vercel.json` | بيحكم المشروع اللي مربوط **بالريبو ده** بس — ومفيش مشروع مربوط بيه |
+
+**ومن برّه النتيجة واحدة:** الباندل اللي على النت لسه `index-B1Dtum40.js`،
+ومفيش جواه أي نص من شغل ١٧ ديسمبر، والتلات APIs لسه بترد
+`404 {"code":"not_found"}` على `DELETE /api/teams/:id` (الراوت اللي اتضاف في
+#76). يعني **ولا PR من #75 لـ #101 وصل للإنتاج**، ومفيش عطل ولا حساب مقفول:
+ببساطة مفيش حاجة مربوطة.
+
+**اللي محتاج قرار:** إما ربط `Judge-ICPC/icpc-hub` بمشاريع فيرسال من حساب
+عنده صلاحية على التيم، أو الاستمرار في النشر من الريبو الشخصي — وفي الحالة
+التانية شغل ريبو المنظمة عمره ما هيوصل للموقع إلا بدمج يدوي هناك.
 
 ## اللي مستني نشرة واجهة (اتدمج على `main` ومش واصل للناس)
 
@@ -115,8 +137,10 @@ curl -s https://icpc-hub.vercel.app/ | grep -o 'index-[A-Za-z0-9_-]*\.js'
 1. `deploy.yml` محتاج secret اسمه `VERCEL_TOKEN` في إعدادات الريبو
    (Settings → Secrets and variables → Actions). من غيره أي `tag` هيشغّل
    الـworkflow ويفشل عند `vercel pull`.
-2. مشاريع فيرسال بتاعة المنظمة (`icpc-hub.vercel.app` والـAPI) **مش على أي
-   حساب فيرسال معانا توكن ليه** — فمش قادرين ننشرها من هنا.
+2. **الربط نفسه مقطوع**: `Judge-ICPC/icpc-hub` مش مربوط بأي مشروع فيرسال.
+   المشروع الوحيد اللي نقدر نشوفه (`icpc-hub-api`) مربوط بـ`moatazsmohamed/icpc-hub`
+   الشخصي، وتيم `teamwaslatech` (اللي شايل الواجهة والـ`-tan`) مش متاح للحساب
+   المتاح — فمش قادرين ننشر ولا نقرا إعداداته من هنا.
 3. الـAPI بقى له نسختين شغالين: واحدة على فيرسال وواحدة على Northflank
    (`backend/Dockerfile`). الواجهة اللي على النت لسه بتكلّم نسخة فيرسال
    (`connect-src` في الـCSP فيها `icpc-hub-api-tan.vercel.app`). لازم قرار
