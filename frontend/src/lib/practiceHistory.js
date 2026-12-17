@@ -93,3 +93,17 @@ export function formatRoundDate(ts) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/**
+ * سلسلة القيم لرسم صغير: من الأقدم للأحدث (الرسم بيمشي من الشمال لليمين)،
+ * والقيم اللي مش رقم بتتحول صفر بدل ما الرسم يقع.
+ */
+export function historySeries(list, key = 'solved') {
+  return normalizeHistory(list)
+    .slice()
+    .reverse()
+    .map((round) => {
+      const value = Number(round[key]);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    });
+}
