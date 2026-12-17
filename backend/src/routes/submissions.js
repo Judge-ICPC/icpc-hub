@@ -15,7 +15,7 @@
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { parse, mineSubmissionsSchema, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
-import { conflict, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
+import { conflict, featureDisabled, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
 import { submissionLimiter, recheckLimiter, coachLimiter, reviewLimiter } from '../lib/rateLimit.js';
 import { clientIp } from '../lib/sanitize.js';
@@ -338,11 +338,9 @@ submissionsRouter.patch('/:id/sharing', requireAuth, async (req, res, next) => {
 submissionsRouter.post('/:id/review', requireAuth, reviewLimiter, async (req, res, next) => {
   try {
     if (!config.AI_REVIEW_ENABLED) {
-      // مش 403: مفيش صلاحية ناقصة، الميزة نفسها مش متظبطة على السيرفر ده.
-      throw unavailable(
-        'feature_disabled',
-        'مراجعة الكود مش مفعّلة على السيرفر ده. لو أنت مسؤول المنصة: شغّلها بـ AI_REVIEW_ENABLED=1.',
-      );
+      // 403 برسالة مفهومة: الطالب مش غلطان، والميزة المقفولة مش عطل إنتاجي
+      // يتسجل في Sentry (كانت 503 فكانت بتوصل Sentry مع كل ضغطة).
+      throw featureDisabled('مراجعة الكود مش متاحة دلوقتي — جرّب تاني بعد شوية.');
     }
 
     const { data: submission, error } = await db

@@ -38,4 +38,6 @@ export default {
   'المصادر مش متاحة دلوقتي': 'Resources are unavailable right now',
   'لازم تحدد submission_id': 'submission_id is required',
   'التسليم اتسجل وجاري التصحيح': 'The submission is recorded and being judged',
+  'مراجعة الكود مش متاحة دلوقتي — جرّب تاني بعد شوية.':
+    'Code review is not available right now — try again in a moment.',
 };
