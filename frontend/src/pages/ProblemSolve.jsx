@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CopyButton, RunResult } from '../components/SolveRunPanels';
 import { loadDraft, saveDraft, clearDraft } from '../lib/drafts.js';
+import { revealWhenSettled } from '../lib/editorMount.js';
 import BidiText from '../components/BidiText';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
@@ -116,6 +117,14 @@ export default function ProblemSolve() {
     initialLanguage(typeof window === 'undefined' ? '' : window.location.search),
   );
   const [codes, setCodes] = useState(freshCodeBuffers);
+  // المحرر حزمة كبيرة وبيزاحم نص البيان على الشريط، فبنستنى لحد ما الصفحة
+  // ترسم قبل ما نطلبه. لمسة المستخدم لمنطقة الكود بتطلبه فورًا.
+  const [editorReady, setEditorReady] = useState(false);
+  useEffect(() => {
+    if (editorReady) return undefined;
+    return revealWhenSettled(() => setEditorReady(true));
+  }, [editorReady]);
+
   // التلميحات: السيرفر بيبعت المفتوح بس، وكل فتح بيتسجل عنده.
   const [openedHints, setOpenedHints] = useState([]);
   const [hintTotal, setHintTotal] = useState(0);
@@ -655,6 +664,7 @@ export default function ProblemSolve() {
                 )}
               </div>
             </div>
+            {editorReady ? (
             <Suspense
               fallback={
                 <div className="editor-host editor-host--loading" aria-busy="true">
@@ -676,6 +686,20 @@ export default function ProblemSolve() {
                 onSubmit={currentUser() ? submit : undefined}
               />
             </Suspense>
+            ) : (
+              <div
+                className="editor-host editor-host--loading"
+                aria-busy="true"
+                style={{ height: focusMode ? '64vh' : '440px' }}
+                onClick={() => setEditorReady(true)}
+                onPointerDown={() => setEditorReady(true)}
+                onFocus={() => setEditorReady(true)}
+                role="presentation"
+              >
+                <span className="spinner" />
+                <span>{t('بنحمّل المحرر…')}</span>
+              </div>
+            )}
           </div>
 
           <div className={`console ${consoleTab === 'verdict' && verdict?.label === 'Accepted' ? 'console--ok' : ''}`}>
