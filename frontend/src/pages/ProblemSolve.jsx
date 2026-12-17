@@ -33,6 +33,7 @@ import {
 } from '../lib/endpoints.js';
 import { problemFromApiDetail, verdictKey } from '../lib/adapters.js';
 import { pollUntil, useResource } from '../lib/hooks.js';
+import { langProps } from '../lib/langTag.js';
 import {
   IconArrow,
   IconBookDuo,
@@ -441,7 +442,7 @@ export default function ProblemSolve() {
               <span className="badge badge--muted">{t('الذاكرة {n} ميجابايت', { n: problem.memoryLimitMb ?? 256 })}</span>
               <span className="badge badge--muted">Standard I/O</span>
             </div>
-            <h2 className="statement__title">{problem.title}</h2>
+            <h2 className="statement__title" {...langProps(problem.title)}>{problem.title}</h2>
             {problem.bilingual.en && (
               <div className="stmt-lang" role="group" aria-label={t('لغة البيان')}>
                 {[
@@ -475,22 +476,26 @@ export default function ProblemSolve() {
             )
               .filter(Boolean)
               .map((text, index) => (
-                // dir="auto": محتوى المسألة عربي حتى لو الواجهة إنجليزي (LTR)
-                <p key={index} dir="auto">
+                // dir="auto" للاتجاه، وlangProps للغة: البيان ممكن يكون إنجليزي
+                // والواجهة عربي (أو العكس) — من غير lang قارئ الشاشة بيقراه
+                // بصوت اللغة الغلط.
+                <p key={index} dir="auto" {...langProps(text)}>
                   {text}
                 </p>
               ))}
 
-            {problem.statement.ask && <p dir="auto">{problem.statement.ask}</p>}
+            {problem.statement.ask && (
+              <p dir="auto" {...langProps(problem.statement.ask)}>{problem.statement.ask}</p>
+            )}
 
             <div className="statement__io">
               <div className="io-box" dir="auto">
                 <b>{t('المدخلات')}</b>
-                {problem.statement.input}
+                <span {...langProps(problem.statement.input)}>{problem.statement.input}</span>
               </div>
               <div className="io-box" dir="auto">
                 <b>{t('المخرجات')}</b>
-                {problem.statement.output}
+                <span {...langProps(problem.statement.output)}>{problem.statement.output}</span>
               </div>
             </div>
 
