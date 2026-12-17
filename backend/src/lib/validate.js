@@ -144,6 +144,7 @@ export const paginationSchema = z.object({
 // سجل تسليمات المستخدم: بيقدر يطلب تسليمات مسألة واحدة بس (الـ id من الـ API).
 export const mineSubmissionsSchema = paginationSchema.extend({
   problem_id: z.string().uuid('معرّف المسألة لازم يكون UUID').optional(),
+  contest_id: z.string().uuid('معرّف المسابقة لازم يكون UUID').optional(),
 });
 
 export const problemFilterSchema = paginationSchema.extend({

@@ -5,6 +5,7 @@ import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems, recheckSubmission } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import {
+  contestParamFromSearch,
   emptyHistoryHint,
   historyState,
   pendingCount,
@@ -46,11 +47,11 @@ const VERDICT_AR = {
  * السجل محتاج جلسة: من غير تسجيل دخول مفيش داعي نبعت طلب أصلاً، و401 معناها
  * "مش مسجّل" مش "السيرفر واقع" — فبنرجّع قايمة فاضية بدل شاشة خطأ.
  */
-async function loadHistory({ signedIn, problemId = null }) {
+async function loadHistory({ signedIn, problemId = null, contestId = null }) {
   if (!signedIn) return { mine: [], problems: [] };
   try {
     const [mine, list] = await Promise.all([
-      mySubmissions(HISTORY_PAGE, 0, problemId),
+      mySubmissions(HISTORY_PAGE, 0, problemId, contestId),
       listAllProblems().catch(() => ({ items: [] })),
     ]);
     return { mine: mine?.items ?? [], total: mine?.total ?? null, problems: list?.items ?? [] };
@@ -67,11 +68,13 @@ export default function Submissions() {
   // ?problem=<uuid> — الطالب جه من صفحة المسألة عايز يشوف محاولاته عليها بس.
   const [searchParams] = useSearchParams();
   const problemId = problemParamFromSearch(searchParams.toString());
+  // ?contest=<uuid> — تسليماتي في مسابقة واحدة (من صفحة المسابقة بعد ما تخلص).
+  const contestId = contestParamFromSearch(searchParams.toString());
   // تسليم لسه بيتصحح؟ بنسأل السيرفر كل شوية لحد ما النتيجة تبان، لأن الطالب
   // اللي ساب صفحة المسألة مش هيشوف النتيجة غير لما الصفحة دي تتحدث.
   const [refreshTick, setRefreshTick] = useState(0);
-  const { data, loading, error } = useResource(() => loadHistory({ signedIn, problemId }), {
-    deps: [signedIn, problemId, refreshTick],
+  const { data, loading, error } = useResource(() => loadHistory({ signedIn, problemId, contestId }), {
+    deps: [signedIn, problemId, contestId, refreshTick],
   });
   const waiting = pendingCount(data?.mine ?? []);
   // التسليم اللي عدّى ميزانية وقت الطلب بيفضل pending من غير حد ياخده، فبنطلب
@@ -131,7 +134,7 @@ export default function Submissions() {
     setMoreBusy(true);
     setMoreError(false);
     try {
-      const page = await mySubmissions(HISTORY_PAGE, history.nextOffset, problemId);
+      const page = await mySubmissions(HISTORY_PAGE, history.nextOffset, problemId, contestId);
       const known = new Set(all.map((s) => s.id));
       const fresh = (page?.items ?? []).filter((s) => !known.has(s.id));
       setOlder((prev) => [...prev, ...fresh]);
@@ -177,6 +180,13 @@ export default function Submissions() {
         {signedIn && problemId && (
           <div className="sb-note">
             {t('بتعرض محاولاتك على المسألة دي بس.')}{' '}
+            <Link to={contestId ? `/submissions?contest=${contestId}` : '/submissions'}>{t('شيل الفلتر')}</Link>
+          </div>
+        )}
+
+        {signedIn && contestId && (
+          <div className="sb-note">
+            {t('بتعرض تسليماتك في المسابقة دي بس.')}{' '}
             <Link to="/submissions">{t('شيل الفلتر')}</Link>
           </div>
         )}

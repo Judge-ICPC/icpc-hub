@@ -61,4 +61,5 @@ export default {
   'المتوقع': 'expected',
   'اللي طلع': 'got',
   'أول اختلاف عند {i}': 'first difference at character {i}',
+  'بتعرض تسليماتك في المسابقة دي بس.': 'Showing your submissions from this contest only.',
 };

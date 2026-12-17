@@ -69,4 +69,5 @@ export default {
   'مسألة {c}: ماتفتحتش': 'Problem {c}: not opened yet',
   'مش قادر أجيب لوحة النتائج دلوقتي — جرّب تحديث الصفحة بعد شوية.':
     'Cannot load the standings right now - try refreshing in a moment.',
+  'تسليماتي في المسابقة دي': 'My submissions in this contest',
 };

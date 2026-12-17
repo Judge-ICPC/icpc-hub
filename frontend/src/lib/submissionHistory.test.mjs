@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  contestParamFromSearch,
   emptyHistoryHint,
   historyState,
   judgeOutput,
@@ -144,4 +145,13 @@ test('تفاصيل الحكم بتجيب رسالة المترجم والتست�
 
   const many = judgeOutput({ test_summary: Array.from({ length: 9 }, (_, i) => ({ index: i, status: 'wrong_answer' })) });
   assert.equal(many.failures.length, 5, 'أول خمسة بس');
+});
+
+test('فلتر المسابقة في رابط السجل بيتقبل لو شكله UUID', () => {
+  const id = 'b955a101-10ba-4695-872d-78145513d77c';
+  assert.equal(contestParamFromSearch(`?contest=${id.toUpperCase()}`), id);
+  assert.equal(contestParamFromSearch('?contest=abc'), null);
+  assert.equal(contestParamFromSearch('?contest='), null);
+  assert.equal(contestParamFromSearch(''), null);
+  assert.equal(contestParamFromSearch('?problem=' + id), null, 'بارامتر تاني مايتحسبش');
 });

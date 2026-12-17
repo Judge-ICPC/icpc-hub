@@ -134,3 +134,17 @@ export function judgeOutput(row) {
     .slice(0, 5);
   return { compile, failures, hasOutput: Boolean(compile) || failures.length > 0 };
 }
+
+/**
+ * فلتر «تسليمات مسابقة واحدة» من الرابط: /submissions?contest=<uuid>.
+ * بعد ما المسابقة تخلص الطالب عايز يشوف اللي هو سلّمه فيها بس. أي قيمة مش
+ * UUID بتتطنّش بدل ما تتبعت للـAPI وترجع 400.
+ */
+export function contestParamFromSearch(search) {
+  try {
+    const value = new URLSearchParams(typeof search === 'string' ? search : '').get('contest');
+    return value && UUID.test(value) ? value.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
