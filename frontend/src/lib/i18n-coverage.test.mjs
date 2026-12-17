@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import fsx from 'node:fs';
 import { EN_DICT as SHELL_DICT } from '../i18n/dict/index.js';
@@ -21,7 +21,7 @@ const DICT_DIR = fileURLToPath(new URL('../i18n/dict/', import.meta.url));
 const ALL_GROUPS = {};
 for (const name of fsx.readdirSync(DICT_DIR)) {
   if (!name.endsWith('.js') || ['index.js', 'patterns.js', 'layers.js'].includes(name)) continue;
-  const mod = await import(path.join(DICT_DIR, name));
+  const mod = await import(pathToFileURL(path.join(DICT_DIR, name)).href);
   Object.assign(ALL_GROUPS, mod.default ?? {});
 }
 const EN_DICT = { ...ALL_GROUPS, ...SHELL_DICT };

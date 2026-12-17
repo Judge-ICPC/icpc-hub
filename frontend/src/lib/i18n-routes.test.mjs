@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { GROUP_LOADERS, ROUTE_GROUPS, SHELL_GROUPS, groupsMissing } from '../i18n/dict/layers.js';
 
@@ -27,7 +27,7 @@ const groupFiles = fs
 
 const keyToGroup = new Map();
 for (const file of groupFiles) {
-  const mod = await import(path.join(DICT_DIR, file));
+  const mod = await import(pathToFileURL(path.join(DICT_DIR, file)).href);
   for (const key of Object.keys(mod.default ?? {})) {
     if (!keyToGroup.has(key)) keyToGroup.set(key, file.replace(/\.js$/, ''));
   }
