@@ -15,6 +15,7 @@ import {
   countStatuses,
   countsBy,
   filterProblems,
+  PAGE_SIZES,
   readFilters,
   visibleRange,
   writeFilters,
@@ -102,7 +103,7 @@ export default function ProblemBank() {
 
   // تصفّح عملي: البنك بيوصل لمئات المسائل، وتصييرهم كلهم مرة واحدة تقيل
   // وبيطوّل الصفحة بلا نهاية. 24 في الصفحة، والصفحة بترجع للأولى مع أي فلتر.
-  const PAGE_SIZE = 24;
+  const PAGE_SIZE = filters.per;
   const [page, setPage] = useState(1);
   useEffect(() => {
     setPage(1);
@@ -402,6 +403,23 @@ export default function ProblemBank() {
           </b>{' '}
           {t('من {n} مسألة', { n: range.total })}
         </span>
+        <label className="pager__size">
+          <span>{t('في الصفحة')}</span>
+          <select
+            className="select"
+            value={PAGE_SIZE}
+            onChange={(event) => {
+              setFilters((f) => ({ ...f, per: Number(event.target.value) }));
+              goToPage(1);
+            }}
+          >
+            {PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </label>
         {pageCount > 1 && (
           <nav className="pager__pages" aria-label={t('صفحات المسائل')}>
             <button type="button" className="pager__page" disabled={safePage <= 1} onClick={() => goToPage(safePage - 1)}>
