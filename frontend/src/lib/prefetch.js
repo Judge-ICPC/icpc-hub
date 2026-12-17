@@ -23,12 +23,19 @@ const loaders = [
   () => import('../pages/Profile'),
 ];
 
-/** الشبكة تستحمل تسخين؟ (Save-Data أو 2G/3G بطيئة = لأ) */
+/**
+ * الشبكة تستحمل تسخين؟ (Save-Data أو أي شبكة أبطأ من 4G = لأ)
+ *
+ * 3G كانت مسموحة قبل كده، وده كان بيخلي الصفحة اللي المستخدم فاتحها تنافس
+ * تسع حزم تانية على نفس الشريط: على 400kbps صفحة المسألة كانت بتاخد ~٢٠
+ * ثانية لحد ما البيان يظهر، ولما منعنا التسخين على الشبكات البطيئة ظهر في
+ * ثواني. التسخين للزيارة الجاية، مش للزيارة دي.
+ */
 export function shouldPrefetch(connection) {
   if (!connection) return true;
   if (connection.saveData) return false;
   const type = String(connection.effectiveType ?? '');
-  return !['slow-2g', '2g'].includes(type);
+  return !['slow-2g', '2g', '3g'].includes(type);
 }
 
 /**
