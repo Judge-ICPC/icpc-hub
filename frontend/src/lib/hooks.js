@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { setDataSource } from './mode.js';
 import { shouldPollNow } from './polling.js';
 import { createLatestGuard } from './latestRequest.js';
+import { pollStep } from './pollLoop.js';
 
 export function useResource(load, { deps = [], enabled = true, pollMs = 0 } = {}) {
   const [state, setState] = useState({
@@ -89,14 +90,35 @@ export function useAuthState() {
   return tick;
 }
 
-/** polling قصير لانتظار نتيجة الـ judge */
-export async function pollUntil(fn, { intervalMs = 1000, timeoutMs = 90000, shouldStop = () => false } = {}) {
+/**
+ * polling قصير لانتظار نتيجة الـ judge.
+ *
+ * maxErrors: كام خطأ متتالي نتحمّله قبل ما نستسلم. الافتراضي صفر (أي خطأ
+ * بيوقف)، والتسليم بيدّي سماحية عشان طلب واحد بايظ مايخلّيش الطالب يفتكر
+ * إن حله ضاع ويعيد التسليم.
+ */
+export async function pollUntil(fn, { intervalMs = 1000, timeoutMs = 90000, shouldStop = () => false, maxErrors = 0 } = {}) {
   const startedAt = Date.now();
+  let errors = 0;
+  let last;
+  let lastError = null;
   // eslint-disable-next-line no-constant-condition
   while (true) {
-    const value = await fn();
-    if (shouldStop(value)) return value;
-    if (Date.now() - startedAt > timeoutMs) return value;
+    try {
+      last = await fn();
+      errors = 0;
+    } catch (error) {
+      errors += 1;
+      lastError = error;
+      if (pollStep({ errors, maxErrors, elapsedMs: Date.now() - startedAt, timeoutMs }) === 'fail') throw error;
+    }
+    const stopped = last !== undefined && shouldStop(last);
+    const step = pollStep({ errors, maxErrors, elapsedMs: Date.now() - startedAt, timeoutMs, stopped });
+    if (step === 'done') return last;
+    if (step === 'timeout') {
+      if (last !== undefined) return last;
+      throw lastError ?? new Error('poll timeout');
+    }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
 }
