@@ -8,6 +8,7 @@ import { useT } from './i18n/index.js';
 import { lazyWithRetry } from './lib/lazyChunk.js';
 import CommandPalette from './components/CommandPalette';
 import DocumentTitle from './components/DocumentTitle';
+import RouteAnnouncer from './components/RouteAnnouncer';
 import NotFoundPage from './pages/NotFoundPage';
 
 // الصفحة الرئيسية وتسجيل الدخول بيتحمّلوا مع أول تحميل، والباقي عند فتح صفحته
@@ -116,6 +117,7 @@ export default function App() {
       <RecoveryRedirect />
       <SessionExpiryRedirect />
       <DocumentTitle />
+      <RouteAnnouncer />
       <CommandPalette />
       <Suspense fallback={<div className="route-loading" role="status">{t('جاري التحميل…')}</div>}>
       <Routes>
