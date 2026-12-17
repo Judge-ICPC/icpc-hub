@@ -22,7 +22,8 @@ import {
   savePracticeSession,
   scorePractice,
 } from '../lib/practice.js';
-import { IconBolt, IconClock, IconTarget, IconTrophy } from '../components/Icons';
+import { formatRoundDate, historySummary, readHistory, recordRound, writeHistory } from '../lib/practiceHistory.js';
+import { IconBolt, IconClock, IconRepeat, IconTarget, IconTrophy } from '../components/Icons';
 import { useT } from '../i18n/index.js';
 import '../styles/practice.css';
 
@@ -54,6 +55,8 @@ export default function Practice() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState(null);
   const [stored, setStored] = useState(true);
+  // سجل الجولات اللي خلصت — على الجهاز، عشان الطالب يشوف تطوره.
+  const [history, setHistory] = useState(() => readHistory(STORAGE));
 
   const running = Boolean(session) && !session.finishedAt && remainingSeconds(session, now) > 0;
   const finished = Boolean(session) && !running;
@@ -72,6 +75,7 @@ export default function Practice() {
     const closed = { ...session, finishedAt: session.endsAt };
     setSession(closed);
     savePracticeSession(STORAGE, closed);
+    remember(closed, scorePractice({ session: closed, submissions: mine?.items ?? [] }));
   }, [now, session]);
 
   // لو طلب السجل فشل، مينفعش نعرض «حليت ٠» كأنها الحقيقة — بنسيب الخطأ
@@ -87,6 +91,24 @@ export default function Practice() {
     () => scorePractice({ session, submissions: mine?.items ?? [] }),
     [session, mine],
   );
+
+  // تسجيل الجولة في السجل مرة واحدة. الجولة بتتقفل من مكانين (الطالب بيأنهي
+  // أو الوقت بيخلص)، وrecordRound بيمنع التكرار بالـid.
+  function remember(closed, currentScore) {
+    setHistory((prev) => {
+      const next = recordRound(prev, {
+        id: closed.id,
+        mode: closed.mode,
+        solved: currentScore.solved,
+        total: currentScore.total,
+        penalty: currentScore.penalty,
+        startedAt: closed.startedAt,
+        finishedAt: closed.finishedAt ?? Date.now(),
+      });
+      if (next !== prev) writeHistory(STORAGE, next);
+      return next;
+    });
+  }
 
   const breakdown = useMemo(
     () => (session?.mode === 'rehearsal' ? practiceBreakdown(score.rows) : null),
@@ -157,6 +179,7 @@ export default function Practice() {
     const closed = { ...session, finishedAt: Math.min(Date.now(), session.endsAt) };
     setSession(closed);
     savePracticeSession(STORAGE, closed);
+    remember(closed, scorePractice({ session: closed, submissions: mine?.items ?? [] }));
   }
 
   function reset() {
@@ -494,6 +517,44 @@ export default function Practice() {
             {t('التسليمات بتتحسب من سجل تسليماتك على المنصة، والتصحيح على نفس محرك التصحيح.')}
           </p>
         </>
+      )}
+
+      {history.length > 0 && (
+        <section className="pr-history" aria-labelledby="pr-history-title">
+          <h2 className="pr-h2" id="pr-history-title">
+            <IconRepeat width={17} height={17} />
+            {t('جولاتك السابقة')}
+          </h2>
+          <div className="pr-table" role="table" aria-label={t('جولاتك السابقة')}>
+            <div className="pr-row pr-row--head" role="row">
+              <span role="columnheader">{t('التاريخ')}</span>
+              <span role="columnheader">{t('النوع')}</span>
+              <span role="columnheader">{t('حليت')}</span>
+              <span role="columnheader">{t('الجزاء (دقيقة)')}</span>
+            </div>
+            {history.slice(0, 8).map((round) => (
+              <div className="pr-row" role="row" key={round.id}>
+                <span role="cell" className="num" dir="ltr">
+                  {formatRoundDate(round.finishedAt)}
+                </span>
+                <span role="cell">{round.mode === 'rehearsal' ? t('تجربة أخيرة') : t('محاكاة')}</span>
+                <span role="cell">
+                  {t('{s} من {n}', { s: round.solved, n: round.total })}
+                </span>
+                <span role="cell">{round.penalty}</span>
+              </div>
+            ))}
+          </div>
+          <p className="pr-note">
+            {historySummary(history).best
+              ? t('أفضل جولة: {s} من {n} بجزاء {p} دقيقة.', {
+                  s: historySummary(history).best.solved,
+                  n: historySummary(history).best.total,
+                  p: historySummary(history).best.penalty,
+                })
+              : t('لسه مفيش جولة كاملة في السجل.')}
+          </p>
+        </section>
       )}
     </AppShell>
   );

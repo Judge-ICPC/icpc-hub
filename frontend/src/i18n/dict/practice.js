@@ -17,6 +17,12 @@ export default {
   'جاري تجهيز المسائل…': 'Preparing the problems…',
   'مفيش مسائل كافية في البنك للمستوى ده.': 'Not enough problems in the bank for this level.',
   'البنك مش متاح دلوقتي. جرّب تاني.': 'The problem bank is not available right now. Try again.',
+  'جولاتك السابقة': 'Your past rounds',
+  'التاريخ': 'Date',
+  'النوع': 'Type',
+  'حليت': 'Solved',
+  'أفضل جولة: {s} من {n} بجزاء {p} دقيقة.': 'Best round: {s} of {n} with a {p} minute penalty.',
+  'لسه مفيش جولة كاملة في السجل.': 'No finished round in the history yet.',
   'تعذّر تحميل تسليماتك، فالنتيجة دي ناقصة. جرّب تحديثها.':
     'Could not load your submissions, so this score is incomplete. Try refreshing it.',
   'آخر تحديث للتسليمات فشل — النتيجة دي مبنية على آخر تحميل ناجح.':
