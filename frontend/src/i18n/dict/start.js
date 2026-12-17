@@ -1,6 +1,5 @@
 // صفحة البداية (ابدأ من هنا)
 export default {
-  'ابدأ من هنا': 'Start here',
   'خمس دقائق تفهم فيها المنصة، وتطلع بأول مسألة مناسبة لمستواك.':
     'Five minutes to get the platform, and you walk out with a first problem that fits your level.',
   'أول مرة هنا؟ ابدأ في 3 خطوات': 'First time here? Start in 3 steps',

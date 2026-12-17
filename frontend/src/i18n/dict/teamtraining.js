@@ -1,6 +1,5 @@
 /** قاموس تدريب الفريق — المفتاح هو النص العربي زي ما هو في الكود. */
 export default {
-  'تدريب الفريق': 'Team training',
   'تحليل Codeforces': 'Codeforces analysis',
   'الفريق وحدة واحدة: ٣ لاعيبة، أدوار، خريطة نقاط ضعف، وخطة جولة بتوزّع المسائل على اللي أقوى فيها.':
     'The team as one unit: three players, roles, a weakness map, and a round plan that gives each problem to whoever is strongest at it.',

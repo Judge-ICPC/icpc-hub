@@ -5,7 +5,6 @@ export default {
   'فاضل ٥ دقايق في المحاكاة — الوقت المتبقي {time}.': 'Five minutes left in the simulation — {time} remaining.',
   'فاضل دقيقة واحدة في المحاكاة.': 'One minute left in the simulation.',
   'لسه محدش جرّبها': 'No attempts yet',
-  'محاكاة تدريبية': 'Practice simulation',
   'جولة بتايمر على مسائل من البنك، بترتيب ICPC — من غير ما تستنى مسابقة منشورة.':
     'A timed round on problems from the bank, ICPC-scored — no published contest needed.',
   'ظبط الجولة': 'Set up the round',

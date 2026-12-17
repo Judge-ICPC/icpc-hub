@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { GROUP_LOADERS, ROUTE_GROUPS, SHELL_GROUPS } from '../i18n/dict/layers.js';
+import { GROUP_LOADERS, ROUTE_GROUPS, SHELL_GROUPS, groupsMissing } from '../i18n/dict/layers.js';
 
 const SRC = fileURLToPath(new URL('..', import.meta.url));
 const DICT_DIR = path.join(SRC, 'i18n/dict');
@@ -128,4 +128,26 @@ test('كل مجموعة مؤجّلة ليها محمّل، وكل محمّل ل�
   assert.deepEqual(missingLoader, [], `مجموعات من غير محمّل: ${missingLoader.join(', ')}`);
   const unknown = Object.keys(GROUP_LOADERS).filter((g) => !groupFiles.includes(`${g}.js`));
   assert.deepEqual(unknown, [], `محمّلات لمجموعات مش موجودة: ${unknown.join(', ')}`);
+});
+
+test('groupsMissing: مجموعات الصفحات اللي اتفتحت بالعربي بتتحمّل وقت التحويل للإنجليزي', () => {
+  // المستخدم لفّ صفحات بالعربي: مفيش حاجة اتحمّلت، والمطلوب كله لسه ناقص.
+  assert.deepEqual(groupsMissing({ wanted: ['submissions', 'reviews'], loaded: [] }), ['submissions', 'reviews']);
+  // جزء اتحمّل قبل كده (زيارة إنجليزي قديمة): الباقي بس.
+  assert.deepEqual(groupsMissing({ wanted: ['submissions', 'reviews'], loaded: ['reviews'] }), ['submissions']);
+  // مفيش حاجة ناقصة → مفيش تحميل.
+  assert.deepEqual(groupsMissing({ wanted: ['reviews'], loaded: ['reviews'] }), []);
+  // مكرر أو مجموعة مش معروفة مابيتكررش ومابيتحاولش.
+  assert.deepEqual(groupsMissing({ wanted: ['reviews', 'reviews', 'nope'], loaded: [] }), ['reviews']);
+  assert.deepEqual(groupsMissing({}), []);
+});
+
+test('تسميات التنقّل كلها موجودة في طبقة الهيكل (السايدبار بيظهر في كل صفحة)', async () => {
+  const { NAV_LINKS, ADMIN_LINKS } = await import('./nav.js');
+  const shellDict = (await import('../i18n/dict/index.js')).EN_DICT;
+  // التسميات دي بتتحوّل وقت الرسم (t(link.label))، فمش بيلقطها فحص t('…')
+  // في الملفات — لازم تتأكد من القاموس نفسه.
+  const labels = [...NAV_LINKS, ...(ADMIN_LINKS ?? [])].flatMap((l) => [l.label, l.group]).filter(Boolean);
+  const missing = [...new Set(labels)].filter((key) => shellDict[key] === undefined);
+  assert.deepEqual(missing, [], `تسميات تنقّل من غير ترجمة في طبقة الهيكل: ${missing.join('، ')}`);
 });

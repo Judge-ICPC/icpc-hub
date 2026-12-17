@@ -19,7 +19,7 @@ export const SHELL_GROUPS = [
 export const ROUTE_GROUPS = {
   ForgotPassword: ['reset'],
   Leaderboard: ['people'],
-  LearningPath: ['path', 'start'],
+  LearningPath: ['path'],
   LiveContest: ['practice'],
   Numbers: ['numbers'],
   PostMortem: ['path', 'postmortem', 'practice'],
@@ -33,7 +33,7 @@ export const ROUTE_GROUPS = {
   Start: ['practice', 'reviews', 'start'],
   SubmissionReview: ['reviews', 'submissions'],
   Submissions: ['reviews', 'submissions'],
-  TeamMode: ['reviews', 'teammode', 'teamtraining'],
+  TeamMode: ['reviews', 'teammode'],
   TeamTraining: ['teammode', 'teamtraining'],
   Tools: ['practice'],
 };
@@ -53,3 +53,16 @@ export const GROUP_LOADERS = {
   teammode: () => import('./teammode.js'),
   teamtraining: () => import('./teamtraining.js'),
 };
+
+/**
+ * المجموعات اللي لسه محتاجة تتحمّل لما الواجهة تتحوّل لإنجليزي.
+ *
+ * ليه دالة لوحدها؟ لأن التحويل بيحصل بعد ما المستخدم لفّ صفحات بالعربي: كل
+ * صفحة عربية بتفتكر مجموعاتها في wantedGroups من غير ما تنزّلها (مفيش لزوم
+ * للإنجليزي وهو عربي). لحظة التحويل لازم كل اللي اتفتكر يتنزّل — مش بس لما
+ * القاموس الأساسي يكون لسه مش محمّل.
+ */
+export function groupsMissing({ wanted = [], loaded = [] } = {}) {
+  const loadedSet = new Set(loaded);
+  return [...new Set(wanted)].filter((group) => !loadedSet.has(group) && Boolean(GROUP_LOADERS[group]));
+}
