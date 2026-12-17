@@ -21,6 +21,7 @@ import {
 import { getSession } from '../lib/session.js';
 import { IconSearch, IconGrid, IconCheck, IconFlame, IconTrophy, IconBolt, IconClose } from '../components/Icons';
 import { useT } from '../i18n/index.js';
+import { matchSummary } from '../lib/bankFilters.js';
 import { motion, useReducedMotion } from 'motion/react';
 import { NumberTicker } from '../components/MotionKit';
 
@@ -118,6 +119,7 @@ export default function ProblemBank() {
 
   const stats = data?.stats ?? { solved: 0, total: 0, acceptance: 0, attempts: 0, streak: 0, rank: null };
 
+  const summary = matchSummary({ count: filtered.length, total: items.length });
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
   const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -238,13 +240,22 @@ export default function ProblemBank() {
             </span>
             <input
               className="input"
+              type="search"
+              name="q"
+              aria-label={t('ابحث في بنك المسائل بالعنوان أو التاج')}
               placeholder={t('ابحث بعنوان المسألة أو التاج…')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <span className="filters__label" style={{ marginInlineStart: 'auto' }}>
-            {t('{n} مسألة', { n: filtered.length })}
+          {/* منطقة حيّة: الرقم بيتعلن لقارئ الشاشة لما البحث أو الفلتر يغيّر النتايج. */}
+          <span
+            className="filters__label"
+            style={{ marginInlineStart: 'auto' }}
+            role="status"
+            aria-live="polite"
+          >
+            {t(summary.key, summary.vars)}
           </span>
           {activeCount > 0 && (
             <button
