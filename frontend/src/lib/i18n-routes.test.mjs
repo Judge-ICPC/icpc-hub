@@ -1,0 +1,131 @@
+/**
+ * طبقات القاموس: مفيش نص عربي يتسرّب لواجهة إنجليزي.
+ *
+ * الفكرة: كل ملف بيستخدم نصوص من مجموعات معيّنة في القاموس. الملفات اللي
+ * بتتحمّل مع الهيكل (App.jsx وكل استيراد ثابت منه) لازم مجموعاتها تكون في
+ * SHELL_GROUPS — يعني موجودة من أول رسم. وكل صفحة لازم مجموعاتها تكون موجودة
+ * قبل ما ترسم: SHELL_GROUPS + ROUTE_GROUPS[الصفحة].
+ *
+ * الاختبار بيعيد حساب الجدول ده من الكود نفسه، فأي نص جديد في صفحة (أو في
+ * كومبوننت مشترك) بيستخدم مجموعة مش مسجّلة بيفشل هنا قبل ما المستخدم يشوف
+ * نص عربي وسط واجهة إنجليزي.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { GROUP_LOADERS, ROUTE_GROUPS, SHELL_GROUPS } from '../i18n/dict/layers.js';
+
+const SRC = fileURLToPath(new URL('..', import.meta.url));
+const DICT_DIR = path.join(SRC, 'i18n/dict');
+
+const groupFiles = fs
+  .readdirSync(DICT_DIR)
+  .filter((n) => n.endsWith('.js') && !['index.js', 'patterns.js', 'layers.js'].includes(n));
+
+const keyToGroup = new Map();
+for (const file of groupFiles) {
+  const mod = await import(path.join(DICT_DIR, file));
+  for (const key of Object.keys(mod.default ?? {})) {
+    if (!keyToGroup.has(key)) keyToGroup.set(key, file.replace(/\.js$/, ''));
+  }
+}
+
+const walk = (dir, out = []) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, out);
+    else if (/\.(jsx|js)$/.test(entry.name) && !entry.name.endsWith('.test.mjs')) out.push(full);
+  }
+  return out;
+};
+
+const sources = walk(SRC).filter((f) => !f.startsWith(DICT_DIR) && !f.startsWith(path.join(SRC, 'i18n')));
+
+/** نصوص t('…') في ملف واحد (نفس تعبير اختبار التغطية). */
+const keysOf = (file) => {
+  const src = fs.readFileSync(file, 'utf8');
+  const out = new Set();
+  for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) out.add(m[1].replace(/\\'/g, "'"));
+  return out;
+};
+
+/** الاستيرادات الثابتة بس: import() الديناميكي حدّ كسول (lazy boundary). */
+const staticImports = (file) => {
+  const src = fs.readFileSync(file, 'utf8');
+  const out = [];
+  for (const m of src.matchAll(/(?:^|\n)\s*import\s+(?:[^'"]*?from\s*)?['"](\.[^'"]+)['"]/g)) {
+    const base = path.resolve(path.dirname(file), m[1]);
+    for (const cand of [base, `${base}.js`, `${base}.jsx`, `${base}.mjs`, path.join(base, 'index.js'), path.join(base, 'index.jsx')]) {
+      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+        out.push(cand);
+        break;
+      }
+    }
+  }
+  return out;
+};
+
+const closure = (roots) => {
+  const seen = new Set();
+  const stack = [...roots];
+  while (stack.length) {
+    const file = stack.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const next of staticImports(file)) stack.push(next);
+  }
+  return seen;
+};
+
+const groupsOf = (files) => {
+  const out = new Set();
+  for (const file of files) {
+    for (const key of keysOf(file)) {
+      const group = keyToGroup.get(key);
+      if (group) out.add(group);
+    }
+  }
+  return out;
+};
+
+const shellFiles = closure([path.join(SRC, 'main.jsx'), path.join(SRC, 'App.jsx')]);
+const shellNeeded = [...groupsOf(shellFiles)].sort();
+
+test('طبقة الهيكل فيها كل المجموعات اللي بيستخدمها الهيكل', () => {
+  const missing = shellNeeded.filter((g) => !SHELL_GROUPS.includes(g));
+  assert.deepEqual(
+    missing,
+    [],
+    `مجموعات بيستخدمها الهيكل ومش في SHELL_GROUPS (هتظهر عربي في إنجليزي): ${missing.join(', ')}`,
+  );
+});
+
+test('مفيش مجموعة في طبقة الهيكل زيادة عن اللزوم', () => {
+  const extra = SHELL_GROUPS.filter((g) => !shellNeeded.includes(g));
+  assert.deepEqual(extra, [], `مجموعات في SHELL_GROUPS ومش محتاجة: ${extra.join(', ')}`);
+});
+
+test('كل صفحة مجموعاتها في layers.js مطابقة للي بتستخدمه فعلًا', () => {
+  const pages = sources.filter((f) => path.relative(SRC, f).startsWith('pages/'));
+  const problems = [];
+  for (const page of pages) {
+    const name = path.basename(page, '.jsx');
+    const needed = [...groupsOf(closure([page]))].filter((g) => !SHELL_GROUPS.includes(g)).sort();
+    const declared = [...(ROUTE_GROUPS[name] ?? [])].sort();
+    if (needed.join(',') !== declared.join(',')) {
+      problems.push(`${name}: محتاج [${needed.join(', ')}] — مسجّل [${declared.join(', ')}]`);
+    }
+  }
+  assert.deepEqual(problems, [], `صفحات قاموسها مش مطابق:\n${problems.join('\n')}`);
+});
+
+test('كل مجموعة مؤجّلة ليها محمّل، وكل محمّل لمجموعة موجودة', () => {
+  const deferred = new Set(Object.values(ROUTE_GROUPS).flat());
+  const missingLoader = [...deferred].filter((g) => typeof GROUP_LOADERS[g] !== 'function');
+  assert.deepEqual(missingLoader, [], `مجموعات من غير محمّل: ${missingLoader.join(', ')}`);
+  const unknown = Object.keys(GROUP_LOADERS).filter((g) => !groupFiles.includes(`${g}.js`));
+  assert.deepEqual(unknown, [], `محمّلات لمجموعات مش موجودة: ${unknown.join(', ')}`);
+});

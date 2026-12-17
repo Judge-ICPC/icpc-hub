@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { verdictKey, UNKNOWN_VERDICT } from './adapters.js';
-import { EN_DICT } from '../i18n/dict/index.js';
+import { EN_DICT as SHELL_DICT } from '../i18n/dict/index.js';
+import submissionsDict from '../i18n/dict/submissions.js';
+import uiMapsDict from '../i18n/dict/data.js';
+
+// أسماء النتائج عايشة في مجموعة submissions اللي بتتحمّل مع صفحات التسليم
+// والمسألة، فبنفحص طبقة الهيكل + المجموعة دي (مش القاموس كله).
+const EN_DICT = { ...uiMapsDict, ...submissionsDict, ...SHELL_DICT };
 
 /**
  * أسماء نتائج التصحيح: الطالب لازم يشوف اسم صادق لحالة تسليمه.
