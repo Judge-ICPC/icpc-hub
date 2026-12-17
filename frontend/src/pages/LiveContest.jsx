@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
 import { myRowSummary } from '../lib/scoreboardSummary.js';
 import { boardState } from '../lib/boardState.js';
+import { freshnessLabel } from '../lib/freshness.js';
 import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
@@ -82,6 +83,13 @@ export default function LiveContest() {
     deps: [chosenSlug],
     pollMs: 10000,
   });
+
+  // اللوحة بتتحدّث كل ١٠ ثواني، والطالب لازم يعرف البيانات دي من إمتى — نفس
+  // السطر اللي في الترتيب العام. بنسجّل وقت آخر وصول لبيانات المسابقة.
+  const loadedAt = useRef(null);
+  useEffect(() => {
+    if (contest) loadedAt.current = Date.now();
+  }, [contest]);
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -282,7 +290,16 @@ export default function LiveContest() {
                 : t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · مفيش تجميد في المسابقة دي')}
             </div>
           </div>
-          <span className={`badge ${contest.frozen ? 'badge--warn' : 'badge--muted'}`} style={{ marginInlineStart: 'auto' }}>
+          {(() => {
+            const fresh = freshnessLabel(loadedAt.current, now);
+            if (!fresh) return null;
+            return (
+              <span className="card__hint" style={{ marginInlineStart: 'auto', marginInlineEnd: 10 }}>
+                {t(fresh.key, fresh.vars)}
+              </span>
+            );
+          })()}
+          <span className={`badge ${contest.frozen ? 'badge--warn' : 'badge--muted'}`}>
             {contest.frozen
               ? t('مجمّد')
               : freezeAt
