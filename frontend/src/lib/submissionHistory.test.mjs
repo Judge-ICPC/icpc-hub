@@ -3,7 +3,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from './submissionHistory.js';
+import { emptyHistoryHint, historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from './submissionHistory.js';
 
 test('سجل أقل من صفحة: مفيش «عرض المزيد» والأرقام هي السجل كله', () => {
   const s = historyState({ shown: 40, accepted: 10, total: 40 });
@@ -69,4 +69,13 @@ test('problemParamFromSearch بيطنّش أي حاجة مش UUID', () => {
   assert.equal(problemParamFromSearch('?problem=b2-dp-knapsack'), null);
   assert.equal(problemParamFromSearch("?problem=1' or 1=1"), null);
   assert.equal(problemParamFromSearch(null), null);
+});
+
+test('الرسالة الفاضية بتفرق بين تاب فاضي وسجل فاضي وفلتر مسألة', () => {
+  assert.deepEqual(emptyHistoryHint({ total: 0 }), { kind: 'fresh', total: 0 });
+  assert.deepEqual(emptyHistoryHint({ total: 0, problemFiltered: true }), { kind: 'problem', total: 0 });
+  assert.deepEqual(emptyHistoryHint({ total: 7, filter: 'accepted' }), { kind: 'other-tabs', total: 7 });
+  // الفلتر على مسألة واحدة بيغلب: الطالب شايف محاولات مسألة واحدة بس.
+  assert.deepEqual(emptyHistoryHint({ total: 3, problemFiltered: true }), { kind: 'problem', total: 3 });
+  assert.deepEqual(emptyHistoryHint({ total: 2, filter: 'all' }), { kind: 'fresh', total: 2 });
 });

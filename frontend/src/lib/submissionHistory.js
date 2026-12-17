@@ -61,3 +61,19 @@ export function problemParamFromSearch(search) {
     return null;
   }
 }
+
+/**
+ * الحالة الفاضية في سجل التسليمات: «مفيش حاجة» مش دايمًا نفس الرسالة.
+ *
+ * الطالب اللي عنده ١٤ تسليم بس فاتح تاب «مقبول» ومش لاقي حاجة، محتاج يعرف إن
+ * المشكلة في التاب مش في إنه لسه ماسلّمش. واللي جاي من صفحة مسألة بفلتر
+ * ?problem= محتاج يعرف إن الفلتر ده اللي مخبّي الباقي.
+ *
+ * kind: fresh (مفيش تسليمات خالص) | other-tabs (فيه تسليمات في تاب تاني)
+ *       | problem (الفلتر على مسألة واحدة مخبّي الباقي).
+ */
+export function emptyHistoryHint({ total = 0, filter = 'all', problemFiltered = false } = {}) {
+  if (total > 0 && filter !== 'all') return { kind: 'other-tabs', total };
+  if (problemFiltered) return { kind: 'problem', total };
+  return { kind: 'fresh', total };
+}

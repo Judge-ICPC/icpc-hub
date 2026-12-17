@@ -46,4 +46,10 @@ export default {
   'Compilation Error': 'Compilation Error',
   'Pending': 'Pending',
   'Internal Error': 'Internal Error',
+  'مفيش تسليمات في القسم ده، بس عندك {n} في تاب تاني.': 'No submissions in this tab, but you have {n} in another one.',
+  'اعرض الكل': 'Show all',
+  'مفيش محاولات على المسألة دي لسه.': 'No attempts on this problem yet.',
+  'شيل فلتر المسألة': 'Clear the problem filter',
+  'لسه مفيش تسليمات. أول ما تسلّم حل، السجل والنتيجة بيظهروا هنا.': 'No submissions yet. Once you submit a solution, the verdict and the history show up here.',
+  'تصفح المسائل': 'Browse problems',
 };
