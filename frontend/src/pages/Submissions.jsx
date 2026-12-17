@@ -12,6 +12,7 @@ import {
   recheckCandidates,
   problemParamFromSearch,
   refreshDelayMs,
+  searchSubmissions,
   submissionBucket,
   HISTORY_PAGE,
 } from '../lib/submissionHistory.js';
@@ -97,6 +98,9 @@ export default function Submissions() {
     return () => clearTimeout(id);
   }, [waiting, refreshTick]);
   const [filter, setFilter] = useState('all');
+  // بحث نصّي في اللي محمّل من السجل (عنوان المسألة أو الحكم) — السجل بيطول
+  // بسرعة والفلترة بالتواب لوحدها مش كفاية.
+  const [query, setQuery] = useState('');
   // السجل بيجي ١٠٠ في المرة؛ الزرار بيجيب اللي أقدم منهم.
   const [older, setOlder] = useState([]);
   const [moreBusy, setMoreBusy] = useState(false);
@@ -124,6 +128,8 @@ export default function Submissions() {
       })
       .filter((r) => (filter === 'all' ? true : r.bucket === filter));
   }, [data, older, filter, t]);
+
+  const visibleRows = useMemo(() => searchSubmissions(rows, query), [rows, query]);
 
   const all = [...(data?.mine ?? []), ...older];
   const accepted = all.filter((s) => s.verdict === 'accepted').length;
@@ -191,6 +197,24 @@ export default function Submissions() {
           </div>
         )}
 
+        {signedIn && all.length > 0 && (
+          <div className="sb-search">
+            <input
+              type="search"
+              className="sb-search__input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('دوّر باسم المسألة أو الحكم…')}
+              aria-label={t('بحث في سجل التسليمات')}
+            />
+            {query.trim() && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setQuery('')}>
+                {t('امسح البحث')}
+              </button>
+            )}
+          </div>
+        )}
+
         {signedIn && (
         <div className="sb-filters" role="tablist" aria-label={t('تصفية التسليمات')}>
           {FILTERS.map((key) => (
@@ -225,7 +249,16 @@ export default function Submissions() {
 
         {signedIn && loading && <p className="sb-empty">{t('بيحمّل…')}</p>}
         {signedIn && error && <p className="sb-empty sb-empty--error">{t('مش قادر أجيب سجل التسليمات دلوقتي.')}</p>}
-        {signedIn && !loading && !error && rows.length === 0 && (() => {
+        {signedIn && !loading && !error && visibleRows.length === 0 && query.trim() && (
+          <p className="sb-empty">
+            {t('مفيش تسليمات مطابقة لبحثك. جرّب كلمة تانية أو امسح البحث.')}{' '}
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setQuery('')}>
+              {t('امسح البحث')}
+            </button>
+          </p>
+        )}
+
+        {signedIn && !loading && !error && visibleRows.length === 0 && !query.trim() && (() => {
           const hint = emptyHistoryHint({ total: all.length, filter, problemFiltered: Boolean(problemId) });
           if (hint.kind === 'other-tabs') {
             return (
@@ -265,7 +298,7 @@ export default function Submissions() {
         )}
 
         <ul className="sb-list">
-          {rows.map((r) => (
+          {visibleRows.map((r) => (
             <li className="sb-row" key={r.id}>
               <span className={`sb-verdict ${r.accepted ? 'sb-verdict--ok' : 'sb-verdict--bad'}`}>
                 {r.accepted && <IconCheck width={13} height={13} />}
