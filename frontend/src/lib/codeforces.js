@@ -123,12 +123,34 @@ export function validateHandle(handle) {
   return null;
 }
 
+// لينك بروفايل Codeforces اللي بيتلزق بدل الاسم: codeforces.com/profile/<handle>
+const PROFILE_URL = /^(?:https?:\/\/)?(?:www\.)?codeforces\.com\/profile\/([^/?#\s]+)/i;
+
+/**
+ * نص المستخدم → قايمة handles نضيفة.
+ *
+ * اتنين بيتصلّحوا هنا:
+ *   • لينك بروفايل بيتلزق بدل الاسم (زي ما بيحصل كتير) — بناخد الـ handle منه
+ *     بدل ما نرفضه كإنه صيغة غلط.
+ *   • نفس الشخص مكتوب بحالات حروف مختلفة: Codeforces مش بيفرّق بين `Mike`
+ *     و`mike`، فلو سيبنا الاتنين التقرير بيعرضه مرتين والأرقام بتتحسب مرتين.
+ *     بنسيب أول كتابة زي ما هي عشان اللي المستخدم كتبه يفضل ظاهر.
+ */
 export function parseHandles(input) {
   const list = String(input ?? '')
     .split(/[\s,،]+/)
     .map((item) => item.trim())
-    .filter(Boolean);
-  return [...new Set(list)];
+    .filter(Boolean)
+    .map((item) => PROFILE_URL.exec(item)?.[1] ?? item);
+  const seen = new Set();
+  const out = [];
+  for (const handle of list) {
+    const key = handle.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(handle);
+  }
+  return out;
 }
 
 export function validateContestId(value) {
