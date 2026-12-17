@@ -12,7 +12,6 @@ export default {
   'التصحيح مش متاح دلوقتي، والمشكلة مش في حلك. التسليم محفوظ في سجلك، وابعت تاني بعد شوية.':
     'Judging is unavailable right now and the problem is not your code. Your submission is saved in your history, so send it again in a little while.',
 
-  'سجل التسليمات': 'Submission history',
   'ملفي الشخصي': 'My profile',
   '{n} تسليم — {a} مقبول ({p}%)': '{n} submissions — {a} accepted ({p}%)',
   'كل تسليم بتبعت بيظهر هنا بحالته.': 'Every submission you send shows up here with its status.',

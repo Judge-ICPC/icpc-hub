@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import PATTERNS from './dict/patterns.js';
-import { GROUP_LOADERS, ROUTE_GROUPS } from './dict/layers.js';
+import { GROUP_LOADERS, ROUTE_GROUPS, groupsMissing } from './dict/layers.js';
 
 // قاموس الإنجليزي بيتحمّل عند الطلب: الواجهة اللي لغتها عربي مابتقراهوش خالص،
 // فمش من العدل تدفع ~٥٠ كيلوبايت (مضغوطة) على كل صفحة عشان لغة مش بتستخدمها.
@@ -8,6 +8,18 @@ import { GROUP_LOADERS, ROUTE_GROUPS } from './dict/layers.js';
 // أول رسم — يعني مفيش نص عربي بيلمع لحد ما الترجمة توصل.
 let EN_DICT = {};
 let dictPromise = null;
+// كل تحميل قاموس بيزوّد النسخة. useT بيتابعها، فالنصوص اللي وصلت متأخر
+// (قاموس أساسي أو قاموس صفحة) بتظهر من غير ما المستخدم يعمل أي حاجة.
+let dictVersion = 0;
+
+export function dictionaryVersion() {
+  return dictVersion;
+}
+
+function dictChanged() {
+  dictVersion += 1;
+  listeners.forEach((fn) => fn());
+}
 
 export function needsEnglishDict(lang) {
   return (lang ?? current) === 'en';
@@ -18,7 +30,7 @@ export function loadDictionary() {
   dictPromise = import('./dict/index.js')
     .then((mod) => {
       Object.assign(EN_DICT, mod.EN_DICT ?? {});
-      listeners.forEach((fn) => fn());
+      dictChanged();
       return EN_DICT;
     })
     .catch(() => EN_DICT);
@@ -54,7 +66,7 @@ export function loadRouteDict(page) {
       loadedGroups.add(g);
     });
   if (!pending.length) return Promise.resolve();
-  return Promise.all(pending).then(() => listeners.forEach((fn) => fn()));
+  return Promise.all(pending).then(() => dictChanged());
 }
 
 // Arabic is the source key; English is the default interface language.
@@ -106,20 +118,28 @@ function commitLanguage(lang) {
     /* storage may be blocked; the switch still works for this visit */
   }
   applyDocument(lang);
-  // التحويل للإنجليزي بعد ما بدأنا بالعربي: القاموس بيتحمّل دلوقتي.
-  if (lang === 'en' && !dictionaryLoaded()) {
-    loadDictionary().then(() => {
-      const pending = [...wantedGroups].filter((g) => !loadedGroups.has(g));
-      return Promise.all(
-        pending.map(async (g) => {
-          const loader = GROUP_LOADERS[g];
-          if (!loader) return;
-          const mod = await loader();
-          Object.assign(EN_DICT, mod.default ?? {});
-          loadedGroups.add(g);
-        }),
-      );
-    });
+  // التحويل للإنجليزي بعد ما بدأنا بالعربي: القاموس الأساسي + مجموعات
+  // الصفحات اللي اتفتحت بالعربي (اللي اتفتكرت في wantedGroups وما اتنزّلتش).
+  // الشرط مش «القاموس مش محمّل» بس: ممكن يكون محمّل من زيارة إنجليزي قديمة،
+  // والمجموعات لسه ناقصة — وقتها الصفحة تفضل عربي في واجهة إنجليزي.
+  if (lang === 'en') {
+    const pending = groupsMissing({ wanted: [...wantedGroups], loaded: [...loadedGroups] });
+    if (!dictionaryLoaded() || pending.length) {
+      loadDictionary()
+        .then(() =>
+          Promise.all(
+            pending.map(async (group) => {
+              const mod = await GROUP_LOADERS[group]();
+              Object.assign(EN_DICT, mod.default ?? {});
+              loadedGroups.add(group);
+            }),
+          ),
+        )
+        .then(() => dictChanged())
+        .catch(() => {
+          /* القاموس مش حرج: الصفحة بتكمل بالعربي بدل ما تقف */
+        });
+    }
   }
   listeners.forEach((fn) => fn());
 }
@@ -128,6 +148,17 @@ export function setLanguage(next, { animate = false } = {}) {
   const lang = next === 'ar' ? 'ar' : 'en';
   if (lang === current) return;
 
+  // التحويل للإنجليزي والقاموس لسه مش محمّل: بنستناه الأول بدل ما نحوّل
+  // والواجهة عربي، لأن اللمعة دي بتخلي المستخدم يشك إن الزرار مش شغال.
+  if (lang === 'en' && !dictionaryLoaded()) {
+    loadDictionary().finally(() => commitWithAnimation(lang, animate));
+    return;
+  }
+
+  commitWithAnimation(lang, animate);
+}
+
+function commitWithAnimation(lang, animate) {
   const canAnimate =
     animate &&
     typeof document !== 'undefined' &&
@@ -213,7 +244,11 @@ export function useLanguage() {
 
 // Returns t(arabicText, vars). Its identity changes with the language so
 // memoised values that depend on it recompute after a switch.
+const dictSnapshot = () => `${current}:${dictVersion}`;
+
 export function useT() {
-  const lang = useLanguage();
-  return useCallback((text, vars) => translate(text, vars), [lang]);
+  // بنتابع (اللغة + نسخة القاموس): قاموس صفحة بيوصل بعد الرسم لازم يعمل رندر،
+  // وإلا الصفحة تفضل عربي في واجهة إنجليزي لحد ما المستخدم يعمل حاجة.
+  const snapshot = useSyncExternalStore(subscribe, dictSnapshot, dictSnapshot);
+  return useCallback((text, vars) => translate(text, vars), [snapshot]);
 }

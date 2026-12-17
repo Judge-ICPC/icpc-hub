@@ -1,6 +1,5 @@
 /** قاموس وضع الفريق — المفتاح هو النص العربي زي ما هو في الكود. */
 export default {
-  'وضع الفريق': 'Team mode',
   'مسابقة داخلية بين أعضاء فريقك: المدرب بيختار المسائل، والترتيب يفضل جوّه الفريق، ومقارنة المواضيع بتوري مين قوي في إيه.':
     'An internal contest between your team members: the coach picks the problems, the board stays inside the team, and the topic comparison shows who is strong where.',
   'مسابقات الفريق': 'Team contests',
