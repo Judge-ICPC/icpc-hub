@@ -1,5 +1,6 @@
 // بنك المسائل
 export default {
+  'ابحث في بنك المسائل بالعنوان أو التاج': 'Search the problem bank by title or tag',
   'حالة الحل': 'Progress',
   'محلولة': 'Solved',
   'مش محلولة': 'Unsolved',
