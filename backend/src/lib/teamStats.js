@@ -11,11 +11,41 @@
 const DAY_MS = 86400000;
 export const AR_DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 
-const startOfDay = (date) => {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
+/**
+ * أيام اللوحة بتتحسب بتوقيت القاهرة، مش بتوقيت سيرفر (UTC عادةً) ولا جهاز
+ * المدرب. تسليم الساعة ١٢:٣٠ بالليل بتوقيت القاهرة = ٢٢:٣٠ UTC من اليوم اللي
+ * قبله، فالسيرفر على UTC كان بيحسبه «إمبارح»: عمود «النهاردة» يبقى ناقص،
+ * وأسماء الأيام في نشاط الأسبوع تتزحزح يوم، والمدرب يفتكر الفريق سايب.
+ */
+const CAIRO_TZ = 'Africa/Cairo';
+const cairoDayFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: CAIRO_TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** مفتاح اليوم بتوقيت القاهرة (YYYY-MM-DD)، أو null لتاريخ غير صالح. */
+export function cairoDayKey(value) {
+  const date = value instanceof Date ? value : new Date(value ?? '');
+  if (Number.isNaN(date.getTime())) return null;
+  return cairoDayFmt.format(date);
+}
+
+/** نص اليوم UTC لظهر اليوم ده — آمن مع أي فرق توقيت أو توقيت صيفي. */
+const keyToUtcNoon = (key) => {
+  const [year, month, day] = key.split('-').map(Number);
+  return Date.UTC(year, month - 1, day, 12);
 };
+
+/** يوم مفتاح مزحزح بمقدار أيام (سالب = قبل). */
+const shiftDayKey = (key, days) => cairoDayKey(new Date(keyToUtcNoon(key) + days * DAY_MS));
+
+/** عدد الأيام من مفتاح لمفتاح (to - from). */
+const dayGap = (fromKey, toKey) => Math.round((keyToUtcNoon(toKey) - keyToUtcNoon(fromKey)) / DAY_MS);
+
+/** اسم اليوم العربي لمفتاح يوم. */
+const weekdayOf = (key) => AR_DAYS[new Date(keyToUtcNoon(key)).getUTCDay()];
 
 export function memberStatus(lastActiveAt, now = new Date()) {
   if (!lastActiveAt) return 'stopped';
@@ -27,7 +57,7 @@ export function memberStatus(lastActiveAt, now = new Date()) {
 
 export function buildTeamDashboard({ members = [], submissions = [], problems = [], now = new Date() }) {
   const topicOf = new Map((problems ?? []).map((p) => [p.id, p.topic]));
-  const today = startOfDay(now);
+  const today = cairoDayKey(now);
 
   const rows = new Map(
     members.map((member) => [
@@ -52,7 +82,8 @@ export function buildTeamDashboard({ members = [], submissions = [], problems = 
     row.attempts += 1;
     if (!row.lastActive || at > row.lastActive) row.lastActive = at;
 
-    const dayIndex = Math.round((today - startOfDay(at)) / DAY_MS);
+    const dayKey = cairoDayKey(at);
+    const dayIndex = dayKey && today ? dayGap(dayKey, today) : -1;
     if (dayIndex >= 0 && dayIndex < 14) {
       row.timelineAttempts[13 - dayIndex] += 1;
       if (sub.verdict === 'accepted') row.timelineAccepted[13 - dayIndex] += 1;
@@ -64,7 +95,7 @@ export function buildTeamDashboard({ members = [], submissions = [], problems = 
     if (sub.verdict === 'accepted') {
       row.accepted.add(sub.problem_id);
       row.topicAccepted.set(topic, (row.topicAccepted.get(topic) ?? 0) + 1);
-      const daysAgo = Math.round((today - startOfDay(at)) / DAY_MS);
+      const daysAgo = dayKey && today ? dayGap(dayKey, today) : -1;
       if (daysAgo >= 0 && daysAgo < 7) row.daily[6 - daysAgo] += 1;
     }
   }
@@ -81,13 +112,10 @@ export function buildTeamDashboard({ members = [], submissions = [], problems = 
     .slice(0, 6)
     .map(([topic]) => topic);
 
-  const isoDay = (d) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const days14 = [];
   for (let daysAgo = 13; daysAgo >= 0; daysAgo -= 1) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - daysAgo);
-    days14.push({ date: isoDay(date), day: AR_DAYS[date.getDay()] });
+    const key = shiftDayKey(today, -daysAgo);
+    days14.push({ date: key, day: weekdayOf(key) });
   }
 
   const membersOut = members.map((member) => {
@@ -123,10 +151,8 @@ export function buildTeamDashboard({ members = [], submissions = [], problems = 
   // نشاط آخر 7 أيام (بالأيام العربية، من أقدم يوم لليوم)
   const weekly = [];
   for (let daysAgo = 6; daysAgo >= 0; daysAgo -= 1) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - daysAgo);
     const solved = membersOut.reduce((sum, m) => sum + m.daily[6 - daysAgo], 0);
-    weekly.push({ day: AR_DAYS[date.getDay()], solved });
+    weekly.push({ day: weekdayOf(shiftDayKey(today, -daysAgo)), solved });
   }
 
   // إتقان كل موضوع على مستوى الفريق، مرتب من الأضعف — دي اللي المدرب بيبدأ منها.
