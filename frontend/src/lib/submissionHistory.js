@@ -77,3 +77,18 @@ export function emptyHistoryHint({ total = 0, filter = 'all', problemFiltered = 
   if (problemFiltered) return { kind: 'problem', total };
   return { kind: 'fresh', total };
 }
+
+/** عدد التسليمات اللي لسه بيتصحح في الصفحة الحالية من السجل. */
+export function pendingCount(rows = []) {
+  return rows.filter((row) => row && row.verdict === 'pending').length;
+}
+
+/**
+ * السجل مش بيتحدّث لوحده: الطالب اللي ساب صفحة المسألة وهو مستني النتيجة
+ * بيفضل شايف «Pending» للأبد ويحسب التسليم ضاع. بنسأل السيرفر كل شوية لحد ما
+ * النتيجة تبان، وبعد حد معقول بنسيبها للزرار اليدوي بدل ما نضرب السيرفر.
+ */
+export function refreshDelayMs({ pending = 0, ticks = 0, maxTicks = 12 } = {}) {
+  if (pending <= 0 || ticks >= maxTicks) return null;
+  return ticks < 5 ? 3000 : 6000;
+}

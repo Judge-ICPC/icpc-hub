@@ -1,10 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
-import { emptyHistoryHint, historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from '../lib/submissionHistory.js';
+import {
+  emptyHistoryHint,
+  historyState,
+  pendingCount,
+  problemParamFromSearch,
+  refreshDelayMs,
+  submissionBucket,
+  HISTORY_PAGE,
+} from '../lib/submissionHistory.js';
 import { verdictKey, whenLabel } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
@@ -58,9 +66,19 @@ export default function Submissions() {
   // ?problem=<uuid> — الطالب جه من صفحة المسألة عايز يشوف محاولاته عليها بس.
   const [searchParams] = useSearchParams();
   const problemId = problemParamFromSearch(searchParams.toString());
+  // تسليم لسه بيتصحح؟ بنسأل السيرفر كل شوية لحد ما النتيجة تبان، لأن الطالب
+  // اللي ساب صفحة المسألة مش هيشوف النتيجة غير لما الصفحة دي تتحدث.
+  const [refreshTick, setRefreshTick] = useState(0);
   const { data, loading, error } = useResource(() => loadHistory({ signedIn, problemId }), {
-    deps: [signedIn, problemId],
+    deps: [signedIn, problemId, refreshTick],
   });
+  const waiting = pendingCount(data?.mine ?? []);
+  useEffect(() => {
+    const delay = refreshDelayMs({ pending: waiting, ticks: refreshTick });
+    if (delay === null) return undefined;
+    const id = setTimeout(() => setRefreshTick((n) => n + 1), delay);
+    return () => clearTimeout(id);
+  }, [waiting, refreshTick]);
   const [filter, setFilter] = useState('all');
   // السجل بيجي ١٠٠ في المرة؛ الزرار بيجيب اللي أقدم منهم.
   const [older, setOlder] = useState([]);
@@ -170,6 +188,15 @@ export default function Submissions() {
             </button>
           ))}
         </div>
+        )}
+
+        {signedIn && waiting > 0 && (
+          <p className="sb-note" role="status">
+            {t('فيه {n} تسليم لسه بيتصحح — النتيجة هتظهر هنا لوحدها.', { n: waiting })}{' '}
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setRefreshTick((n) => n + 1)}>
+              {t('تحديث')}
+            </button>
+          </p>
         )}
 
         {signedIn && loading && <p className="sb-empty">{t('بيحمّل…')}</p>}

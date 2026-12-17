@@ -51,4 +51,6 @@ export default {
   'شيل فلتر المسألة': 'Clear the problem filter',
   'لسه مفيش تسليمات. أول ما تسلّم حل، السجل والنتيجة بيظهروا هنا.': 'No submissions yet. Once you submit a solution, the verdict and the history show up here.',
   'تصفح المسائل': 'Browse problems',
+  'فيه {n} تسليم لسه بيتصحح — النتيجة هتظهر هنا لوحدها.': '{n} submission(s) still judging - the verdict will appear here on its own.',
+  'تحديث': 'Refresh',
 };
