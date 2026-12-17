@@ -16,6 +16,7 @@ import PracticeTicker from '../components/PracticeTicker';
 import { freshCodeBuffers, starterCode } from '../lib/uiMaps.js';
 import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { resolveSubmissionContest } from '../lib/contestContext.js';
+import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
 
 // المحرر (CodeMirror + لغات) بيتحمّل لما الصفحة تكون ظاهرة: البيان والعدادات
@@ -47,6 +48,7 @@ import {
   IconPlay,
   IconSend,
   IconShield,
+  IconStar,
 } from '../components/Icons';
 import { currentUser } from '../lib/session.js';
 import { isOnline } from '../lib/pwa.js';
@@ -82,6 +84,9 @@ const VERDICT_TONE = {
 };
 
 export default function ProblemSolve() {
+  // قائمة المسائل المحفوظة على الجهاز — النجمة في رأس الصفحة بتضيف/تشيل.
+  const savedStorage = typeof window === 'undefined' ? null : window.localStorage;
+  const [savedList, setSavedList] = useState(() => readSaved(savedStorage));
   const t = useT();
   const lang = useLanguage();
   const reduceMotion = useReducedMotion();
@@ -429,6 +434,19 @@ export default function ProblemSolve() {
           </p>
         </div>
         <div className="page-head__actions">
+          <button
+            type="button"
+            className={'btn btn--secondary btn--sm problem-save-btn' + (isSaved(savedList, problemKey(problem)) ? ' is-saved' : '')}
+            aria-pressed={isSaved(savedList, problemKey(problem))}
+            onClick={() => {
+              const next = toggleSaved(savedList, problem);
+              writeSaved(savedStorage, next.list);
+              setSavedList(next.list);
+            }}
+          >
+            <IconStar width={15} height={15} />
+            {isSaved(savedList, problemKey(problem)) ? t('في المحفوظة') : t('حفظ المسألة')}
+          </button>
           <DifficultyBadge level={problem.difficulty} />
           {problem.tags.map((tag) => (
             <span key={tag} className="tag">

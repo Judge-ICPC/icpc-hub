@@ -411,6 +411,44 @@
   opacity: 1;
 }
 
+.problem-save {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--muted-2);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.problem-save:hover,
+.problem-save:focus-visible {
+  color: var(--text);
+  border-color: var(--line-strong, var(--line));
+}
+
+.problem-save.is-saved {
+  color: var(--accent, #34d399);
+  border-color: color-mix(in srgb, var(--accent, #34d399) 55%, transparent);
+}
+
+.problem-save.is-saved svg {
+  fill: currentColor;
+}
+
+.problem-save-btn.is-saved svg {
+  fill: currentColor;
+}
+
 .problem-grid__item .problem-card {
   width: 100%;
 }
