@@ -263,7 +263,9 @@ test('ربط الوسوم بمواضيع البنك', () => {
   assert.equal(suggestedLevel('A'), 'Easy');
   assert.equal(suggestedLevel('C'), 'Medium');
   assert.equal(suggestedLevel('F'), 'Hard');
-  assert.equal(bankLink('DP', 'Medium'), '/problems?topic=DP&difficulty=Medium');
+  // الاسم اللي صفحة البنك بتقراه هو `level` (شوف lib/bankFilter.js)، فكتابة
+  // `difficulty` هنا كانت بتضيّع المستوى من اللينك.
+  assert.equal(bankLink('DP', 'Medium'), '/problems?topic=DP&level=Medium');
   assert.equal(bankLink(null, null), '/problems');
 });
 

@@ -58,7 +58,11 @@ export function suggestedLevel(index) {
 export function bankLink(topic, difficulty) {
   const params = new URLSearchParams();
   if (topic) params.set('topic', topic);
-  if (difficulty) params.set('difficulty', difficulty);
+  // الاسم اللي صفحة البنك بتقراه هو `level` مش `difficulty`
+  // (شوف lib/bankFilter.js: readFilters/writeFilters). لما كان مكتوب
+  // `difficulty`، أي لينك جاي من تحليل ما بعد المسابقة كان بيفتح البنك
+  // بالمستوى ضايع — الطالب يشوف كل المستويات واللينك بيقول مستوى معين.
+  if (difficulty) params.set('level', difficulty);
   const query = params.toString();
   return query ? `/problems?${query}` : '/problems';
 }
