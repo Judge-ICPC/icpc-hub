@@ -13,15 +13,32 @@ import { teamSummary } from '../lib/teamView.js';
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { createTeamSchema, joinTeamSchema, parse } from '../lib/validate.js';
-import { forbidden, notFound, conflict } from '../lib/errors.js';
+import { badRequest, forbidden, notFound, conflict } from '../lib/errors.js';
+import { canDeleteTeam, confirmMatches, teamDeleteBlockReason } from '../lib/teamDeletion.js';
 import { teamActionLimiter } from '../lib/rateLimit.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
 import { captainBoard } from '../lib/contestLive.js';
 import { log } from '../lib/logger.js';
+import { clientIp } from '../lib/sanitize.js';
 import { buildTeamDashboard } from '../lib/teamStats.js';
 import { teamLeaderboard } from '../lib/ranking.js';
 
 export const teamsRouter = Router();
+
+/** سطر في audit_log لكل مسح فريق. الفشل هنا مايوقفش العملية. */
+async function audit(req, action, target, meta) {
+  try {
+    await db.from('audit_log').insert({
+      user_id: req.user.id,
+      action,
+      target: target ? String(target).slice(0, 200) : null,
+      client_ip: clientIp(req) ?? null,
+      ...(meta ? { meta } : {}),
+    });
+  } catch (err) {
+    log.warn('team.audit_failed', { action, error: String(err?.message ?? err) });
+  }
+}
 
 async function canViewTeam(user, teamId) {
   if (isAdmin(user)) return true;
@@ -296,6 +313,50 @@ teamsRouter.post('/leave', requireAuth, teamActionLimiter, async (req, res, next
 
     log.info('team.left', { user_id: req.user.id, team_id: data[0].team_id });
     res.json({ left: true, team_id: data[0].team_id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/teams/:id — صاحب الفريق يمسح فريقه (أو الأدمن).
+ *
+ * محتاج تأكيد باسم الفريق في الجسم: {confirm: "<اسم الفريق>"}.
+ * ممنوع لو الفريق عنده مسابقات مسجلة (cascade بيمسح المسابقات وتسليماتها).
+ */
+teamsRouter.delete('/:id', requireAuth, teamActionLimiter, async (req, res, next) => {
+  try {
+    const { data: team, error } = await db
+      .from('teams')
+      .select('id, name, coach_id')
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!team) throw notFound('الفريق مش موجود');
+
+    const role = canDeleteTeam(req.user, team);
+    if (!role) throw forbidden('مسح الفريق لصاحب الفريق أو الأدمن بس');
+    if (!confirmMatches(req.body?.confirm, team.name)) {
+      throw badRequest('اكتب اسم الفريق في confirm عشان نتأكد إنك قاصد');
+    }
+
+    const { count: contestCount, error: countError } = await db
+      .from('contests')
+      .select('id', { count: 'exact', head: true })
+      .eq('team_id', team.id);
+    if (countError) throw countError;
+
+    const isAdmin = role === 'admin';
+    const block = teamDeleteBlockReason(contestCount, { isAdmin, force: req.body?.force === true });
+    if (block) throw conflict(block);
+
+    const { error: deleteError } = await db.from('teams').delete().eq('id', team.id);
+    if (deleteError) throw deleteError;
+
+    await audit(req, 'team.deleted', team.id, { by: role, contests_removed: Number(contestCount ?? 0) });
+    log.info('team.deleted', { user_id: req.user.id, team_id: team.id, by: role });
+
+    res.json({ deleted: true, team_id: team.id });
   } catch (err) {
     next(err);
   }

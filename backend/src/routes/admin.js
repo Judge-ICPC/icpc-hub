@@ -10,7 +10,7 @@
 import { Router } from 'express';
 import { selectAllRows, db } from '../lib/db.js';
 import { requireAuth, requireRole } from '../lib/auth.js';
-import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import {
   adminContestPatchSchema,
   adminContestProblemsSchema,
@@ -20,6 +20,7 @@ import {
   parse,
 } from '../lib/validate.js';
 import { roleChangeDecision } from '../lib/roleChange.js';
+import { canDeleteTeam, teamDeleteBlockReason } from '../lib/teamDeletion.js';
 import {
   contestListRow,
   contestProblemRows,
@@ -444,6 +445,44 @@ adminRouter.put('/contests/:id/problems', async (req, res, next) => {
 // إشارات سلوكية (زمن/تزامن/IP/معدل)، ودرجة خطورة لكل حالة مرتبة بالأعلى.
 // التقرير **مش** بيرجّع كود حد: بيدي معرّفات التسليمين بس، والأدمن يفتحهم من
 // صفحة التسليم نفسها. كده مفيش أي مسار بيوصّل كود طالب لحد تاني.
+/**
+ * DELETE /api/admin/teams/:id — مسح أي فريق.
+ *
+ * الأدمن بس. لو الفريق عنده مسابقات مسجلة لازم force=1، لأن
+ * contests.team_id عليه ON DELETE CASCADE (المسابقات وتسليماتها بتروح معاه).
+ */
+adminRouter.delete('/teams/:id', async (req, res, next) => {
+  try {
+    const { data: team, error } = await db
+      .from('teams')
+      .select('id, name, coach_id')
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!team) throw notFound('الفريق مش موجود');
+    if (canDeleteTeam(req.user, team) !== 'admin') throw forbidden('أدمن بس');
+
+    const { count: contestCount, error: countError } = await db
+      .from('contests')
+      .select('id', { count: 'exact', head: true })
+      .eq('team_id', team.id);
+    if (countError) throw countError;
+
+    const force = req.query.force === '1';
+    const block = teamDeleteBlockReason(contestCount, { isAdmin: true, force });
+    if (block) throw conflict(block);
+
+    const { error: deleteError } = await db.from('teams').delete().eq('id', team.id);
+    if (deleteError) throw deleteError;
+
+    await audit(req, 'team.deleted_admin', team.id, { contests_removed: Number(contestCount ?? 0), force });
+    log.info('team.deleted_admin', { user_id: req.user.id, team_id: team.id });
+    res.json({ deleted: true, team_id: team.id, contests_removed: Number(contestCount ?? 0) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 adminRouter.get('/integrity/contests/:id', async (req, res, next) => {
   try {
     const id = String(req.params.id ?? '');
