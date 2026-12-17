@@ -133,6 +133,7 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
         ? await db.from('users').select('id, name, handle').in('id', soloIds)
         : { data: [] };
 
+      const myTeamId = req.user ? (members ?? []).find((m) => m.user_id === req.user.id)?.team_id ?? null : null;
       const rows = computeScoreboard({
         contest,
         problems: (links ?? []).map((l) => ({ code: l.code, problem_id: l.problem_id })),
@@ -163,24 +164,36 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
         contest: { id: contest.id, name: contest.name, start_time: contest.start_time, end_time: contest.end_time },
         columns: (links ?? []).map((l) => l.code),
         unattributed,
+        // الكاش مشترك بين كل المسجلين، فصف المستخدم (me) مايتحسبش هنا: بنسيب
+        // team_id وkey في نسخة المسجّل، ونحسب me بعد الكاش لكل مستخدم لوحده.
         rows: rows.map((row) => {
-          // الزائر ماياخدش team_id (معرّفات داخلية) — البيانات العامة للترتيب بس
-          const { team_id, ...base } = row;
-          return {
-            ...(req.user ? row : base),
-            cells: Object.fromEntries(
-              Object.entries(row.cells).map(([code, cell]) => [
-                code,
-                { ...cell, display: cell.status === 'solved' ? formatMinutes(cell.time) : cell.attempts || '' },
-              ]),
-            ),
-          };
+          const cells = Object.fromEntries(
+            Object.entries(row.cells).map(([code, cell]) => [
+              code,
+              { ...cell, display: cell.status === 'solved' ? formatMinutes(cell.time) : cell.attempts || '' },
+            ]),
+          );
+          if (req.user) return { ...row, cells };
+          // الزائر ماياخدش team_id ولا key (معرّفات داخلية)
+          const { team_id, key, ...base } = row;
+          return { ...base, cells };
         }),
         frozen: freezeActive({ contest }),
       };
     });
 
-    res.json(payload);
+    // مين صف المستخدم؟ فريق لو معاه فريق، أو صفه الفردي (solo:<id>). الحساب
+    // على السيرفر لأن صفوف الأفراد مفيهاش أي معرّف للعميل.
+    const mySoloKey = req.user ? `solo:${req.user.id}` : null;
+    const decorated = {
+      ...payload,
+      rows: (payload.rows ?? []).map((row) => {
+        const { key, team_id, ...rest } = row;
+        const me = Boolean(req.user && ((team_id && team_id === myTeamId) || (key && key === mySoloKey)));
+        return { ...rest, me };
+      }),
+    };
+    res.json(decorated);
   } catch (err) {
     next(err);
   }
