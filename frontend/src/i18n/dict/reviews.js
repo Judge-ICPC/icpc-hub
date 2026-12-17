@@ -1,5 +1,6 @@
 // صفحة تفاصيل التسليم والمراجعات (SubmissionReview)
 export default {
+  'نزّل الملف': 'Download file',
   // أخطاء التحميل
   'السيرفر مش متاح دلوقتي. جرّب تاني بعد شوية.': 'The server is not available right now. Try again in a moment.',
   'محتاج تسجيل دخول عشان تشوف التسليم ده.': 'You need to sign in to see this submission.',
