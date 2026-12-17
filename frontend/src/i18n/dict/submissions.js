@@ -1,5 +1,9 @@
 // سجل التسليمات
 export default {
+  'دوّر باسم المسألة أو الحكم…': 'Search by problem or verdict…',
+  'بحث في سجل التسليمات': 'Search submission history',
+  'امسح البحث': 'Clear search',
+  'مفيش تسليمات مطابقة لبحثك. جرّب كلمة تانية أو امسح البحث.': 'No submissions match your search. Try another word or clear it.',
   'التفاصيل والمراجعات': 'Details & reviews',
 
   'بتعرض محاولاتك على المسألة دي بس.': 'Showing only your attempts on this problem.',

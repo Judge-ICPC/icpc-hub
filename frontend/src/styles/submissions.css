@@ -28,3 +28,30 @@
   .sb-row__when { justify-self: start; }
   .sb-verdict { justify-self: start; }
 }
+
+/* بحث في سجل التسليمات */
+.sb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+
+.sb-search__input {
+  flex: 1 1 240px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: rgba(var(--tint), 0.03);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.sb-search__input:focus-visible {
+  outline: none;
+  border-color: var(--accent-line);
+}

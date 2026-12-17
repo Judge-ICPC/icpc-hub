@@ -12,6 +12,7 @@ import {
   recheckCandidates,
   problemParamFromSearch,
   refreshDelayMs,
+  searchSubmissions,
   submissionBucket,
   HISTORY_PAGE,
 } from './submissionHistory.js';
@@ -154,4 +155,21 @@ test('فلتر المسابقة في رابط السجل بيتقبل لو شك�
   assert.equal(contestParamFromSearch('?contest='), null);
   assert.equal(contestParamFromSearch(''), null);
   assert.equal(contestParamFromSearch('?problem=' + id), null, 'بارامتر تاني مايتحسبش');
+});
+
+test('البحث في السجل: العنوان والـslug والحكم', () => {
+  const rows = [
+    { id: '1', title: 'مجموع عددين', slug: 'sum-two', verdict: 'مقبول', lang: 'C++17' },
+    { id: '2', title: 'أقصر مسار', slug: 'shortest-path', verdict: 'مرفوض', lang: 'Python 3' },
+    { id: '3', title: 'حقيبة الظهر', slug: 'knapsack', verdict: 'Accepted', lang: 'Java 17' },
+  ];
+  assert.deepEqual(searchSubmissions(rows, 'مسار').map((r) => r.id), ['2']);
+  assert.deepEqual(searchSubmissions(rows, 'KNAP').map((r) => r.id), ['3']);
+  assert.deepEqual(searchSubmissions(rows, 'مرفوض').map((r) => r.id), ['2']);
+  assert.deepEqual(searchSubmissions(rows, '  python ').map((r) => r.id), ['2']);
+  // بحث فاضي = كل الصفوف، والمسافات لوحدها مش بحث.
+  assert.equal(searchSubmissions(rows, '').length, 3);
+  assert.equal(searchSubmissions(rows, '   ').length, 3);
+  assert.deepEqual(searchSubmissions(rows, 'مفيش'), []);
+  assert.deepEqual(searchSubmissions(null, 'x'), []);
 });

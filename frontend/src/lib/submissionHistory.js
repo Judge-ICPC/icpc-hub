@@ -148,3 +148,33 @@ export function contestParamFromSearch(search) {
     return null;
   }
 }
+
+/**
+ * بحث نصّي في سجل التسليمات.
+ *
+ * السجل بيطول بسرعة (١٠٠ تسليمة في الصفحة الأولى)، والطالب بيدوّر على تسليم
+ * مسألة معيّنة أو على كل المحاولات المرفوضة. الفلترة الحالية بالتواب
+ * (الكل/مقبول/مرفوض) بس، ومفيش أي بحث بالاسم.
+ *
+ * البحث على اللي محمّل في الصفحة (مش على السيرفر) — بيدوّر في عنوان المسألة،
+ * الـslug، والحكم. الدوال نقيّة عشان تتختبر من غير متصفح.
+ */
+export function normalizeSubmissionQuery(query) {
+  return String(query ?? '')
+    .trim()
+    .toLowerCase();
+}
+
+export function matchesSubmissionQuery(row, query) {
+  const q = normalizeSubmissionQuery(query);
+  if (!q) return true;
+  if (!row) return false;
+  const haystack = [row.title, row.slug, row.verdict, row.lang].filter(Boolean).map((part) => String(part).toLowerCase());
+  return haystack.some((part) => part.includes(q));
+}
+
+export function searchSubmissions(rows = [], query = '') {
+  const q = normalizeSubmissionQuery(query);
+  if (!q) return rows ?? [];
+  return (rows ?? []).filter((row) => matchesSubmissionQuery(row, q));
+}
