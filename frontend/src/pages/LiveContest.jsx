@@ -7,6 +7,7 @@ import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../li
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { pickContest } from '../lib/contestPick.js';
+import { feedState } from '../lib/contestFeed.js';
 import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
 import { IconCalendar, IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
@@ -106,6 +107,14 @@ export default function LiveContest() {
   const freezeMinutes = Math.max(0, Math.round(contest.durationMinutes - contest.freezeAfterMinutes));
   // ساعة الحيط اللي التجميد بيبدأ عندها (مش المدة من بداية المسابقة).
   const freezeAt = freezeClock({ endAt: contest.endAt, freezeMinutes });
+  // حالة الـfeed: «لحظي» وقت المسابقة، «مجمّد» أثناء التجميد (السيرفر بيخفي
+  // التسليمات الجديدة)، و«خلصت» بعد النهاية.
+  const feed = feedState({
+    frozen: contest.frozen,
+    ended: Date.now() > new Date(contest.endAt).getTime(),
+    available: contest.feedAvailable,
+    count: contest.feed.length,
+  });
   const startLabel = contestClock(contest.startAt);
   const myRow = contest.rows.find((r) => r.me);
   const first = Object.fromEntries(
@@ -334,20 +343,24 @@ export default function LiveContest() {
         <div className="card">
           <div className="card__head">
             <div className="card__title">{t('آخر التسليمات')}</div>
-            <span className="badge badge--live" style={{ marginInlineStart: 'auto' }}>
-              <span className="dot dot--live" />
-              {t('لحظي')}
+            <span
+              className={`badge ${feed.live ? 'badge--live' : 'badge--warn'}`}
+              style={{ marginInlineStart: 'auto' }}
+            >
+              {feed.live && <span className="dot dot--live" />}
+              {t(feed.badgeKey)}
             </span>
           </div>
           <div className="card__body">
+            {feed.noteKey && (
+              <p className="card__hint" style={{ margin: '0 0 8px' }}>
+                {t(feed.noteKey)}
+              </p>
+            )}
             <div className="feed">
               {contest.feed.length === 0 && (
                 <div className="feed__row">
-                  <span className="feed__text">
-                    {!contest.feedAvailable
-                      ? t('سجّل الدخول عشان تشوف التسليمات اللحظية.')
-                      : t('لسه مفيش تسليمات في المحاكاة دي.')}
-                  </span>
+                  <span className="feed__text">{t(feed.emptyKey)}</span>
                 </div>
               )}
               {contest.feed.map((f, index) => (
