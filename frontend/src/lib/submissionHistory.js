@@ -92,3 +92,20 @@ export function refreshDelayMs({ pending = 0, ticks = 0, maxTicks = 12 } = {}) {
   if (pending <= 0 || ticks >= maxTicks) return null;
   return ticks < 5 ? 3000 : 6000;
 }
+
+/**
+ * تسليمات تستاهل نطلب من السيرفر ياخدها تاني.
+ *
+ * على Vercel العملية بتتجمّد بعد الرد، فالتسليم اللي عدّى ميزانية الوقت بيفضل
+ * pending لحد ما حد ياخده. السيرفر عنده shouldRecheck (عمر أدنى + حجز قديم)،
+ * والعميل هنا بيسأل مرة واحدة عن كل تسليم في الزيارة دي — مش كل بولينج.
+ */
+export function recheckCandidates(rows = [], { asked = new Set() } = {}) {
+  const out = [];
+  for (const row of rows) {
+    if (!row || row.verdict !== 'pending') continue;
+    if (!row.id || asked.has(row.id)) continue;
+    out.push(row.id);
+  }
+  return out;
+}
