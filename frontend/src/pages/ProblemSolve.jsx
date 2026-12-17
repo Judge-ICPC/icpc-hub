@@ -18,6 +18,7 @@ import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { resolveSubmissionContest } from '../lib/contestContext.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { solveShortcut } from '../lib/solveShortcuts.js';
+import { readNotifyPref, shouldNotify, writeNotifyPref } from '../lib/judgeNotify.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
 
 // المحرر (CodeMirror + لغات) بيتحمّل لما الصفحة تكون ظاهرة: البيان والعدادات
@@ -50,6 +51,7 @@ import {
   IconSend,
   IconShield,
   IconStar,
+  IconBell,
 } from '../components/Icons';
 import { currentUser } from '../lib/session.js';
 import { isOnline } from '../lib/pwa.js';
@@ -88,6 +90,9 @@ export default function ProblemSolve() {
   // قائمة المسائل المحفوظة على الجهاز — النجمة في رأس الصفحة بتضيف/تشيل.
   const savedStorage = typeof window === 'undefined' ? null : window.localStorage;
   const [savedList, setSavedList] = useState(() => readSaved(savedStorage));
+  // تنبيه التصحيح: مفعّل/مقفول على الجهاز، ورسالة صغيرة لو المتصفح رفض.
+  const [notifyPref, setNotifyPref] = useState(() => readNotifyPref(savedStorage));
+  const [notifyNote, setNotifyNote] = useState(null);
   const t = useT();
   const lang = useLanguage();
   const reduceMotion = useReducedMotion();
@@ -318,6 +323,28 @@ export default function ProblemSolve() {
         id: result.id,
       });
 
+      // الحكم وصل والطالب في تاب تاني: إشعار برة التاب بدل ما يرجع يلاقي
+      // النتيجة من غير ما يعرف إنها وصلت. لو التاب ظاهر مفيش إشعار — هو شايفها.
+      try {
+        const supported = typeof window !== 'undefined' && typeof window.Notification !== 'undefined';
+        const hidden = typeof document !== 'undefined' && document.hidden;
+        if (
+          shouldNotify({
+            pref: notifyPref,
+            hidden,
+            supported,
+            permission: supported ? window.Notification.permission : 'denied',
+          })
+        ) {
+          new window.Notification(t('الحكم جاهز: {v}', { v: t(verdictKey(result.verdict)) }), {
+            body: problem.title,
+            tag: `sub-${result.id}`,
+          });
+        }
+      } catch {
+        /* الإشعار رفاهية — لو المتصفح رفضه، الحكم لسه في الصفحة */
+      }
+
       // مراجعة اليوم: الغلطة بتدخل قائمة المراجعة، والحل الصحيح بيخرجها.
       // الحساب كله على الجهاز من سجل التسليمات — مفيش أي كتابة على السيرفر.
       const recorded = recordAttempt(STORAGE, {
@@ -371,6 +398,35 @@ export default function ProblemSolve() {
       setRunning(false);
     }
   };
+
+  async function toggleNotify() {
+    if (notifyPref) {
+      writeNotifyPref(savedStorage, false);
+      setNotifyPref(false);
+      setNotifyNote(null);
+      return;
+    }
+    const supported = typeof window !== 'undefined' && typeof window.Notification !== 'undefined';
+    if (!supported) {
+      setNotifyNote(t('المتصفح ده مش بيدعم الإشعارات.'));
+      return;
+    }
+    let permission = window.Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await window.Notification.requestPermission();
+      } catch {
+        permission = 'denied';
+      }
+    }
+    if (permission !== 'granted') {
+      setNotifyNote(t('المتصفح رافض الإشعارات — تقدر تسمح بيها من إعدادات الموقع.'));
+      return;
+    }
+    writeNotifyPref(savedStorage, true);
+    setNotifyPref(true);
+    setNotifyNote(null);
+  }
 
   // الأزرار بتعرض Ctrl↵ وCtrl⇧↵ من زمان، ومفيش كود بيسمعهم. الاختصارين
   // بيشتغلوا من جوه المحرر كمان (الطالب بيكتب وهيسلّم على طول) — عشان كده
@@ -763,10 +819,25 @@ export default function ProblemSolve() {
                   </button>
                 ))}
               </div>
-              <span className="badge badge--muted" style={{ marginInlineStart: 'auto' }}>
-                {languages[language].label}
-              </span>
+              <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  className={'btn btn--ghost btn--sm' + (notifyPref ? ' is-on' : '')}
+                  aria-pressed={notifyPref}
+                  onClick={toggleNotify}
+                  title={t('إشعار لما التصحيح يخلص وانت في تاب تاني')}
+                >
+                  <IconBell width={14} height={14} />
+                  {notifyPref ? t('التنبيه شغال') : t('نبّهني بالنتيجة')}
+                </button>
+                <span className="badge badge--muted">{languages[language].label}</span>
+              </div>
             </div>
+            {notifyNote && (
+              <p className="console__hint" role="status">
+                {notifyNote}
+              </p>
+            )}
             {consoleTab !== 'verdict' && (
               <div className="console__body" role="status" aria-live="polite">
                 {consoleTab === 'custom' && (
