@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CopyButton, RunResult } from '../components/SolveRunPanels';
 import { loadDraft, saveDraft, clearDraft } from '../lib/drafts.js';
+import { splitBidiRuns } from '../lib/bidiText.js';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import NotFound from '../components/NotFound';
@@ -78,6 +79,16 @@ const VERDICT_TONE = {
   'Judging unavailable': { color: 'var(--warn, #e8b24a)' },
   Unknown: { color: 'var(--muted)' },
 };
+
+/**
+ * نص البيان ممكن يكون عربي فيه أمثلة لاتينية («[2, 3, 1] و [1] → YES»).
+ * القطع اللاتينية بتتعزل في <bdi> عشان ترتيبها الداخلي يفضل صح جوه سطر عربي.
+ */
+function BidiText({ text }) {
+  return splitBidiRuns(text).map((run, index) =>
+    run.bidi ? <bdi key={index}>{run.text}</bdi> : run.text,
+  );
+}
 
 export default function ProblemSolve() {
   const t = useT();
@@ -490,12 +501,14 @@ export default function ProblemSolve() {
                 // والواجهة عربي (أو العكس) — من غير lang قارئ الشاشة بيقراه
                 // بصوت اللغة الغلط.
                 <p key={index} dir="auto" {...langProps(text)}>
-                  {text}
+                  <BidiText text={text} />
                 </p>
               ))}
 
             {problem.statement.ask && (
-              <p dir="auto" {...langProps(problem.statement.ask)}>{problem.statement.ask}</p>
+              <p dir="auto" {...langProps(problem.statement.ask)}>
+                <BidiText text={problem.statement.ask} />
+              </p>
             )}
 
             <div className="statement__io">
