@@ -532,14 +532,16 @@ export default function ProblemSolve() {
                     margin: '6px 0 0',
                     paddingInlineStart: 20,
                     color: 'var(--muted)',
-                    direction: 'ltr',
-                    textAlign: 'left',
-                    fontFamily: 'var(--font-en)',
                     fontSize: 13,
                   }}
                 >
+                  {/* اتجاه كل سطر من السطر نفسه (dir="auto") مش LTR مفروض:
+                      الحدود في مسائل عربية مكتوبة عربي («1 ≤ الوزن والقيمة ≤ 1,000»)
+                      والفرض كان بيحط الرقم الكبير قبل الصغير في السطر. */}
                   {problem.statement.constraints.map((c) => (
-                    <li key={c}>{c}</li>
+                    <li key={c} dir="auto" style={{ textAlign: 'start' }}>
+                      <BidiText text={c} />
+                    </li>
                   ))}
                 </ul>
               </div>
