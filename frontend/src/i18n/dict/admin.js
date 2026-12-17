@@ -1,5 +1,9 @@
 // لوحة الإدارة + صفحة 403
 export default {
+  'مش قادر أجيب تقرير الغش دلوقتي. جرّب «تحديث» بعد شوية.':
+    'Cannot load the cheating report right now. Try "Refresh" in a moment.',
+  'مفيش تقرير للمسابقة دي لسه.':
+    'No report for this contest yet.',
   'أدمن': 'Admin',
   'لوحة الإدارة': 'Admin panel',
   'أقسام لوحة الإدارة': 'Admin sections',

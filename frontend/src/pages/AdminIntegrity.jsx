@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { useT } from '../i18n/index.js';
 import { adminIntegrityReport, adminListContests } from '../lib/endpoints.js';
+import { reportViewState } from '../lib/reportState.js';
+import { shouldPollNow } from '../lib/polling.js';
 import '../styles/adminintegrity.css';
 
 const SEVERITY_STYLE = {
@@ -55,22 +57,43 @@ export default function AdminIntegrity() {
     };
   }, [t]);
 
+  // silent = تحديث في الخلفية: التقرير القديم يفضل ظاهر بدل ما الشاشة تفرغ.
   const load = useCallback(
-    (id) => {
+    (id, { silent = false } = {}) => {
       if (!id) return;
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError('');
       adminIntegrityReport(id)
         .then((data) => setReport(data))
-        .catch(() => setReport(null))
-        .catch(() => {})
-        .finally(() => setLoading(false));
+        // من غير الرسالة دي كانت الشاشة بتفضل فاضية تمامًا لما الطلب يفشل،
+        // والمنظّم مش عارف إذا كان فيه حالات ولا التحميل وقع.
+        .catch(() => setError(t('مش قادر أجيب تقرير الغش دلوقتي. جرّب «تحديث» بعد شوية.')))
+        .finally(() => {
+          if (!silent) setLoading(false);
+        });
     },
-    [],
+    [t],
   );
 
   useEffect(() => {
     load(contestId);
+  }, [contestId, load]);
+
+  // المسابقة شغالة والمنظّم سايب الشاشة مفتوحة: التقرير بيتحدّث كل دقيقة،
+  // والتحديث بيقف والتاب في الخلفية (lib/polling.js).
+  useEffect(() => {
+    if (!contestId) return undefined;
+    const timer = setInterval(() => {
+      if (shouldPollNow()) load(contestId, { silent: true });
+    }, 60000);
+    const onVisible = () => {
+      if (shouldPollNow()) load(contestId, { silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [contestId, load]);
 
   const cases = useMemo(() => {
@@ -84,6 +107,13 @@ export default function AdminIntegrity() {
       .filter((r) => filter === 'all' || r.severity === filter)
       .sort((a, b) => (order[b.severity] ?? 0) - (order[a.severity] ?? 0));
   }, [report, filter]);
+
+  const view = reportViewState({
+    hasContest: Boolean(contestId),
+    loading,
+    error,
+    hasReport: Boolean(report),
+  });
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
@@ -123,6 +153,15 @@ export default function AdminIntegrity() {
             </select>
           </label>
 
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => load(contestId)}
+            disabled={!contestId || loading}
+          >
+            {t('تحديث')}
+          </button>
+
           <div className="ai-filters" role="group" aria-label={t('فلتر المستوى')}>
             {FILTERS.map((f) => (
               <button
@@ -137,8 +176,10 @@ export default function AdminIntegrity() {
           </div>
         </div>
 
-        {loading && <p className="muted">{t('جاري التحميل…')}</p>}
+        {view === 'no_contest' && <p className="muted">{t('اختار مسابقة عشان يطلع التقرير.')}</p>}
+        {view === 'loading' && <p className="muted">{t('جاري التحميل…')}</p>}
         {error && <p className="ai-error">{error}</p>}
+        {view === 'empty' && <p className="muted">{t('مفيش تقرير للمسابقة دي لسه.')}</p>}
 
         {report && (
           <>
@@ -199,9 +240,6 @@ export default function AdminIntegrity() {
           </>
         )}
 
-        {!report && !loading && !contestId && (
-          <p className="muted">{t('اختار مسابقة عشان يطلع التقرير.')}</p>
-        )}
       </main>
     </AppShell>
   );
