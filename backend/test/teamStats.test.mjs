@@ -114,3 +114,37 @@ test('teamStats: خط زمني 14 يوم لكل عضو وإحصاء كل موض�
   assert.equal(dp.members_under_60, 1);
   assert.equal(dashboard.topic_stats[0].topic, 'Graphs'); // 0% = الأضعف
 });
+
+// ---------------------------------------------------------------------------
+// اللوحة كانت بتحسب الأيام بتوقيت السيرفر (UTC)، فتسليم ١٢:٣٠ بالليل بتوقيت
+// القاهرة كان بيتحسب «إمبارح»: عمود النهاردة ناقص وأسماء الأيام بتتزحزح.
+// ---------------------------------------------------------------------------
+import { cairoDayKey } from '../src/lib/teamStats.js';
+
+test('cairoDayKey: منتصف الليل بالقاهرة = اليوم الجديد حتى لو UTC لسه اليوم اللي فات', () => {
+  assert.equal(cairoDayKey('2026-12-16T23:00:00Z'), '2026-12-17');
+  assert.equal(cairoDayKey('2026-12-16T21:00:00Z'), '2026-12-16');
+  assert.equal(cairoDayKey('مش تاريخ'), null);
+});
+
+test('تسليم بعد نص الليل بالقاهرة بيتحسب النهاردة مش إمبارح', () => {
+  const now = new Date('2026-12-17T10:00:00Z'); // ١٢:٠٠ ظهر القاهرة
+  const submissions = [
+    { user_id: 'u1', problem_id: 'p1', verdict: 'accepted', created_at: '2026-12-16T23:00:00Z' },
+    { user_id: 'u1', problem_id: 'p2', verdict: 'accepted', created_at: '2026-12-16T21:00:00Z' },
+  ];
+  const dashboard = buildTeamDashboard({ members, submissions, problems, now });
+  const u1 = dashboard.members.find((m) => m.id === 'u1');
+  assert.equal(u1.daily[6], 1); // النهاردة
+  assert.equal(u1.daily[5], 1); // إمبارح
+  assert.equal(u1.timeline.at(-1).date, '2026-12-17');
+  assert.equal(u1.timeline.at(-2).date, '2026-12-16');
+});
+
+test('أسماء أيام الأسبوع في اللوحة بأيام القاهرة', () => {
+  const now = new Date('2026-12-17T10:00:00Z'); // الخميس بالقاهرة
+  const dashboard = buildTeamDashboard({ members, submissions: [], problems, now });
+  assert.equal(dashboard.weekly_activity.at(-1).day, 'الخميس');
+  assert.equal(dashboard.weekly_activity.at(-2).day, 'الأربع');
+  assert.equal(dashboard.members[0].timeline.at(-1).day, 'الخميس');
+});
