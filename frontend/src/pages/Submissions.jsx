@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
-import { mySubmissions, listAllProblems } from '../lib/endpoints.js';
+import { mySubmissions, listAllProblems, recheckSubmission } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import {
   emptyHistoryHint,
   historyState,
   pendingCount,
+  recheckCandidates,
   problemParamFromSearch,
   refreshDelayMs,
   submissionBucket,
@@ -73,6 +74,19 @@ export default function Submissions() {
     deps: [signedIn, problemId, refreshTick],
   });
   const waiting = pendingCount(data?.mine ?? []);
+  // التسليم اللي عدّى ميزانية وقت الطلب بيفضل pending من غير حد ياخده، فبنطلب
+  // من السيرفر ياخده تاني — مرة واحدة لكل تسليم في الزيارة دي (السيرفر نفسه
+  // بيرفض لو لسه بيتصحح، والمعدل محدود لكل مستخدم).
+  const recheckAsked = useRef(new Set());
+  useEffect(() => {
+    const ids = recheckCandidates(data?.mine ?? [], { asked: recheckAsked.current }).slice(0, 2);
+    for (const id of ids) {
+      recheckAsked.current.add(id);
+      recheckSubmission(id).catch(() => {
+        /* السيرفر بيرفض لو لسه بيتصحح أو لو المعدل عدّى — البولينج هيكمّل */
+      });
+    }
+  }, [data]);
   useEffect(() => {
     const delay = refreshDelayMs({ pending: waiting, ticks: refreshTick });
     if (delay === null) return undefined;

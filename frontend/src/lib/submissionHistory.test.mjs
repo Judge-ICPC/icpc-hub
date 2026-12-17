@@ -7,6 +7,7 @@ import {
   emptyHistoryHint,
   historyState,
   pendingCount,
+  recheckCandidates,
   problemParamFromSearch,
   refreshDelayMs,
   submissionBucket,
@@ -98,4 +99,17 @@ test('التسليمات اللي لسه بتتصحح بتتعد وتتحدث ل
   assert.equal(refreshDelayMs({ pending: 2, ticks: 5 }), 6000, 'بعد شوية بنبطّئ');
   assert.equal(refreshDelayMs({ pending: 1, ticks: 12 }), null, 'بعد الحد بنسيبها للزرار');
   assert.equal(refreshDelayMs({ pending: 1, ticks: 13 }), null);
+});
+
+test('بنطلب إعادة تصحيح مرة واحدة لكل تسليم معلّق', () => {
+  const rows = [
+    { id: 'a', verdict: 'pending' },
+    { id: 'b', verdict: 'accepted' },
+    { id: 'c', verdict: 'pending' },
+    { verdict: 'pending' },
+  ];
+  assert.deepEqual(recheckCandidates(rows), ['a', 'c']);
+  assert.deepEqual(recheckCandidates(rows, { asked: new Set(['a']) }), ['c']);
+  assert.deepEqual(recheckCandidates(rows, { asked: new Set(['a', 'c']) }), []);
+  assert.deepEqual(recheckCandidates([]), []);
 });
