@@ -3339,6 +3339,17 @@ html[data-vt='lang']::view-transition-new(root) {
   width: fit-content;
 }
 
+.admin-queue {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border, #2a2a32);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn, #e8b24a) 10%, transparent);
+  color: var(--text, #e8e8ef);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 .admin-tab {
   border: 0;
   background: transparent;
