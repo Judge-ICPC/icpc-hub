@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { useT } from '../i18n/index.js';
 import { adminIntegrityReport, adminListContests } from '../lib/endpoints.js';
-import { reportViewState } from '../lib/reportState.js';
+import { viewState } from '../lib/viewState.js';
 import { shouldPollNow } from '../lib/polling.js';
 import '../styles/adminintegrity.css';
 
@@ -108,11 +108,11 @@ export default function AdminIntegrity() {
       .sort((a, b) => (order[b.severity] ?? 0) - (order[a.severity] ?? 0));
   }, [report, filter]);
 
-  const view = reportViewState({
-    hasContest: Boolean(contestId),
+  const view = viewState({
+    hasInput: Boolean(contestId),
     loading,
     error,
-    hasReport: Boolean(report),
+    hasData: Boolean(report),
   });
 
   const setParam = (key, value) => {
@@ -176,7 +176,7 @@ export default function AdminIntegrity() {
           </div>
         </div>
 
-        {view === 'no_contest' && <p className="muted">{t('اختار مسابقة عشان يطلع التقرير.')}</p>}
+        {view === 'no_input' && <p className="muted">{t('اختار مسابقة عشان يطلع التقرير.')}</p>}
         {view === 'loading' && <p className="muted">{t('جاري التحميل…')}</p>}
         {error && <p className="ai-error">{error}</p>}
         {view === 'empty' && <p className="muted">{t('مفيش تقرير للمسابقة دي لسه.')}</p>}
