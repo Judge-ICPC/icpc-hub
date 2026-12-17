@@ -39,4 +39,7 @@ export default {
   'نسبة الإنجاز': 'Completion',
   '{s} من {n}': '{s} of {n}',
   'افتح المسألة': 'Open problem',
+  'سجّل دخولك عشان تشوف تحليل جولاتك.': 'Sign in to see the breakdown of your rounds.',
+  'مش قادر أجيب بيانات المسابقات دلوقتي. جرّب تحديث الصفحة بعد شوية.':
+    'Cannot load the contest data right now. Try refreshing in a moment.',
 };

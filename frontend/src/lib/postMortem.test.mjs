@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { focusTopics, postMortem, sessionFromContest } from './postMortem.js';
+import { focusTopics, postMortem, postMortemState, sessionFromContest } from './postMortem.js';
 
 const contest = {
   slug: 'judgecraft-2026',
@@ -65,4 +65,18 @@ test('postMortem بيستحمل جولة من غير تسليمات', () => {
   assert.equal(result.percent, 0);
   assert.equal(result.untriedRows.length, 3);
   assert.ok(result.signals.some((s) => s.key === 'untried'));
+});
+
+test('الخطأ بيغلب الحالة الفاضية في صفحة التحليل', () => {
+  // لو الطلب فشل، مش صح نقول «مفيش مسابقة متاحة».
+  assert.equal(postMortemState({ error: true, hasContest: false }), 'error');
+  assert.equal(postMortemState({ error: true, source: 'practice' }), 'error');
+  assert.equal(postMortemState({ error: true, loading: true }), 'error');
+  assert.equal(postMortemState({ loading: true }), 'loading');
+  assert.equal(postMortemState({ signedIn: false }), 'signed-out');
+  assert.equal(postMortemState({ hasSession: true }), 'ready');
+  assert.equal(postMortemState({ source: 'practice' }), 'practice');
+  assert.equal(postMortemState({ contestNotStarted: true }), 'not-started');
+  assert.equal(postMortemState({ hasContest: false }), 'no-contest');
+  assert.equal(postMortemState({}), 'no-session');
 });

@@ -5,7 +5,7 @@ import { getSession } from '../lib/session.js';
 import { getContest, listContests, mySubmissions } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import { readPracticeSession } from '../lib/practice.js';
-import { postMortem, sessionFromContest } from '../lib/postMortem.js';
+import { postMortem, postMortemState, sessionFromContest } from '../lib/postMortem.js';
 import { difficultyAr } from '../lib/uiMaps.js';
 import { IconTarget, IconTrophy, IconAlert, IconArrow } from '../components/Icons';
 import { useT } from '../i18n/index.js';
@@ -52,6 +52,16 @@ export default function PostMortem() {
     () => (session ? postMortem({ session, submissions: mine.data?.items ?? [] }) : null),
     [session, mine.data],
   );
+
+  const view = postMortemState({
+    signedIn,
+    error: Boolean(contests.error || mine.error || (source === 'contest' && detail.error)),
+    loading: Boolean(contests.loading || mine.loading),
+    source,
+    hasContest: Boolean(activeContest),
+    contestNotStarted,
+    hasSession: Boolean(session),
+  });
 
   const head = (
     <div className="page-head">
@@ -125,13 +135,32 @@ export default function PostMortem() {
         )}
       </section>
 
-      {!session && (
-        <p className="pr-note">
-          {source === 'practice'
-            ? t('مفيش جولة محاكاة محفوظة. ابدأ جولة من صفحة المحاكاة وهتلاقي تحليلها هنا.')
-            : contestNotStarted
-              ? t('الجولة دي لسه مابدأتش — مسائلها مقفولة، والتحليل بيظهر بعد ما تبدأ.')
-              : t('مفيش مسابقة متاحة للتحليل دلوقتي.')}
+      {view !== 'ready' && view !== 'loading' && (
+        <p className={view === 'error' ? 'pr-note pr-error' : 'pr-note'} role={view === 'error' ? 'alert' : undefined}>
+          {view === 'signed-out'
+            ? t('سجّل دخولك عشان تشوف تحليل جولاتك.')
+            : view === 'error'
+              ? t('مش قادر أجيب بيانات المسابقات دلوقتي. جرّب تحديث الصفحة بعد شوية.')
+              : view === 'practice'
+                ? t('مفيش جولة محاكاة محفوظة. ابدأ جولة من صفحة المحاكاة وهتلاقي تحليلها هنا.')
+                : view === 'not-started'
+                  ? t('الجولة دي لسه مابدأتش — مسائلها مقفولة، والتحليل بيظهر بعد ما تبدأ.')
+                  : t('مفيش مسابقة متاحة للتحليل دلوقتي.')}
+          {view === 'error' && (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  contests.reload();
+                  if (source === 'contest' && activeSlug) detail.reload();
+                }}
+              >
+                {t('حاول تاني')}
+              </button>
+            </>
+          )}
         </p>
       )}
 
