@@ -61,6 +61,7 @@ export function computeScoreboard({
   const perTeam = new Map();
   for (const team of teams) {
     perTeam.set(team.id, {
+      key: team.id,
       team_id: team.id,
       team: team.name,
       university: team.university,
@@ -81,6 +82,7 @@ export function computeScoreboard({
     if (perTeam.has(key)) continue;
     const user = userById.get(sub.user_id);
     perTeam.set(key, {
+      key,
       team_id: null,
       team: user?.name || (user?.handle ? `@${user.handle}` : 'مشارك فردي'),
       university: null,

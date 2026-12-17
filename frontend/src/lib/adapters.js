@@ -417,7 +417,9 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
     university: row.university || '',
     solved: row.solved,
     penalty: row.penalty,
-    me: Boolean(myTeamId && row.team_id === myTeamId),
+    // السيرفر بيعرف صف المستخدم بالظبط (فريق أو فردي)؛ المطابقة بالـteam_id
+    // بقت احتياطية لو الرد قديم من غير me.
+    me: Boolean(row.me ?? (myTeamId && row.team_id === myTeamId)),
     cells: Object.fromEntries(
       Object.entries(row.cells ?? {})
         .filter(([, cell]) => cell && cell.status !== 'untried')

@@ -152,3 +152,22 @@ test('مشارك من غير اسم بيتسمى بـhandle، ومن غير ال
   const names = rows.map((r) => r.team).sort();
   assert.deepEqual(names, ['@nour', 'مشارك فردي'].sort());
 });
+
+test('كل صف معاه مفتاحه: الفريق بمعرّفه والفرد بـsolo:<user_id>', () => {
+  const rows = computeScoreboard({
+    contest,
+    problems,
+    teams,
+    members,
+    submissions: [
+      { user_id: 'u1', problem_id: 'p1', verdict: 'accepted', created_at: at(10) },
+      { user_id: 'solo9', problem_id: 'p1', verdict: 'accepted', created_at: at(12) },
+    ],
+    users: [{ id: 'solo9', name: 'Solo Student', handle: 'solo9' }],
+  });
+  const teamRow = rows.find((r) => r.team === 'Cairo Titans');
+  const soloRow = rows.find((r) => r.team === 'Solo Student');
+  assert.equal(teamRow.key, 't1');
+  assert.equal(soloRow.key, 'solo:solo9');
+  assert.equal(soloRow.team_id, null);
+});

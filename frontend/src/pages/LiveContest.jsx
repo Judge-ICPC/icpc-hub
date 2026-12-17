@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
+import { myRowSummary } from '../lib/scoreboardSummary.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
@@ -259,6 +260,20 @@ export default function LiveContest() {
                 : t('من غير تجميد')}
           </span>
         </div>
+        {(() => {
+          const mine = myRowSummary(contest.rows ?? []);
+          if (!mine) return null;
+          return (
+            <p className="scoreboard__mine" role="status">
+              {t('صفك: المركز {rank} من {total} · {solved} مسألة · {penalty} جزاء', {
+                rank: mine.rank,
+                total: mine.total,
+                solved: mine.solved,
+                penalty: mine.penalty,
+              })}
+            </p>
+          );
+        })()}
         <div className="table-wrap">
           <table className="table scoreboard">
             <thead>
