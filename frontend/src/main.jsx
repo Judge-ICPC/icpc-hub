@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { initMonitoring } from './lib/monitoring.js';
 import { registerServiceWorker } from './lib/pwa.js';
 import { prefetchPages } from './lib/prefetch.js';
+import { getLanguage, loadDictionary, needsEnglishDict } from './i18n/index.js';
 import './styles/global.css';
 import './styles/motion-polish.css';
 
@@ -13,15 +14,22 @@ import './styles/motion-polish.css';
 // والواجهة بتكمل عادي.
 initMonitoring();
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
-    </BrowserRouter>
-  </React.StrictMode>,
-);
+// قاموس الترجمة بيتطلب فورًا مع باقي الحزم (مش بعد الرندر)، والرندر بيستناه
+// لو الواجهة إنجليزي. اللي بيستخدم عربي مابيطلبوش خالص.
+const startApp = () => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
+      </BrowserRouter>
+    </React.StrictMode>,
+  );
+};
+
+if (needsEnglishDict(getLanguage())) loadDictionary().finally(startApp);
+else startApp();
 
 // الـ service worker بعد ما الصفحة تخلص تحميل، عشان مايزاحمش أول رسم:
 // بيكاش هيكل التطبيق والمسائل اللي بتتفتح، فالمنصة تفضل مقروءة لو النت قطع

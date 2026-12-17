@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { translate, setLanguage } from '../i18n/index.js';
+import { loadDictionary, translate, setLanguage } from '../i18n/index.js';
+
+// القاموس بقى بيتحمّل عند الطلب، فالتيستات بتستناه الأول.
+await loadDictionary();
 
 /**
  * المفرد الإنجليزي: «1 days» غلط. الإصلاح في translate() بعد التعويض
