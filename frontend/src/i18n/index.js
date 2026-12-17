@@ -1,6 +1,32 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { EN_DICT } from './dict/index.js';
 import PATTERNS from './dict/patterns.js';
+
+// قاموس الإنجليزي بيتحمّل عند الطلب: الواجهة اللي لغتها عربي مابتقراهوش خالص،
+// فمش من العدل تدفع ~٥٠ كيلوبايت (مضغوطة) على كل صفحة عشان لغة مش بتستخدمها.
+// الإنجليزي هو الافتراضي، فبنبدأ تحميله فورًا مع باقي حزم التطبيق ونستناه قبل
+// أول رسم — يعني مفيش نص عربي بيلمع لحد ما الترجمة توصل.
+let EN_DICT = {};
+let dictPromise = null;
+
+export function needsEnglishDict(lang) {
+  return (lang ?? current) === 'en';
+}
+
+export function loadDictionary() {
+  if (dictPromise) return dictPromise;
+  dictPromise = import('./dict/index.js')
+    .then((mod) => {
+      EN_DICT = mod.EN_DICT ?? {};
+      listeners.forEach((fn) => fn());
+      return EN_DICT;
+    })
+    .catch(() => EN_DICT);
+  return dictPromise;
+}
+
+export function dictionaryLoaded() {
+  return Object.keys(EN_DICT).length > 0;
+}
 
 // Arabic is the source key; English is the default interface language.
 // Users can switch to Arabic at any time and the choice persists in localStorage.
