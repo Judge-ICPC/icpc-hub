@@ -129,3 +129,23 @@ export function writeFilters(filters = {}) {
 export function clearFilters() {
   return { topic: ALL, difficulty: ALL, status: 'all', query: '', sort: 'default' };
 }
+
+/**
+ * نطاق المعروض في عدّاد البنك: «بتشوف X–Y من N مسألة».
+ *
+ * الباج اللي بتقفله: العدّاد كان بيقول إجمالي **كل** البنك (١٠٤٨) حتى وانت
+ * بتبحث أو بتحط فلتر، فطالب بيدوّر على «graph» ويطلع له ٩٠ مسألة بيقرا
+ * «من ١٠٤٨ مسألة» ويفتكر إن الفلتر مش شغال. الإجمالي الصح هو عدد المطابق.
+ */
+export function visibleRange({ filteredCount = 0, page = 1, pageSize = 24 } = {}) {
+  const total = Math.max(0, Number(filteredCount) || 0);
+  const size = Math.max(1, Number(pageSize) || 24);
+  const pageCount = Math.max(1, Math.ceil(total / size));
+  const safePage = Math.min(Math.max(1, Number(page) || 1), pageCount);
+  if (!total) return { start: 0, end: 0, total: 0 };
+  return {
+    start: (safePage - 1) * size + 1,
+    end: Math.min(safePage * size, total),
+    total,
+  };
+}

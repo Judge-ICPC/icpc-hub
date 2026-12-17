@@ -113,3 +113,22 @@ test('ترتيب rate-asc: المعروف الأول تصاعدي، والمجه
   const ids = sortProblems(withUnknown, 'rate-asc').map((p) => p.id);
   assert.deepEqual(ids, ['c', 'a', 'b', 'd']);
 });
+
+// ---------------------------------------------------------------------------
+// عدّاد البنك كان بيقول إجمالي كل البنك حتى مع فلتر/بحث.
+// ---------------------------------------------------------------------------
+import { visibleRange } from './bankFilter.js';
+
+test('visibleRange: من غير فلتر بيعدّ كل البنك', () => {
+  assert.deepEqual(visibleRange({ filteredCount: 1048, page: 1, pageSize: 24 }), { start: 1, end: 24, total: 1048 });
+});
+
+test('visibleRange: مع فلتر بيعدّ المطابق بس', () => {
+  assert.deepEqual(visibleRange({ filteredCount: 90, page: 1, pageSize: 24 }), { start: 1, end: 24, total: 90 });
+  assert.deepEqual(visibleRange({ filteredCount: 90, page: 4, pageSize: 24 }), { start: 73, end: 90, total: 90 });
+});
+
+test('visibleRange: مفيش نتايج أو صفحة أكبر من الآخر', () => {
+  assert.deepEqual(visibleRange({ filteredCount: 0, page: 3, pageSize: 24 }), { start: 0, end: 0, total: 0 });
+  assert.deepEqual(visibleRange({ filteredCount: 30, page: 9, pageSize: 24 }), { start: 25, end: 30, total: 30 });
+});
