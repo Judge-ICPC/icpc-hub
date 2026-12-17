@@ -238,7 +238,16 @@ export function problemListFromApi({ list, mine, board }) {
   // الإجمالي من السيرفر مش من عدد الصفحة: البنك بيتبعت صفحة صفحة، و«محلول
   // من 60» غلط لما البنك فيه 1000 مسألة.
   const total = Number.isFinite(list.total) ? list.total : items.length;
-  return { items, total, topics: TOPICS, difficulties: DIFFICULTIES, stats: statsFrom(mine, board, items, total) };
+  const stats = statsFrom(mine, board, items, total);
+  // البنك بيحمّل كل المسائل (listAllProblems بيلف على كل الصفحات)، وكل صف
+  // جاي من السيرفر وعليه علم `solved` للطالب الحالي. العدّ من `mine` (آخر
+  // ١٠٠ تسليم بس) بيقلّل «محلولة X من 1048» لأي طالب عنده تسليمات أكتر من
+  // كده. بنعدّ من الصفوف بس لما القايمة تبقى كاملة — الصفحة الجزئية في
+  // مكان تاني (زي /start) ماينفعش يتعدّ منها.
+  if (items.length >= total) {
+    stats.solved = items.filter((problem) => problem.solved).length;
+  }
+  return { items, total, topics: TOPICS, difficulties: DIFFICULTIES, stats };
 }
 
 /** إحصائيات الطالب من تسليماته الفعلية (مفيش أرقام مخترعة). */
