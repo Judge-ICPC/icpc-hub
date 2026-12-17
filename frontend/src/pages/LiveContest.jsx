@@ -396,6 +396,14 @@ export default function LiveContest() {
                     <div style={{ minWidth: 0 }}>
                       <div className="feed__text" style={{ fontWeight: 600, color: 'var(--text)' }}>
                         {lang === 'en' && p.titleEn ? p.titleEn : p.title}
+                        {p.mine && (
+                          <span
+                            className={`badge ${p.mine === 'solved' ? 'badge--easy' : p.mine === 'tried' ? 'badge--danger' : 'badge--muted'}`}
+                            style={{ marginInlineStart: 8 }}
+                          >
+                            {p.mine === 'solved' ? t('حلّيتها') : p.mine === 'tried' ? t('جرّبتها') : t('لسه')}
+                          </span>
+                        )}
                       </div>
                       <div className="feed__text" style={{ fontSize: 11.5, color: 'var(--muted-2)' }}>
                         {t('حلّها {a} من {b} فرق · أول حل {who}', {

@@ -393,6 +393,11 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
     ),
   }));
 
+  // صفّي أنا في اللوحة — عشان كارت «حالة المسائل» يقول لي أنا واقف فين في كل
+  // مسألة، مش بس مجموع الفرق. من غير كده الطالب لازم يدوّر على صفه في اللوحة
+  // كل مرة عشان يعرف هو حل إيه ولسه إيه.
+  const myRow = rows.find((row) => row.me) ?? null;
+
   const problemList = columns.map((code) => {
     const meta = apiProblems.find((p) => p.code === code);
     const solvedBy = rows.filter((r) => r.cells[code]?.status === 'solved');
@@ -406,6 +411,8 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
       titleEn: meta?.title_en ?? null,
       solvedBy: solvedBy.length,
       first: first ? { team: first.team, time: first.cells[code].time } : null,
+      // حالتي أنا في المسألة: solved / tried / untried، أو null لو مفيش صف لي.
+      mine: myRow ? (myRow.cells[code]?.status ?? 'untried') : null,
     };
   });
 

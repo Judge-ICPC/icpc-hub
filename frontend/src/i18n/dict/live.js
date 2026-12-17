@@ -1,5 +1,8 @@
 // المحاكاة الحية
 export default {
+  'حلّيتها': 'Solved',
+  'جرّبتها': 'Tried',
+  'لسه': 'Not yet',
   'جاري تحميل المحاكاة…': 'Loading simulation…',
   'مفيش محاكاة متاحة: {msg}': 'No simulation available: {msg}',
   'مفيش محاكاة منشورة دلوقتي. اعمل واحدة من لوحة المدرب أو شغّل seed المحاكاة.':
