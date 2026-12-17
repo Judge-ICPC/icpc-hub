@@ -596,6 +596,56 @@ export function teamFromApi(data) {
   };
 }
 
+/* ============ البروفايل العام ============ */
+
+/**
+ * رد /api/users/:handle → شكل الصفحة. بيرجّع null لو الرد مش فيه مستخدم.
+ *
+ * ليه محوّل أصلاً: الصفحة كانت بتفكّك الرد على طول (`const { user } = data`)
+ * وتقرا `user.name` من غير أي حماية. أي رد 200 مفيهوش `user` — جسم فاضي،
+ * أو رد من نسخة API مختلفة، أو كاش قديم — كان بيوقّع الصفحة كلها على شاشة
+ * «الصفحة وقعت» بدل ما يقول «مفيش طالب بالرابط ده».
+ *
+ * الأرقام كلها بتتحوّل لرقم آمن: `Math.max(undefined, 1)` بيرجّع NaN،
+ * و`width: NaN%` بيكسر شريط التوزيع.
+ */
+export function publicProfileFromApi(data) {
+  const user = data?.user;
+  if (!user || typeof user !== 'object') return null;
+  const name = user.name ?? user.handle ?? null;
+  if (!name) return null;
+
+  const num = (value) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const rank = Number(data.rank);
+
+  return {
+    user: {
+      name,
+      handle: user.handle ?? null,
+      university: user.university ?? null,
+      avatarUrl: user.avatar_url ?? null,
+    },
+    rank: Number.isFinite(rank) && rank > 0 ? rank : null,
+    totalRanked: num(data.total_ranked),
+    score: num(data.score),
+    solved: num(data.solved),
+    easy: num(data.easy),
+    medium: num(data.medium),
+    hard: num(data.hard),
+    recent: (Array.isArray(data.recent) ? data.recent : [])
+      .filter((item) => item && item.problem_id)
+      .map((item) => ({
+        problemId: item.problem_id,
+        title: item.title ?? item.problem_id,
+        difficulty: item.difficulty ?? null,
+        points: num(item.points),
+      })),
+  };
+}
+
 /* ============ الملف الشخصي ============ */
 
 function topicProgressFrom(subs, problemById) {
