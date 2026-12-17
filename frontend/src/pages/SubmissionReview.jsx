@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
-import { IconStar, IconCheck, IconCode, IconSend, IconUsers } from '../components/Icons';
+import { IconRepeat, IconStar, IconCheck, IconCode, IconSend, IconUsers } from '../components/Icons';
 import { ApiUnavailable } from '../lib/api.js';
 import { createReview, getSubmission, listAllProblems, listReviews, myTeam, setSubmissionSharing } from '../lib/endpoints.js';
 import { timeAgo } from '../lib/community.js';
@@ -16,6 +16,8 @@ import {
   memberIdsFromTeam,
   shownRating,
 } from '../lib/reviews.js';
+import { retryTarget } from '../lib/retryDraft.js';
+import { saveDraft } from '../lib/drafts.js';
 import { useT } from '../i18n/index.js';
 import '../styles/submissions.css';
 import '../styles/community.css';
@@ -112,6 +114,7 @@ export default function SubmissionReview() {
   const [submitError, setSubmitError] = useState(null);
   // بعد ما تراجع من الصفحة دي: { rating } ، أو { rating: null } لو السيرفر قال إنك راجعت قبل كده.
   const [submitted, setSubmitted] = useState(null);
+  const navigate = useNavigate();
 
   // السماح للزمايل: بيتقرأ من التسليم نفسه، وصاحبه بس هو اللي يغيّره.
   const [shared, setShared] = useState(false);
@@ -258,6 +261,14 @@ export default function SubmissionReview() {
 
   const problem = sub ? problems.get(sub.problem_id) ?? null : null;
   const accepted = sub?.verdict === 'accepted';
+  // نفس المسألة بنفس الكود واللغة: بنحفظ الكود كمسودة على الجهاز ونفتح
+  // المسألة بلغة التسليم، فالمحرر بيلاقي الكود جاهز للتعديل.
+  const retry = retryTarget(sub, problem);
+  const retryInEditor = () => {
+    if (!retry) return;
+    saveDraft(retry.slug, retry.language, retry.code);
+    navigate(retry.path);
+  };
 
   return (
     <AppShell title={t('سجل التسليمات')} crumb={t('ملفي الشخصي')}>
@@ -294,6 +305,16 @@ export default function SubmissionReview() {
                     problem?.title ?? t('مسألة')
                   )}
                 </h1>
+                {retry && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={retryInEditor}
+                    title={t('يفتح المسألة بنفس الكود واللغة عشان تعدّل وتسلّم تاني')}
+                  >
+                    <IconRepeat width={14} height={14} /> {t('حاول تاني بالكود ده')}
+                  </button>
+                )}
                 <span className={`sb-verdict ${accepted ? 'sb-verdict--ok' : 'sb-verdict--bad'}`}>
                   {accepted && <IconCheck width={13} height={13} />}
                   {t(VERDICT_AR[sub.verdict] ?? 'التصحيح مش متاح')}

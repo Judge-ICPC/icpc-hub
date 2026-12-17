@@ -1,5 +1,8 @@
 // سجل التسليمات
 export default {
+  'حاول تاني بالكود ده': 'Retry with this code',
+  'يفتح المسألة بنفس الكود واللغة عشان تعدّل وتسلّم تاني':
+    'Opens the problem with the same code and language so you can edit and resubmit',
   'التصحيح مش متاح': 'Judging unavailable',
   'Judging unavailable': 'Judging unavailable',
   'Unknown': 'Unknown',
