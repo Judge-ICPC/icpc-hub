@@ -446,6 +446,11 @@ export default function ProblemSolve() {
               <span className="badge badge--muted">{t('الزمن {n} ثانية', { n: Math.round((problem.timeLimitMs ?? 2000) / 1000) })}</span>
               <span className="badge badge--muted">{t('الذاكرة {n} ميجابايت', { n: problem.memoryLimitMb ?? 256 })}</span>
               <span className="badge badge--muted">Standard I/O</span>
+              {currentUser() && problem.id && (
+                <Link className="badge badge--muted" to={`/submissions?problem=${problem.id}`}>
+                  {t('تسليماتي على المسألة دي')}
+                </Link>
+              )}
             </div>
             <h2 className="statement__title" {...langProps(problem.title)}>{problem.title}</h2>
             {problem.bilingual.en && (

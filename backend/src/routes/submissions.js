@@ -14,7 +14,7 @@
  */
 import { Router } from 'express';
 import { db } from '../lib/db.js';
-import { parse, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
+import { parse, mineSubmissionsSchema, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { requireAuth, isAdmin } from '../lib/auth.js';
 import { submissionLimiter, recheckLimiter, coachLimiter, reviewLimiter } from '../lib/rateLimit.js';
@@ -228,13 +228,16 @@ submissionsRouter.post('/run', requireAuth, submissionLimiter, async (req, res, 
 
 submissionsRouter.get('/mine', requireAuth, async (req, res, next) => {
   try {
-    const { limit, offset } = parse(paginationSchema, req.query);
-    const { data, error, count } = await db
+    const { limit, offset, problem_id: problemId } = parse(mineSubmissionsSchema, req.query);
+    let query = db
       .from('submissions')
       .select('id, problem_id, contest_id, language, verdict, points, runtime_ms, tests_passed, tests_total, created_at', {
         count: 'exact',
       })
-      .eq('user_id', req.user.id)
+      .eq('user_id', req.user.id);
+    // محاولات مسألة واحدة: الفلتر على السيرفر عشان العدّاد والصفحات يبقوا صح.
+    if (problemId) query = query.eq('problem_id', problemId);
+    const { data, error, count } = await query
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
     if (error) throw error;

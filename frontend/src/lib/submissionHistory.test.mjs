@@ -3,7 +3,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyState, submissionBucket, HISTORY_PAGE } from './submissionHistory.js';
+import { historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from './submissionHistory.js';
 
 test('سجل أقل من صفحة: مفيش «عرض المزيد» والأرقام هي السجل كله', () => {
   const s = historyState({ shown: 40, accepted: 10, total: 40 });
@@ -52,4 +52,21 @@ test('فلتر «مرفوض» مايضمّش اللي لسه بيتصحح ولا
   }
   // حكم جديد من الباك إند يتعامل كفشل (الأحفظ) مش يختفي من الفلترين
   assert.equal(submissionBucket('something_new'), 'failed');
+});
+
+
+// ---- فلتر المسألة من الرابط ----
+
+test('problemParamFromSearch بياخد الـUUID الصح', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  assert.equal(problemParamFromSearch(`?problem=${id}`), id);
+  assert.equal(problemParamFromSearch(`?x=1&problem=${id.toUpperCase()}`), id);
+});
+
+test('problemParamFromSearch بيطنّش أي حاجة مش UUID', () => {
+  assert.equal(problemParamFromSearch(''), null);
+  assert.equal(problemParamFromSearch('?problem='), null);
+  assert.equal(problemParamFromSearch('?problem=b2-dp-knapsack'), null);
+  assert.equal(problemParamFromSearch("?problem=1' or 1=1"), null);
+  assert.equal(problemParamFromSearch(null), null);
 });

@@ -45,3 +45,19 @@ export function submissionBucket(verdict) {
   if (verdict === 'pending' || verdict === 'internal_error') return 'unjudged';
   return 'failed';
 }
+
+// UUID بسيط (v1-v5) — نفس الشكل اللي الـAPI بيرجّعه للمسائل.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * فلتر «تسليمات مسألة واحدة» من رابط الصفحة: /submissions?problem=<uuid>.
+ * أي قيمة مش UUID بتتطنّش (بدل ما تتبعت للـAPI وترجع 400).
+ */
+export function problemParamFromSearch(search) {
+  try {
+    const value = new URLSearchParams(typeof search === 'string' ? search : '').get('problem');
+    return value && UUID.test(value) ? value.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
