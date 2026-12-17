@@ -21,20 +21,30 @@ export function sortNewest(items = []) {
   return [...items].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 }
 
-/** وقت نسبي بسيط بالعربي — من غير أي مكتبة تواريخ. */
-export function timeAgo(iso, now = Date.now()) {
+/**
+ * وقت نسبي بسيط — من غير أي مكتبة تواريخ.
+ *
+ * بترجّع نص عربي لو محدّدش مترجم (t)، وبتترجم لو الأدمن/الطالب فاتح الواجهة
+ * إنجليزي: قبل كده الأرقام كانت بتتكتب «30 دقيقة» و«3 ساعة» ثابتة بالعربي،
+ * فالواجهة الإنجليزية كانت بتعرض نص عربي في نص إنجليزي.
+ */
+export function timeAgo(iso, now = Date.now(), { t = null, lang = 'ar' } = {}) {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
   const diff = Math.max(0, now - then);
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  if (diff < minute) return 'دلوقتي';
-  if (diff < hour) return `${Math.floor(diff / minute)} دقيقة`;
-  if (diff < day) return `${Math.floor(diff / hour)} ساعة`;
-  if (diff < 7 * day) return `${Math.floor(diff / day)} يوم`;
+  const say = (key, n) => {
+    if (typeof t !== 'function') return n === undefined ? key : key.replace('{n}', String(n));
+    return n === undefined ? t(key) : t(key, { n });
+  };
+  if (diff < minute) return say('دلوقتي');
+  if (diff < hour) return say('{n} دقيقة', Math.floor(diff / minute));
+  if (diff < day) return say('{n} ساعة', Math.floor(diff / hour));
+  if (diff < 7 * day) return say('{n} يوم', Math.floor(diff / day));
   // تاريخ البوست بيوم القاهرة، زي كل وقت تاني في المنصة (مش يوم جهاز الزائر).
-  return new Date(then).toLocaleDateString('ar-EG', { timeZone: CAIRO_TZ });
+  return new Date(then).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: CAIRO_TZ });
 }
 
 /** وصف الدور للعرض جنب الاسم. */
