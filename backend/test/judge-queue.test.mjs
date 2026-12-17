@@ -42,3 +42,19 @@ test('تاريخ مش صالح مايكسرش الملخص', () => {
   assert.equal(summary.stuck, 0);
   assert.equal(summary.oldestMinutes, 0);
 });
+
+test('الصفوف الواقفة بتيجي باسم الطالب واسم المسألة', () => {
+  const rows = [
+    { id: 'a', verdict: 'pending', created_at: ago(9), user_id: 'u1', problem_id: 'p1' },
+    { id: 'b', verdict: 'pending', created_at: ago(7), user_id: 'gone', problem_id: 'p2' },
+  ];
+  const summary = stuckSummary(rows, {
+    now: NOW,
+    users: [{ id: 'u1', name: 'Moataz Mohamed', handle: 'moataz' }],
+    problems: [{ id: 'p1', title: 'Knapsack', slug: 'knapsack' }],
+  });
+  assert.deepEqual(summary.items[0].user, { name: 'Moataz Mohamed', handle: 'moataz' });
+  assert.deepEqual(summary.items[0].problem, { title: 'Knapsack', slug: 'knapsack' });
+  assert.equal(summary.items[1].user, null, 'حساب مش موجود مايكسرش الصف');
+  assert.equal(summary.items[1].problem, null);
+});

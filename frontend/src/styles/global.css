@@ -3359,6 +3359,13 @@ html[data-vt='lang']::view-transition-new(root) {
   gap: 6px;
 }
 
+.admin-queue__who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .admin-queue__list li {
   display: flex;
   align-items: center;
