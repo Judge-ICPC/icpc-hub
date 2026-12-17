@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   emptyHistoryHint,
   historyState,
+  judgeOutput,
   pendingCount,
   recheckCandidates,
   problemParamFromSearch,
@@ -112,4 +113,35 @@ test('بنطلب إعادة تصحيح مرة واحدة لكل تسليم مع�
   assert.deepEqual(recheckCandidates(rows, { asked: new Set(['a']) }), ['c']);
   assert.deepEqual(recheckCandidates(rows, { asked: new Set(['a', 'c']) }), []);
   assert.deepEqual(recheckCandidates([]), []);
+});
+
+test('تفاصيل الحكم بتجيب رسالة المترجم والتستات اللي فشلت', () => {
+  assert.deepEqual(judgeOutput(null), { compile: null, failures: [], hasOutput: false });
+  assert.equal(judgeOutput({ compile_output: '   ' }).hasOutput, false);
+
+  const row = {
+    compile_output: 'error: expected ;',
+    test_summary: [
+      { index: 1, status: 'pass' },
+      { index: 2, status: 'wrong_answer', is_sample: true, expected_preview: '4', actual_preview: '5', diff_index: 0 },
+      { index: 3, status: 'time_limit', is_sample: false },
+      null,
+    ],
+  };
+  const out = judgeOutput(row);
+  assert.equal(out.compile, 'error: expected ;');
+  assert.equal(out.failures.length, 2);
+  assert.deepEqual(out.failures[0], {
+    index: 2,
+    status: 'wrong_answer',
+    sample: true,
+    expected: '4',
+    actual: '5',
+    diffIndex: 0,
+  });
+  assert.equal(out.failures[1].expected, null);
+  assert.equal(out.hasOutput, true);
+
+  const many = judgeOutput({ test_summary: Array.from({ length: 9 }, (_, i) => ({ index: i, status: 'wrong_answer' })) });
+  assert.equal(many.failures.length, 5, 'أول خمسة بس');
 });

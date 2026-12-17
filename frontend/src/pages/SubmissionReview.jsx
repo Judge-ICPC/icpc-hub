@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
-import { IconRepeat, IconStar, IconCheck, IconCode, IconSend, IconUsers } from '../components/Icons';
+import { IconRepeat, IconStar, IconCheck, IconCode, IconSend, IconUsers, IconTarget } from '../components/Icons';
 import { ApiUnavailable } from '../lib/api.js';
 import { createReview, getSubmission, listAllProblems, listReviews, myTeam, setSubmissionSharing } from '../lib/endpoints.js';
 import { timeAgo } from '../lib/community.js';
@@ -18,6 +18,7 @@ import {
 } from '../lib/reviews.js';
 import { retryTarget } from '../lib/retryDraft.js';
 import { saveDraft } from '../lib/drafts.js';
+import { judgeOutput } from '../lib/submissionHistory.js';
 import { useT } from '../i18n/index.js';
 import '../styles/submissions.css';
 import '../styles/community.css';
@@ -327,6 +328,45 @@ export default function SubmissionReview() {
                 {sub.created_at ? ` · ${whenLabel(sub.created_at)}` : ''}
               </p>
             </section>
+
+            {(() => {
+              const judge = judgeOutput(sub);
+              if (!judge.hasOutput) return null;
+              return (
+                <section className="sr-card sr-judge" aria-labelledby="sr-judge-title">
+                  <h2 id="sr-judge-title" className="sr-h2">
+                    <IconTarget width={16} height={16} />
+                    {t('نتيجة التحكيم')}
+                  </h2>
+                  {judge.compile && (
+                    <>
+                      <p className="sr-judge__label">{t('رسالة المترجم')}</p>
+                      <pre className="sr-judge__pre" dir="ltr">{judge.compile}</pre>
+                    </>
+                  )}
+                  {judge.failures.length > 0 && (
+                    <ul className="sr-judge__list">
+                      {judge.failures.map((f) => (
+                        <li key={f.index}>
+                          <strong>{t('تست {n}', { n: f.index })}</strong>
+                          {': '}
+                          {t(VERDICT_AR[f.status] ?? 'التصحيح مش متاح')}
+                          {f.sample && f.expected !== null && f.actual !== null && (
+                            <>
+                              {' — '}
+                              {t('المتوقع')} <code dir="ltr">{f.expected}</code>
+                              {' · '}
+                              {t('اللي طلع')} <code dir="ltr">{f.actual}</code>
+                              {f.diffIndex !== null ? ` (${t('أول اختلاف عند {i}', { i: f.diffIndex })})` : ''}
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })()}
 
             <section className="sr-card" aria-labelledby="sr-status">
               <h2 id="sr-status" className="sr-h2">
