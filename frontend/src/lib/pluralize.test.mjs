@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { loadDictionary, translate, setLanguage } from '../i18n/index.js';
+import { countedLabel, loadDictionary, translate, setLanguage } from '../i18n/index.js';
 
 // القاموس بقى بيتحمّل عند الطلب، فالتيستات بتستناه الأول.
 await loadDictionary();
@@ -35,4 +35,18 @@ test('العربي مش بيتأثر بالإصلاح', () => {
   setLanguage('ar');
   assert.equal(translate('{n} يوم', { n: 1 }), '1 يوم');
   assert.equal(translate('منذ 1 ساعة'), 'منذ 1 ساعة');
+});
+
+test('countedLabel: الليبل اللي رقمه منفصل بيفرد مع ١', () => {
+  setLanguage('en');
+  // كروت أرقام المنصة: الرقم كبير والليبل تحته، فtranslate مش شايفهم مع بعض.
+  assert.equal(countedLabel('contests on the platform', 1), 'contest on the platform');
+  assert.equal(countedLabel('problems in the bank', 1), 'problem in the bank');
+  assert.equal(countedLabel('tests on the problems', 1), 'test on the problems');
+  assert.equal(countedLabel('judged submissions', 1), 'judged submission');
+  assert.equal(countedLabel('accepted solutions', 1), 'accepted solution');
+  assert.equal(countedLabel('contestants who solved a problem', 1), 'contestant who solved a problem');
+  // مش ١ أو مش جمع معروف: النص زي ما هو
+  assert.equal(countedLabel('contests on the platform', 4), 'contests on the platform');
+  assert.equal(countedLabel('Average judging time', 1), 'Average judging time');
 });

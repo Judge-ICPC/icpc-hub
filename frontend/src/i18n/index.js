@@ -218,6 +218,8 @@ const SINGULAR = {
   hours: 'hour',
   minutes: 'minute',
   submissions: 'submission',
+  solutions: 'solution',
+  contestants: 'contestant',
   members: 'member',
   users: 'user',
   weeks: 'week',
@@ -236,6 +238,27 @@ export function translate(text, vars) {
     out = out.replace(/\{(\w+)\}/g, (m, key) => (vars[key] !== undefined ? String(vars[key]) : m));
   }
   return current === 'en' ? singularizeEnglish(out) : out;
+}
+
+/**
+ * ليبل والرقم بتاعه في مكانين (كروت أرقام المنصة: الرقم كبير والليبل تحته).
+ *
+ * الإصلاح في translate بيشتغل على «1 X» ملزوقين، والكروت بتفصلهم — فكانت
+ * بتطلع «1 contests on the platform». الدالة دي بتفرد أول اسم جمع نعرفه في
+ * الليبل الإنجليزي لما الرقم ١.
+ */
+export function countedLabel(text, count) {
+  if (current !== 'en' || typeof text !== 'string') return text;
+  if (Number(count) !== 1) return text;
+  // أول اسم جمع في النص، مش أول مفتاح في القايمة: «tests on the problems»
+  // لازم يبقى «test on the problems» مش العكس.
+  let first = null;
+  for (const [plural, singular] of Object.entries(SINGULAR)) {
+    const match = new RegExp(`\\b${plural}\\b`).exec(text);
+    if (match && (first === null || match.index < first.index)) first = { index: match.index, plural, singular };
+  }
+  if (!first) return text;
+  return text.slice(0, first.index) + first.singular + text.slice(first.index + first.plural.length);
 }
 
 export function useLanguage() {
