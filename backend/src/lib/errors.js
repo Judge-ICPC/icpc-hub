@@ -29,6 +29,15 @@ export const unavailable = (code, msg) => {
   return err;
 };
 
+/**
+ * ميزة مقفولة على السيرفر ده (فلاج متطفي) — مش عطل ومش نقص صلاحية.
+ *
+ * 403 مش 503: أي 5xx بيتسجل في Sentry كخطأ إنتاجي، والميزة المقفولة مش عطل
+ * — وطالب ضغط زرار ميزة مقفولة مش حادثة تستاهل تنبيه.
+ */
+export const featureDisabled = (msg = 'الميزة دي مش متاحة دلوقتي — جرّب تاني بعد شوية.') =>
+  new ApiError(403, 'feature_disabled', msg);
+
 export function notFoundHandler(req, res) {
   res.status(404).json({ error: { code: 'not_found', message: 'المسار ده مش موجود' } });
 }
