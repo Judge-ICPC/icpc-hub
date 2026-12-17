@@ -362,7 +362,7 @@ export default function CoachDashboard() {
           {team.inviteCode && <InviteCodeChip code={team.inviteCode} />}
           <span className="badge badge--muted">
             <IconClock width={13} height={13} />
-            {t('آخر تحديث')}: {updatedLabel}
+            {t('آخر تحديث')}: {t(updatedLabel)}
           </span>
           <button className="btn btn--secondary btn--sm" type="button" onClick={exportReport}>
             {t('تصدير التقرير')}

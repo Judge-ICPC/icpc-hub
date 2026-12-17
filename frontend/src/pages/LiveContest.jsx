@@ -116,7 +116,9 @@ export default function LiveContest() {
     available: contest.feedAvailable,
     count: contest.feed.length,
   });
-  const startLabel = contestClock(contest.startAt);
+  // الوقت بيتحوّل لوحده قبل ما يدخل جوه الجملة: t() بتبدّل النص العربي بالترجمة
+  // قبل تعويض {start}، فـ«٦:٠٠ م» كانت بتفضل عربي في واجهة إنجليزي.
+  const startLabel = t(contestClock(contest.startAt));
   const myRow = contest.rows.find((r) => r.me);
   const first = Object.fromEntries(
     contest.problemList.filter((p) => p.first).map((p) => [p.code, p.first]),

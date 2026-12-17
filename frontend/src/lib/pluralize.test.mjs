@@ -50,3 +50,10 @@ test('countedLabel: الليبل اللي رقمه منفصل بيفرد مع ١
   assert.equal(countedLabel('contests on the platform', 4), 'contests on the platform');
   assert.equal(countedLabel('Average judging time', 1), 'Average judging time');
 });
+
+test('ساعة القاهرة بتتحوّل مع اللغة: ص/م بتبقى AM/PM', () => {
+  setLanguage('en');
+  // الصفحات اللي بتعرض وقت لازم تعدّيه على t() — من غيره «8:44 ص» بتفضل عربي.
+  assert.equal(translate('8:44 ص'), '8:44 AM');
+  assert.equal(translate('11:05 م'), '11:05 PM');
+});
