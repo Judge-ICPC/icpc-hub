@@ -529,7 +529,16 @@ adminRouter.get('/judge/pending', async (_req, res, next) => {
         .order('created_at', { ascending: true })
         .limit(200),
     );
-    res.json(stuckSummary(rows, { now: Date.now() }));
+    // الأدمن محتاج أسماء، مش معرّفات: بنجيب الطلبة والمسائل مرة واحدة.
+    const userIds = [...new Set((rows ?? []).map((r) => r.user_id).filter(Boolean))];
+    const problemIds = [...new Set((rows ?? []).map((r) => r.problem_id).filter(Boolean))];
+    const [{ data: users }, { data: problems }] = await Promise.all([
+      userIds.length ? db.from('users').select('id, name, handle').in('id', userIds) : Promise.resolve({ data: [] }),
+      problemIds.length
+        ? db.from('problems').select('id, title, slug').in('id', problemIds)
+        : Promise.resolve({ data: [] }),
+    ]);
+    res.json(stuckSummary(rows, { now: Date.now(), users: users ?? [], problems: problems ?? [] }));
   } catch (err) {
     next(err);
   }

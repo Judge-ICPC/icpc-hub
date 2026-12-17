@@ -309,7 +309,15 @@ export default function AdminDashboard() {
               <ul className="admin-queue__list">
                 {(judgeQueue.items ?? []).slice(0, 5).map((item) => (
                   <li key={item.id}>
-                    <span>
+                    <span className="admin-queue__who">
+                      <b>{item.user?.handle ? `@${item.user.handle}` : item.user?.name ?? t('طالب')}</b>
+                      {' · '}
+                      {item.problem?.slug ? (
+                        <Link to={`/problem/${item.problem.slug}`}>{item.problem.title ?? t('مسألة')}</Link>
+                      ) : (
+                        item.problem?.title ?? t('مسألة')
+                      )}
+                      {' · '}
                       {t('من {m} دقيقة', { m: item.minutes })}
                       {item.claimed ? ` · ${t('محجوز')}` : ''}
                     </span>
