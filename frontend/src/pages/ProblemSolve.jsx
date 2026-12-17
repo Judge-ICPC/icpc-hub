@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CopyButton, RunResult } from '../components/SolveRunPanels';
 import { loadDraft, saveDraft, clearDraft } from '../lib/drafts.js';
 import { revealWhenSettled } from '../lib/editorMount.js';
@@ -17,6 +17,7 @@ import { freshCodeBuffers, starterCode } from '../lib/uiMaps.js';
 import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { resolveSubmissionContest } from '../lib/contestContext.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
+import { solveShortcut } from '../lib/solveShortcuts.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
 
 // المحرر (CodeMirror + لغات) بيتحمّل لما الصفحة تكون ظاهرة: البيان والعدادات
@@ -370,6 +371,23 @@ export default function ProblemSolve() {
       setRunning(false);
     }
   };
+
+  // الأزرار بتعرض Ctrl↵ وCtrl⇧↵ من زمان، ومفيش كود بيسمعهم. الاختصارين
+  // بيشتغلوا من جوه المحرر كمان (الطالب بيكتب وهيسلّم على طول) — عشان كده
+  // السمع على window، والأكشنز في ref عشان ما يتعملش ربط جديد كل ضغطة.
+  const actionsRef = useRef({ run, submit });
+  actionsRef.current = { run, submit };
+  useEffect(() => {
+    const onKey = (e) => {
+      const action = solveShortcut(e);
+      if (!action) return;
+      e.preventDefault();
+      const fn = actionsRef.current[action];
+      if (typeof fn === 'function') fn();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const askReview = async () => {
     if (!verdict?.id || reviewing) return;
