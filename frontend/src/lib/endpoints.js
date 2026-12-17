@@ -269,8 +269,11 @@ export const setSubmissionSharing = (id, shared) =>
 // بتطلب من السيرفر ياخد التسليم المعلّق تاني (التصحيح اللي عدّى ميزانية وقته).
 export const recheckSubmission = (id) => api.post(`/api/submissions/${encodeURIComponent(id)}/recheck`, {});
 
-export const mySubmissions = (limit = 100, offset = 0) =>
-  api.get(`/api/submissions/mine?limit=${limit}&offset=${offset}`);
+export const mySubmissions = (limit = 100, offset = 0, problemId = null) => {
+  const base = `/api/submissions/mine?limit=${limit}&offset=${offset}`;
+  // فلتر مسألة واحدة (من /submissions?problem=<uuid>) — الفلتر على السيرفر.
+  return api.get(problemId ? `${base}&problem_id=${encodeURIComponent(problemId)}` : base);
+};
 
 export const requestCodeReview = (submissionId) =>
   api.post(`/api/submissions/${encodeURIComponent(submissionId)}/review`, {});

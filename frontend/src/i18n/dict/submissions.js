@@ -1,5 +1,8 @@
 // سجل التسليمات
 export default {
+  'بتعرض محاولاتك على المسألة دي بس.': 'Showing only your attempts on this problem.',
+  'شيل الفلتر': 'Clear filter',
+  'تسليماتي على المسألة دي': 'My submissions on this problem',
   'حاول تاني بالكود ده': 'Retry with this code',
   'يفتح المسألة بنفس الكود واللغة عشان تعدّل وتسلّم تاني':
     'Opens the problem with the same code and language so you can edit and resubmit',

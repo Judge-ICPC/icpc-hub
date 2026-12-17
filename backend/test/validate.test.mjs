@@ -10,6 +10,7 @@ import {
   profileUpdateSchema,
   paginationSchema,
   problemFilterSchema,
+  mineSubmissionsSchema,
 } from '../src/lib/validate.js';
 
 const uuid = '11111111-1111-4111-8111-111111111111';
@@ -110,4 +111,34 @@ test('الباجينيشن: قيم افتراضية وحد أقصى', () => {
 test('فلتر المسائل: صعوبة محددة', () => {
   assert.equal(parse(problemFilterSchema, { difficulty: 'Hard' }).difficulty, 'Hard');
   assert.throws(() => parse(problemFilterSchema, { difficulty: 'Impossible' }));
+});
+
+
+// ---- سجل التسليمات: فلتر مسألة واحدة ----
+
+test('سجل التسليمات بيقبل فلتر مسألة بمعرّف UUID', () => {
+  const query = parse(mineSubmissionsSchema, { problem_id: uuid, limit: '50' });
+  assert.equal(query.problem_id, uuid);
+  assert.equal(query.limit, 50);
+  assert.equal(query.offset, 0);
+});
+
+test('سجل التسليمات من غير فلتر زي ما هو', () => {
+  const query = parse(mineSubmissionsSchema, {});
+  assert.equal(query.problem_id, undefined);
+  assert.equal(query.limit, 20);
+});
+
+test('معرّف مسألة غلط بيترفض 400 مش بيروح لقاعدة البيانات', () => {
+  for (const bad of ['not-a-uuid', "1' or 1=1", '1111', '']) {
+    let err = null;
+    try {
+      parse(mineSubmissionsSchema, { problem_id: bad });
+    } catch (thrown) {
+      err = thrown;
+    }
+    assert.ok(err, `المعرّف «${bad}» كان لازم يترفض`);
+    assert.equal(err.status, 400);
+    assert.equal(err.details?.[0]?.field, 'problem_id');
+  }
 });

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
-import { historyState, submissionBucket, HISTORY_PAGE } from '../lib/submissionHistory.js';
+import { historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from '../lib/submissionHistory.js';
 import { verdictKey, whenLabel } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
@@ -37,11 +37,11 @@ const VERDICT_AR = {
  * السجل محتاج جلسة: من غير تسجيل دخول مفيش داعي نبعت طلب أصلاً، و401 معناها
  * "مش مسجّل" مش "السيرفر واقع" — فبنرجّع قايمة فاضية بدل شاشة خطأ.
  */
-async function loadHistory({ signedIn }) {
+async function loadHistory({ signedIn, problemId = null }) {
   if (!signedIn) return { mine: [], problems: [] };
   try {
     const [mine, list] = await Promise.all([
-      mySubmissions(HISTORY_PAGE),
+      mySubmissions(HISTORY_PAGE, 0, problemId),
       listAllProblems().catch(() => ({ items: [] })),
     ]);
     return { mine: mine?.items ?? [], total: mine?.total ?? null, problems: list?.items ?? [] };
@@ -55,7 +55,12 @@ export default function Submissions() {
   const t = useT();
   const user = getSession()?.user ?? null;
   const signedIn = Boolean(user);
-  const { data, loading, error } = useResource(() => loadHistory({ signedIn }), { deps: [signedIn] });
+  // ?problem=<uuid> — الطالب جه من صفحة المسألة عايز يشوف محاولاته عليها بس.
+  const [searchParams] = useSearchParams();
+  const problemId = problemParamFromSearch(searchParams.toString());
+  const { data, loading, error } = useResource(() => loadHistory({ signedIn, problemId }), {
+    deps: [signedIn, problemId],
+  });
   const [filter, setFilter] = useState('all');
   // السجل بيجي ١٠٠ في المرة؛ الزرار بيجيب اللي أقدم منهم.
   const [older, setOlder] = useState([]);
@@ -93,7 +98,7 @@ export default function Submissions() {
     setMoreBusy(true);
     setMoreError(false);
     try {
-      const page = await mySubmissions(HISTORY_PAGE, history.nextOffset);
+      const page = await mySubmissions(HISTORY_PAGE, history.nextOffset, problemId);
       const known = new Set(all.map((s) => s.id));
       const fresh = (page?.items ?? []).filter((s) => !known.has(s.id));
       setOlder((prev) => [...prev, ...fresh]);
@@ -133,6 +138,13 @@ export default function Submissions() {
         {!user && (
           <div className="sb-note">
             <Link to="/login">{t('سجّل الدخول')}</Link> {t('عشان تشوف سجل تسليماتك.')}
+          </div>
+        )}
+
+        {signedIn && problemId && (
+          <div className="sb-note">
+            {t('بتعرض محاولاتك على المسألة دي بس.')}{' '}
+            <Link to="/submissions">{t('شيل الفلتر')}</Link>
           </div>
         )}
 
