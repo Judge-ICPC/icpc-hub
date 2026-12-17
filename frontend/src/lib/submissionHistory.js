@@ -165,11 +165,21 @@ export function normalizeSubmissionQuery(query) {
     .toLowerCase();
 }
 
+/** الشرطة السفلية بتتحوّل مسافة عشان «wrong answer» تلاقي «wrong_answer». */
+function searchable(value) {
+  return String(value).toLowerCase().replace(/_/g, ' ');
+}
+
 export function matchesSubmissionQuery(row, query) {
-  const q = normalizeSubmissionQuery(query);
+  const q = searchable(normalizeSubmissionQuery(query)).replace(/\s+/g, ' ');
   if (!q) return true;
   if (!row) return false;
-  const haystack = [row.title, row.slug, row.verdict, row.lang].filter(Boolean).map((part) => String(part).toLowerCase());
+  // بنبحث في الحكم بكوده الخام كمان مش في الترجمة العربية بس: الطالب اللي
+  // شايف «Wrong answer» في الواجهة الإنجليزية مش هيلاقي حاجة لو بحثنا في
+  // النص العربي بس.
+  const haystack = [row.title, row.slug, row.verdict, row.verdictCode, row.lang]
+    .filter(Boolean)
+    .map((part) => searchable(part));
   return haystack.some((part) => part.includes(q));
 }
 

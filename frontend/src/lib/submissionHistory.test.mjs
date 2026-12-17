@@ -173,3 +173,14 @@ test('البحث في السجل: العنوان والـslug والحكم', () 
   assert.deepEqual(searchSubmissions(rows, 'مفيش'), []);
   assert.deepEqual(searchSubmissions(null, 'x'), []);
 });
+
+test('البحث بيلاقي الحكم بالإنجليزي كمان مش بالعربي بس', () => {
+  const rows = [
+    { id: '1', title: 'Two Sum', slug: 'two-sum', verdict: 'مقبول', verdictCode: 'accepted', lang: 'C++17' },
+    { id: '2', title: 'أقصر مسار', slug: 'shortest-path', verdict: 'جواب غلط', verdictCode: 'wrong_answer', lang: 'Python 3' },
+  ];
+  assert.deepEqual(searchSubmissions(rows, 'wrong answer').map((r) => r.id), ['2']);
+  assert.deepEqual(searchSubmissions(rows, 'wrong_answer').map((r) => r.id), ['2']);
+  assert.deepEqual(searchSubmissions(rows, 'accepted').map((r) => r.id), ['1']);
+  assert.deepEqual(searchSubmissions(rows, 'جواب غلط').map((r) => r.id), ['2']);
+});
