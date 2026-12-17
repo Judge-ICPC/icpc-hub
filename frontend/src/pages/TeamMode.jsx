@@ -22,6 +22,7 @@ import {
   myTeamContests,
 } from '../lib/endpoints.js';
 import { verdictKey } from '../lib/adapters.js';
+import { shouldPollNow } from '../lib/polling.js';
 import { difficultyAr, verdictStyle } from '../lib/uiMaps.js';
 import {
   DURATION_OPTIONS,
@@ -106,8 +107,19 @@ export default function TeamMode() {
   const liveStatus = detail.data?.contest?.status;
   useEffect(() => {
     if (!selectedId || liveStatus !== 'live') return undefined;
-    const timer = setInterval(() => loadDetail(selectedId, { silent: true }), 30000);
-    return () => clearInterval(timer);
+    // بيقف والتاب في الخلفية وبيحدّث أول ما يرجع ظاهر (نفس قاعدة lib/polling.js
+    // اللي بتمشي على باقي الصفحات اللي بتحدّث نفسها).
+    const timer = setInterval(() => {
+      if (shouldPollNow()) loadDetail(selectedId, { silent: true });
+    }, 30000);
+    const onVisible = () => {
+      if (shouldPollNow()) loadDetail(selectedId, { silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [selectedId, liveStatus, loadDetail]);
 
   // بحث المسائل في البنك — من السيرفر مش تحميل الـ1000 مسألة كلها.
