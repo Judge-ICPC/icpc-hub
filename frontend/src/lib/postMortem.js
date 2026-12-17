@@ -100,3 +100,31 @@ export function postMortem({ session, submissions = [] } = {}) {
     percent: score.total ? Math.round((score.solved / score.total) * 100) : 0,
   };
 }
+
+/**
+ * الحالة الفاضية في صفحة التحليل بعد المسابقة.
+ *
+ * المشكلة اللي الدالة دي بتحلها: الصفحة كانت بتقول «مفيش مسابقة متاحة
+ * للتحليل» لما طلب قائمة المسابقات يفشل — يعني بتقول للطالب مفيش مسابقات
+ * وهو متصل بإنترنت بايظ. الخطأ بيغلب الحالة الفاضية، والتحميل بيغلب الاتنين.
+ *
+ * kind: signed-out | error | loading | practice | not-started | no-contest | no-session
+ */
+export function postMortemState({
+  signedIn = true,
+  error = false,
+  loading = false,
+  source = 'contest',
+  hasContest = true,
+  contestNotStarted = false,
+  hasSession = false,
+} = {}) {
+  if (!signedIn) return 'signed-out';
+  if (error) return 'error';
+  if (loading) return 'loading';
+  if (hasSession) return 'ready';
+  if (source === 'practice') return 'practice';
+  if (contestNotStarted) return 'not-started';
+  if (!hasContest) return 'no-contest';
+  return 'no-session';
+}
