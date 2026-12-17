@@ -13,7 +13,6 @@ export default {
   'عدد المسائل': 'Problems in the round',
   'منوّع': 'Mixed',
   'أي موضوع': 'Any topic',
-  'تدرّب': 'Practice',
   'ابدأ المحاكاة': 'Start the simulation',
   'جاري تجهيز المسائل…': 'Preparing the problems…',
   'مفيش مسائل كافية في البنك للمستوى ده.': 'Not enough problems in the bank for this level.',
