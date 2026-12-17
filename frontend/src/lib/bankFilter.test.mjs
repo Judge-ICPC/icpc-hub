@@ -75,10 +75,21 @@ test('عدد الفلاتر الشغالة', () => {
 });
 
 test('الفلاتر بتتقرأ وتتكتب في الرابط بنفس الشكل', () => {
-  const filters = { topic: 'Graphs', difficulty: 'Hard', status: 'unsolved', query: 'كابل', sort: 'rate' };
+  const filters = { topic: 'Graphs', difficulty: 'Hard', status: 'unsolved', query: 'كابل', sort: 'rate', per: 24 };
   const params = writeFilters(filters);
   assert.deepEqual(params, { topic: 'Graphs', level: 'Hard', status: 'unsolved', q: 'كابل', sort: 'rate' });
   assert.deepEqual(readFilters(params), filters);
+});
+
+test('عدد المسائل في الصفحة بيتقرا ويتكتب، والافتراضي مش مكتوب في الرابط', () => {
+  assert.equal(readFilters(new URLSearchParams('per=48')).per, 48);
+  assert.equal(readFilters(new URLSearchParams('per=96')).per, 96);
+  assert.equal(writeFilters({ per: 48 }).per, '48');
+  // 24 هو الافتراضي فمش بيتكتب (رابط أنضف)، والقيم الغريبة بتترجع للافتراضي.
+  assert.equal(writeFilters({ per: 24 }).per, undefined);
+  assert.equal(readFilters(new URLSearchParams('per=25')).per, 24);
+  assert.equal(readFilters(new URLSearchParams('per=abc')).per, 24);
+  assert.equal(readFilters(new URLSearchParams('')).per, 24);
 });
 
 test('الرابط الفاضي بيرجع الفلاتر الافتراضية', () => {

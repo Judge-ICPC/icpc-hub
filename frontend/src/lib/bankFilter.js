@@ -8,6 +8,9 @@
 export const ALL = 'الكل';
 export const STATUSES = ['all', 'solved', 'unsolved'];
 export const SORTS = ['default', 'rate', 'rate-asc', 'hard'];
+// عدد المسائل في الصفحة: البنك فيه أكتر من ألف مسألة، والطالب بيختار.
+export const PAGE_SIZES = [24, 48, 96];
+export const DEFAULT_PAGE_SIZE = 24;
 
 const DIFF_ORDER = { Easy: 0, Medium: 1, Hard: 2 };
 
@@ -106,12 +109,14 @@ export function readFilters(searchParams) {
   };
   const status = get('status');
   const sort = get('sort');
+  const per = Number(get('per'));
   return {
     topic: get('topic') || ALL,
     difficulty: get('level') || ALL,
     status: STATUSES.includes(status) ? status : 'all',
     query: get('q') || '',
     sort: SORTS.includes(sort) ? sort : 'default',
+    per: PAGE_SIZES.includes(per) ? per : DEFAULT_PAGE_SIZE,
   };
 }
 
@@ -123,11 +128,15 @@ export function writeFilters(filters = {}) {
   const q = normalizeQuery(filters.query);
   if (q) out.q = String(filters.query).trim();
   if (filters.sort && filters.sort !== 'default') out.sort = filters.sort;
+  const per = Number(filters.per);
+  if (PAGE_SIZES.includes(per) && per !== DEFAULT_PAGE_SIZE) out.per = String(per);
   return out;
 }
 
 export function clearFilters() {
-  return { topic: ALL, difficulty: ALL, status: 'all', query: '', sort: 'default' };
+  // per مش فلتر بحث، لكنه جزء من نفس الحالة: «شيل الفلاتر» بيرجّع حجم الصفحة
+  // الافتراضي كمان عشان الحالة تبقى متوقعة.
+  return { topic: ALL, difficulty: ALL, status: 'all', query: '', sort: 'default', per: DEFAULT_PAGE_SIZE };
 }
 
 /**
