@@ -59,4 +59,8 @@ export default {
     "{n} submissions on this contest's problems were made from the problem bank and are not counted in the standings - the standings only count submissions made inside the contest.",
   'صفك: المركز {rank} من {total} · {solved} مسألة · {penalty} جزاء':
     'Your row: rank {rank} of {total} · {solved} solved · {penalty} penalty',
+  'المسابقة خلصت — راجع أداءك': 'The contest is over - review your performance',
+  'حليت إيه، ضيّعت وقتك فين، وأنهي مواضيع تذاكرها بعدين — كله في صفحة تحليل بعد المسابقة.':
+    'What you solved, where you lost time, and which topics to study next - all on the post-contest breakdown page.',
+  'افتح تحليل المسابقة': 'Open the breakdown',
 };

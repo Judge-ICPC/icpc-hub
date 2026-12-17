@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { getSession } from '../lib/session.js';
 import { getContest, listContests, mySubmissions } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import { readPracticeSession } from '../lib/practice.js';
-import { postMortem, postMortemState, sessionFromContest } from '../lib/postMortem.js';
+import { contestSlugFromSearch, postMortem, postMortemState, sessionFromContest } from '../lib/postMortem.js';
 import { difficultyAr } from '../lib/uiMaps.js';
 import { IconTarget, IconTrophy, IconAlert, IconArrow } from '../components/Icons';
 import { useT } from '../i18n/index.js';
@@ -23,7 +23,10 @@ export default function PostMortem() {
   const signedIn = Boolean(getSession()?.user);
   const practice = useMemo(() => readPracticeSession(STORAGE), []);
   const [source, setSource] = useState(practice ? 'practice' : 'contest');
-  const [slug, setSlug] = useState(null);
+  // ?contest=<slug> — الطالب جاي من صفحة المسابقة اللي خلصت، فبنفتح تحليلها
+  // على طول بدل ما نعتمد على «آخر مسابقة خلصت» لو عنده أكتر من واحدة.
+  const [searchParams] = useSearchParams();
+  const [slug, setSlug] = useState(() => contestSlugFromSearch(searchParams.toString()));
 
   const contests = useResource(() => listContests(), { enabled: signedIn, deps: [signedIn] });
   const contestList = contests.data?.items ?? [];

@@ -128,3 +128,21 @@ export function postMortemState({
   if (!hasContest) return 'no-contest';
   return 'no-session';
 }
+
+/**
+ * المسابقة اللي الطالب جاي من صفحتها: /post-mortem?contest=<slug>.
+ *
+ * بعد ما المسابقة تخلص، المكان الطبيعي للطالب هو صفحة المسابقة نفسها، وكان
+ * لازم يدوّر على التحليل في القائمة. البارامتر بيفتح المسابقة الصح على طول،
+ * وأي قيمة مش شكل slug بتتطنّش بدل ما الصفحة تفشل.
+ */
+export function contestSlugFromSearch(search) {
+  try {
+    const value = new URLSearchParams(typeof search === 'string' ? search : '').get('contest');
+    if (!value) return null;
+    const slug = value.trim().toLowerCase();
+    return /^[a-z0-9][a-z0-9-]{0,79}$/.test(slug) ? slug : null;
+  } catch {
+    return null;
+  }
+}
