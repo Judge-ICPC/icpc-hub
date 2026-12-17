@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setDataSource } from './mode.js';
+import { shouldPollNow } from './polling.js';
 
 export function useResource(load, { deps = [], enabled = true, pollMs = 0 } = {}) {
   const [state, setState] = useState({
@@ -52,8 +53,20 @@ export function useResource(load, { deps = [], enabled = true, pollMs = 0 } = {}
 
   useEffect(() => {
     if (!pollMs || !enabled) return undefined;
-    const timer = setInterval(() => run({ silent: true }), pollMs);
-    return () => clearInterval(timer);
+    // التحديث التلقائي بيقف والتاب في الخلفية (شوف lib/polling.js)، وبيرجع
+    // يحدّث مرة واحدة أول ما الطالب يرجّع التاب — من غير ما يشوف بيانات قديمة.
+    const timer = setInterval(() => {
+      if (shouldPollNow()) run({ silent: true });
+    }, pollMs);
+    const onVisible = () => {
+      if (shouldPollNow()) run({ silent: true });
+    };
+    const doc = typeof document === 'undefined' ? null : document;
+    doc?.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      doc?.removeEventListener('visibilitychange', onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pollMs, enabled, ...deps]);
 
