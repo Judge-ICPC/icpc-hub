@@ -42,9 +42,12 @@ import { codeforcesRouter } from './routes/codeforces.js';
  */
 export const CORS_METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'];
 
-export function createApp() {
+export function createApp({ verifyCredentials, issueSession } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // حقن حدود الإدخال/الخروج للاختبارات بس (شوف lib/passwordCheck.js).
+  if (typeof verifyCredentials === 'function') app.locals.verifyCredentials = verifyCredentials;
+  if (typeof issueSession === 'function') app.locals.issueSession = issueSession;
 
   // خلف proxy (Vercel/nginx) — عشان req.ip يبقى IP العميل الحقيقي.
   // القيمة في config.TRUST_PROXY: عدد الهوبات (رقم) أو قايمة CIDR موثوقة.

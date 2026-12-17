@@ -123,7 +123,14 @@ const schema = z
     GLOBAL_RATE_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(5),
     LOGIN_WINDOW_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
-    LOGIN_LOCKOUT_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
+    // مدة القفل بعد LOGIN_MAX_ATTEMPTS فشل على نفس (إيميل + IP). 3 دقايق:
+    // 15 دقيقة كانت بتقفل متسابق بره حسابه طول جولة لو حد على نفس شبكة
+    // القاعة ضرب 5 باسوردات غلط. الحماية من التخمين بتيجي من التأخير
+    // التدريجي على الإيميل (LOGIN_EMAIL_*) مش من طول القفل.
+    LOGIN_LOCKOUT_MS: z.coerce.number().int().min(1000).default(3 * 60 * 1000),
+    // أقصى تأخير قبل التحقق من الباسورد لما (إيميل+IP) يبقوا مقفولين.
+    // القفل مش بيرفض الباسورد الصح: بيبطّأه بس بالمقدار ده كحد أقصى.
+    LOGIN_LOCKED_VERIFY_DELAY_MS: z.coerce.number().int().min(0).max(10000).default(2000),
     // عدّاد على الإيميل لوحده (مهاجم بيوزّع المحاولات على IPs): تأخير تدريجي
     // بعد LOGIN_EMAIL_SOFT_LIMIT فشل، التأخير بيزيد لحد LOGIN_EMAIL_MAX_DELAY_MS (من غير قفل).
     LOGIN_EMAIL_SOFT_LIMIT: z.coerce.number().int().min(1).max(100).default(5),
