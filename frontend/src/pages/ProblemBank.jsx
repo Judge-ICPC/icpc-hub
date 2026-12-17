@@ -151,7 +151,9 @@ export default function ProblemBank() {
           <p className="page-sub">
             {loading && !items.length
               ? t('جاري تحميل المسائل من الـ API…')
-              : t('{n} مسألة مصنّفة بالموضوع والمستوى — كلها تأليف أصلي لفريق ICPC Hub.', { n: items.length })}
+              : error && !items.length
+                ? t('مش قادر أجيب المسائل دلوقتي — جرّب تحاول تاني.')
+                : t('{n} مسألة مصنّفة بالموضوع والمستوى — كلها تأليف أصلي لفريق ICPC Hub.', { n: items.length })}
           </p>
         </div>
         <div className="page-head__actions">
