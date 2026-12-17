@@ -16,6 +16,7 @@ import {
   countsBy,
   filterProblems,
   readFilters,
+  visibleRange,
   writeFilters,
 } from '../lib/bankFilter.js';
 import { getSession } from '../lib/session.js';
@@ -123,6 +124,8 @@ export default function ProblemBank() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
   const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  // العدّاد بيعدّ المطابق للفلتر/البحث، مش كل البنك (شوف visibleRange).
+  const range = visibleRange({ filteredCount: filtered.length, page: safePage, pageSize: PAGE_SIZE });
   const pageNumbers = useMemo(() => {
     if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
     const near = [safePage - 1, safePage, safePage + 1].filter((n) => n >= 1 && n <= pageCount);
@@ -395,9 +398,9 @@ export default function ProblemBank() {
         <span>
           {t('بتشوف')}{' '}
           <b style={{ color: 'var(--text-dim)' }}>
-            {filtered.length ? (safePage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(safePage * PAGE_SIZE, filtered.length)}
+            {range.start}–{range.end}
           </b>{' '}
-          {t('من {n} مسألة', { n: items.length })}
+          {t('من {n} مسألة', { n: range.total })}
         </span>
         {pageCount > 1 && (
           <nav className="pager__pages" aria-label={t('صفحات المسائل')}>
