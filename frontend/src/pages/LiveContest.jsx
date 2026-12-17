@@ -232,6 +232,20 @@ export default function LiveContest() {
         </div>
       </div>
 
+      {finished && (
+        <div className="card pr-cta">
+          <div>
+            <strong>{t('المسابقة خلصت — راجع أداءك')}</strong>
+            <p className="pr-note">
+              {t('حليت إيه، ضيّعت وقتك فين، وأنهي مواضيع تذاكرها بعدين — كله في صفحة تحليل بعد المسابقة.')}
+            </p>
+          </div>
+          <Link to={`/post-mortem?contest=${encodeURIComponent(contest.slug ?? '')}`} className="btn btn--primary btn--sm">
+            {t('افتح تحليل المسابقة')}
+          </Link>
+        </div>
+      )}
+
       <div className="card pr-cta">
         <div>
           <strong>{t('عايز جولة بتايمر من غير ما تستنى مسابقة؟')}</strong>

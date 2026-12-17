@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { focusTopics, postMortem, postMortemState, sessionFromContest } from './postMortem.js';
+import {
+  contestSlugFromSearch,
+  focusTopics,
+  postMortem,
+  postMortemState,
+  sessionFromContest,
+} from './postMortem.js';
 
 const contest = {
   slug: 'judgecraft-2026',
@@ -79,4 +85,13 @@ test('الخطأ بيغلب الحالة الفاضية في صفحة التحل
   assert.equal(postMortemState({ contestNotStarted: true }), 'not-started');
   assert.equal(postMortemState({ hasContest: false }), 'no-contest');
   assert.equal(postMortemState({}), 'no-session');
+});
+
+test('بارامتر المسابقة في رابط التحليل بيتقبل لو شكله صح بس', () => {
+  assert.equal(contestSlugFromSearch('?contest=cairo-fall-2026'), 'cairo-fall-2026');
+  assert.equal(contestSlugFromSearch('contest=ABC-1'), 'abc-1');
+  assert.equal(contestSlugFromSearch('?contest='), null);
+  assert.equal(contestSlugFromSearch(''), null);
+  assert.equal(contestSlugFromSearch('?contest=../../etc/passwd'), null);
+  assert.equal(contestSlugFromSearch('?contest=' + 'a'.repeat(81)), null);
 });
