@@ -17,8 +17,8 @@ export default {
   'مفيش مراجعة مستحقة النهارده.': 'Nothing due for review today.',
   'أول ما تغلط في مسألة بتدخل هنا، ولما تحلها صح بتخرج.':
     'A problem lands here the moment you get it wrong, and leaves once you solve it.',
-  'متأخرة يوم': 'Overdue by a day',
-  'متأخرة يومين': 'Overdue by two days',
+  'متأخرة يوم': 'Overdue by 1 day',
+  'متأخرة يومين': 'Overdue by 2 days',
   'متأخرة {n} أيام': 'Overdue by {n} days',
   'متأخرة {n} يوم': 'Overdue by {n} days',
   'مؤجلة لبكرة': 'Snoozed to tomorrow',

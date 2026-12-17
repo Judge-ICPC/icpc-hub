@@ -5,7 +5,7 @@ import { IconGrid, IconCheck, IconTrophy, IconBolt, IconClock, IconUsers, IconTa
 import { platformNumbers } from '../lib/endpoints.js';
 import { cairoTimeLabel } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
-import { useT } from '../i18n/index.js';
+import { countedLabel, useT } from '../i18n/index.js';
 import '../styles/numbers.css';
 
 /**
@@ -37,7 +37,7 @@ export default function Numbers() {
       {
         key: 'problems',
         icon: IconGrid,
-        label: t('مسألة في البنك'),
+        label: countedLabel(t('مسألة في البنك'), data.problems),
         value: fmt(data.problems),
         to: '/problems',
         note: t('كلها بتأليف أصلي ومراجعة'),
@@ -45,14 +45,14 @@ export default function Numbers() {
       {
         key: 'tests',
         icon: IconCheck,
-        label: t('اختبار على المسائل'),
+        label: countedLabel(t('اختبار على المسائل'), data.tests),
         value: fmt(data.tests),
         note: t('عينة ظاهرة ومخفي بيحكم'),
       },
       {
         key: 'submissions',
         icon: IconBolt,
-        label: t('تسليم اتحكم عليه'),
+        label: countedLabel(t('تسليم اتحكم عليه'), data.submissions),
         value: fmt(data.submissions),
         to: '/submissions',
         note: t('كل محاولة مسجلة بالنتيجة'),
@@ -60,7 +60,7 @@ export default function Numbers() {
       {
         key: 'accepted',
         icon: IconTrophy,
-        label: t('حل مقبول'),
+        label: countedLabel(t('حل مقبول'), data.accepted),
         value: fmt(data.accepted),
         note:
           data.acceptance_rate === null
@@ -70,7 +70,7 @@ export default function Numbers() {
       {
         key: 'solvers',
         icon: IconUsers,
-        label: t('متسابق حل مسألة'),
+        label: countedLabel(t('متسابق حل مسألة'), data.solvers),
         value: fmt(data.solvers),
         to: '/leaderboard',
         note: t('مختلفين، مش عدد محاولات'),
@@ -92,7 +92,7 @@ export default function Numbers() {
       {
         key: 'contests',
         icon: IconTrophy,
-        label: t('مسابقة على المنصة'),
+        label: countedLabel(t('مسابقة على المنصة'), data.contests),
         value: fmt(data.contests),
         to: '/contest',
         note: t('محاكاة حية بترتيب ICPC'),
