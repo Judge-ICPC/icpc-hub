@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { AR_EG_DICT } from './arEg.js';
 import PATTERNS from './dict/patterns.js';
 import { GROUP_LOADERS, ROUTE_GROUPS, groupsMissing } from './dict/layers.js';
+import { shouldRequestFullDict } from '../lib/dictFallback.js';
 
 // قاموس الإنجليزي بيتحمّل عند الطلب: الواجهة اللي لغتها عربي مابتقراهوش خالص،
 // فمش من العدل تدفع ~٥٠ كيلوبايت (مضغوطة) على كل صفحة عشان لغة مش بتستخدمها.
@@ -198,8 +199,31 @@ function subscribe(fn) {
 // Plain translation (usable outside components, e.g. in adapters).
 // Placeholders look like {name} and are filled from vars.
 // Exact dictionary first, then pattern rules for strings built at runtime.
+// شبكة أمان: مفتاح مش موجود في الطبقات المحمّلة → بنجيب القاموس كله مرة
+// واحدة، والنص بيتحدّث إنجليزي أول ما يوصل بدل ما يفضل عربي.
+let fullDictRequested = false;
+function requestFullDict() {
+  if (fullDictRequested) return;
+  fullDictRequested = true;
+  Promise.all(
+    Object.values(GROUP_LOADERS).map(async (load) => {
+      const mod = await load();
+      Object.assign(EN_DICT, mod.default ?? {});
+    }),
+  )
+    .then(() => listeners.forEach((fn) => fn()))
+    .catch(() => {
+      /* فشل تحميل طبقة زيادة مابيكسرش الصفحة: النص بيفضل زي ما هو */
+    });
+}
+
 function lookup(text) {
   if (EN_DICT[text] !== undefined) return EN_DICT[text];
+  // فيه نمط بيتغطّى؟ ساعتها مش محتاجين القاموس كله.
+  const covered = PATTERNS.some(([re]) => re.test(text));
+  if (shouldRequestFullDict({ lang: current, found: covered, requested: fullDictRequested })) {
+    requestFullDict();
+  }
   for (const [re, fn] of PATTERNS) {
     const m = text.match(re);
     if (m) return fn(m, lookup);
