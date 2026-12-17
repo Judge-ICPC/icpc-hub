@@ -51,4 +51,6 @@ export default {
   'آخر الأسئلة اللي الطلاب سألوها في صفحة المسائل.': 'The newest questions students asked on problem pages.',
   'في مسألة: {name}': 'On problem: {name}',
   'مفيش نقاشات لسه. أول سؤال في صفحة أي مسألة بيظهر هنا.': 'No discussions yet. The first question on any problem page shows up here.',
+  'مش قادر أجيب النقاشات دلوقتي. جرّب تاني بعد شوية.':
+    'Cannot load the discussions right now. Try again in a moment.',
 };

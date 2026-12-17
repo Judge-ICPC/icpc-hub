@@ -11,6 +11,7 @@ import {
 } from '../lib/endpoints.js';
 import { canAnnounce, canManagePost, sortNewest, timeAgo, roleLabel } from '../lib/community.js';
 import { getSession } from '../lib/session.js';
+import { feedState } from '../lib/feedState.js';
 import { useT } from '../i18n/index.js';
 import BidiText from '../components/BidiText';
 import { langProps } from '../lib/langTag.js';
@@ -42,10 +43,20 @@ export default function Community() {
 
   // فيد أحدث النقاشات: بيتقرا من الـAPI اللي بيحترم نفس قواعد القراءة (مفيش
   // محذوف ولا مسألة مقفولة)، والفشل هنا مابيوقفش الإعلانات.
-  const { data: recent, loading: recentLoading } = useResource(
-    () => (user ? communityRecentPosts({ limit: 6 }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] })),
+  const {
+    data: recent,
+    loading: recentLoading,
+    error: recentError,
+    reload: reloadRecent,
+  } = useResource(
+    () => (user ? communityRecentPosts({ limit: 6 }) : Promise.resolve({ items: [] })),
     { deps: [user?.id] },
   );
+  const recentView = feedState({
+    loading: recentLoading,
+    error: Boolean(recentError),
+    count: recent?.items?.length ?? 0,
+  });
 
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
@@ -308,9 +319,16 @@ export default function Community() {
             </h2>
             <p className="cm-hint">{t('آخر الأسئلة اللي الطلاب سألوها في صفحة المسائل.')}</p>
 
-            {recentLoading && !recent?.items?.length ? (
+            {recentView === 'failed' ? (
+              <div className="cm-empty" role="alert">
+                <p style={{ margin: '0 0 8px' }}>{t('مش قادر أجيب النقاشات دلوقتي. جرّب تاني بعد شوية.')}</p>
+                <button className="btn btn--ghost btn--sm" type="button" onClick={() => reloadRecent()}>
+                  {t('جرّب تاني')}
+                </button>
+              </div>
+            ) : recentView === 'loading' ? (
               <p className="cm-empty">{t('بيحمّل…')}</p>
-            ) : recent?.items?.length ? (
+            ) : recentView === 'ready' ? (
               <ul className="cm-list">
                 {recent.items.map((post) => (
                   <li className="cm-item" key={post.id}>
