@@ -119,6 +119,17 @@ export default function Leaderboard() {
           </div>
         )}
 
+        {data?.me && !rows.some((row) => row.isMe) && (
+          <p className="board-me-note" role="status">
+            {t('مركزك: {rank} من {total} · {points} نقطة · {solved} مسألة محلولة', {
+              rank: data.me.rank ?? '—',
+              total: data.total_ranked ?? '—',
+              points: data.me.points ?? 0,
+              solved: data.me.solved ?? 0,
+            })}
+          </p>
+        )}
+
         {rows.length > 0 && (
           <div className="board-table" role="table" aria-label={t('جدول الترتيب')}>
             <div className="board-row board-row--head" role="row">
