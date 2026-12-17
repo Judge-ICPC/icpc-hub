@@ -84,6 +84,7 @@ export default function Submissions() {
           runtime: Number.isFinite(s.runtime_ms) ? `${(s.runtime_ms / 1000).toFixed(2)}s` : '—',
           points: s.points ?? 0,
           when: whenLabel(s.created_at),
+          iso: s.created_at ?? '',
         };
       })
       .filter((r) => (filter === 'all' ? true : r.bucket === filter));
@@ -212,7 +213,7 @@ export default function Submissions() {
                   التفاصيل والمراجعات
                 </Link>
               </span>
-              <time className="sb-row__when" dateTime={r.when}>
+              <time className="sb-row__when" dateTime={r.iso}>
                 {t(r.when)}
               </time>
             </li>

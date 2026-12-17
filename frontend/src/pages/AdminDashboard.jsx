@@ -29,6 +29,7 @@ import {
   toDateTimeLocal,
   toggleSelection,
 } from '../lib/adminAdapters.js';
+import { cairoDateTime } from '../lib/adapters.js';
 
 const DIFFICULTY_LABEL = { Easy: 'سهل', Medium: 'متوسط', Hard: 'صعب' };
 
@@ -793,9 +794,5 @@ export default function AdminDashboard() {
   );
 }
 
-function formatWhen(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+// أوقات المسابقة بتتعرض بتوقيت القاهرة — نفس توقيت إعلان المسابقة والعدّاد اللي في صفحتها.
+const formatWhen = (iso) => cairoDateTime(iso);
