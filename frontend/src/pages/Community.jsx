@@ -12,6 +12,8 @@ import {
 import { canAnnounce, canManagePost, sortNewest, timeAgo, roleLabel } from '../lib/community.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
+import BidiText from '../components/BidiText';
+import { langProps } from '../lib/langTag.js';
 import { useResource } from '../lib/hooks.js';
 import '../styles/community.css';
 
@@ -256,7 +258,9 @@ export default function Community() {
                 ) : (
                   <>
                     {item.title && <h2 className="cm-item__title">{item.title}</h2>}
-                    <p className="cm-item__body">{item.body}</p>
+                    <p className="cm-item__body" dir="auto" {...langProps(item.body)}>
+                      <BidiText text={item.body} />
+                    </p>
                     {item.edited_at && <span className="cm-item__edited">{t('اتعدّل')}</span>}
                     {mine && (
                       <div className="cm-item__actions">
@@ -322,7 +326,9 @@ export default function Community() {
                         {t(timeAgo(post.created_at))}
                       </time>
                     </div>
-                    <p className="cm-item__body">{excerpt(post.body)}</p>
+                    <p className="cm-item__body" dir="auto" {...langProps(post.body)}>
+                      <BidiText text={excerpt(post.body)} />
+                    </p>
                     {post.problem?.slug && (
                       <Link to={`/problem/${post.problem.slug}`} className="cm-recent__link">
                         {t('في مسألة: {name}', { name: post.problem.title ?? post.problem.slug })}
