@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { userLeaderboard, teamLeaderboard, pickHandleMatch } from '../src/lib/ranking.js';
+import { userLeaderboard, teamLeaderboard, pickHandleMatch, filterBoardRows } from '../src/lib/ranking.js';
 
 test('ترتيب الطلاب: مسائل مختلفة مش عدد تسليمات', () => {
   const submissions = [
@@ -70,4 +70,44 @@ test('pickHandleMatch: بياخد المطابق بالظبط بس، مش مطا
   assert.equal(pickHandleMatch([], 'x'), null);
   assert.equal(pickHandleMatch(null, 'x'), null);
   assert.equal(pickHandleMatch(rows, ''), null);
+});
+
+
+// ---- بحث الترتيب (بالاسم أو الـ handle) ----
+
+const boardRows = [
+  { rank: 1, name: 'فريق JudgeCraft', handle: 'judgecraft_team', score: 400 },
+  { rank: 2, name: "Moa'az QA Student", handle: 'miraqa_student', score: 300 },
+  { rank: 3, name: 'أحمد عيد', handle: 'ahmed_eid', score: 200 },
+];
+
+test('بحث الترتيب بالاسم العربي', () => {
+  assert.deepEqual(filterBoardRows(boardRows, 'أحمد').map((r) => r.handle), ['ahmed_eid']);
+});
+
+test('بحث الترتيب بالـ handle وبحروف كبيرة', () => {
+  assert.deepEqual(filterBoardRows(boardRows, 'AHMED').map((r) => r.handle), ['ahmed_eid']);
+  assert.deepEqual(filterBoardRows(boardRows, '@judgecraft').map((r) => r.handle), ['judgecraft_team']);
+});
+
+test('بحث جزئي وكذا نتيجة', () => {
+  assert.equal(filterBoardRows(boardRows, 'student').length, 1);
+  assert.equal(filterBoardRows(boardRows, 'a').length >= 2, true);
+});
+
+test('بحث فاضي بيرجّع كل الصفوف زي ما هي', () => {
+  assert.equal(filterBoardRows(boardRows, '').length, 3);
+  assert.equal(filterBoardRows(boardRows, '   ').length, 3);
+  assert.equal(filterBoardRows(boardRows, null).length, 3);
+  assert.equal(filterBoardRows(null, 'x').length, 0);
+});
+
+test('تشكيل عربي أو تطويل في الاسم ما يمنعش المطابقة', () => {
+  const withDiacritics = [{ rank: 1, name: 'أَحْمَد عَيد', handle: 'ahmed_eid' }];
+  assert.equal(filterBoardRows(withDiacritics, 'احمد').length, 1);
+  assert.equal(filterBoardRows([{ rank: 1, name: 'محـــمد', handle: 'm' }], 'محمد').length, 1);
+});
+
+test('بحث مش موجود بيرجّع قايمة فاضية', () => {
+  assert.deepEqual(filterBoardRows(boardRows, 'zzz'), []);
 });

@@ -10,7 +10,7 @@
 import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { requireAuth } from '../lib/auth.js';
-import { userLeaderboard, publicBoardRows, rankRows, BOARD_PERIODS } from '../lib/ranking.js';
+import { userLeaderboard, publicBoardRows, rankRows, filterBoardRows, BOARD_PERIODS } from '../lib/ranking.js';
 
 export const leaderboardRouter = Router();
 
@@ -43,6 +43,8 @@ leaderboardRouter.get('/public', async (req, res, next) => {
   try {
     const period = BOARD_PERIODS.includes(String(req.query.period)) ? String(req.query.period) : 'all';
     const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+    // بحث بالاسم أو الـ handle — على كل الترتيب قبل القص (شوف filterBoardRows).
+    const q = String(req.query.q ?? '').trim().slice(0, 60);
 
     const [{ data: accepted, error: subError }, { data: problems, error: probError }, { data: users, error: userError }] =
       await Promise.all([
@@ -67,11 +69,15 @@ leaderboardRouter.get('/public', async (req, res, next) => {
       }),
     );
 
+    const matched = filterBoardRows(rows, q);
+
     res.json({
       period,
+      q: q || null,
       total_ranked: rows.length,
+      matches: matched.length,
       updated_at: new Date().toISOString(),
-      rows: rows.slice(0, limit),
+      rows: matched.slice(0, limit),
     });
   } catch (err) {
     next(err);

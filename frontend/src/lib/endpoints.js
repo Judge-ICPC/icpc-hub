@@ -308,8 +308,13 @@ export const cancelTeamContest = (id) =>
 export const leaderboard = () => api.get('/api/leaderboard');
 
 /* الترتيب العام والبروفايل العام — من غير تسجيل دخول. */
-export const publicLeaderboard = ({ period = 'all', limit = 50 } = {}) =>
-  api.get(`/api/leaderboard/public?period=${encodeURIComponent(period)}&limit=${limit}`, { auth: false });
+export const publicLeaderboard = ({ period = 'all', limit = 50, q = '' } = {}) => {
+  const search = String(q ?? '').trim();
+  const suffix = search ? `&q=${encodeURIComponent(search)}` : '';
+  return api.get(`/api/leaderboard/public?period=${encodeURIComponent(period)}&limit=${limit}${suffix}`, {
+    auth: false,
+  });
+};
 
 export const publicUser = (handle) => api.get(`/api/users/${encodeURIComponent(handle)}`, { auth: false });
 

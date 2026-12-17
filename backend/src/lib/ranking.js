@@ -198,3 +198,38 @@ export function pickHandleMatch(rows, handle) {
   const list = Array.isArray(rows) ? rows : [];
   return list.find((row) => String(row?.handle ?? '').toLowerCase() === want) ?? null;
 }
+
+// حروف عربي بيتكتب بيها النص بشكل مختلف: التشكيل والتطويل مش بيغيّروا الكلمة.
+const DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+/** تطبيع للبحث: حروف صغيرة، تشكيل/تطويل متشال، مسافات مضغوطة، @ متشال. */
+export function normalizeSearchText(value) {
+  return String(value ?? '')
+    .replace(DIACRITICS, '')
+    // نفس الحرف بكتابات مختلفة: أحمد/احمد، مصطفى/مصطفي، فاطمة/فاطمه.
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[@]/g, ' ')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * فلتر بحث على صفوف الترتيب: بالاسم أو الـ handle.
+ *
+ * الفلتر هنا مش في الواجهة عن قصد: الصفحة بتعرض أول N بس، فلو الفلتر اتعمل
+ * على المعروض بس كان أي حد بره أول N هيطلع «مش موجود» وهو موجود. الفلترة
+ * بتحصل على كل الصفوف المرتّبة وبعدها بنقصّ.
+ */
+export function filterBoardRows(rows, query) {
+  const list = Array.isArray(rows) ? rows : [];
+  const needle = normalizeSearchText(query);
+  if (!needle) return list;
+  return list.filter((row) => {
+    const name = normalizeSearchText(row?.name);
+    const handle = normalizeSearchText(row?.handle);
+    return name.includes(needle) || handle.includes(needle);
+  });
+}

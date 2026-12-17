@@ -1,6 +1,14 @@
 // الترتيب العام وملف الطالب العام — الصفحتين كان فيهم نصوص عربي من غير
 // ترجمة إنجليزي، فلما المستخدم يحوّل اللغة كان بيلاقي جُمل عربي وسط الصفحة.
 export default {
+  'دوّر باسم الطالب أو الـ handle': 'Search by name or handle',
+  'بحث في الترتيب': 'Search the leaderboard',
+  'مفيش حد بالاسم ده في الترتيب.': 'Nobody in the standings matches that name.',
+  'البحث بيشوف الاسم والـ handle في كل الترتيب. جرّب جزء من الاسم.':
+    'Search covers names and handles across the whole standings. Try part of the name.',
+  'شيل البحث': 'Clear search',
+  '{m} نتيجة من {n} طالب في الترتيب.': '{m} of {n} ranked.',
+
   // --- الترتيب العام ---
   'جدول الترتيب': 'Standings',
   'جاري تحميل الترتيب…': 'Loading the standings…',
