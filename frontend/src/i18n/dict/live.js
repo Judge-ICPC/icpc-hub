@@ -1,5 +1,7 @@
 // المحاكاة الحية
 export default {
+  'فاضل في المسابقة': 'left in the contest',
+  'بتبدأ بعد': 'starts in',
   'حلّيتها': 'Solved',
   'جرّبتها': 'Tried',
   'لسه': 'Not yet',

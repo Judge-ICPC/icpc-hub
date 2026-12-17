@@ -8,6 +8,7 @@ import LanguageSwitch from './LanguageSwitch';
 import AccentSwitch from './AccentSwitch';
 import ThemeSwitch from './ThemeSwitch';
 import Brand from './Brand';
+import ContestTicker from './ContestTicker';
 
 /**
  * الشريط العلوي: مسار الصفحة والعنوان ومفاتيح اللغة والثيم،
@@ -35,6 +36,7 @@ export default function Topbar({ title, crumb }) {
         </div>
 
         <div className="topbar__actions">
+          <ContestTicker />
           <button
             className="topbar__search"
             type="button"

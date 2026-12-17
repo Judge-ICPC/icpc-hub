@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Brand from './Brand';
+import ContestTicker from './ContestTicker';
 import UserAvatar from './UserAvatar';
 import ThemeSwitch from './ThemeSwitch';
 import LanguageSwitch from './LanguageSwitch';
@@ -94,6 +95,7 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
           </nav>
 
           <div className="ps-nav__actions">
+            <ContestTicker />
             <button
               type="button"
               className="ps-nav__search"
