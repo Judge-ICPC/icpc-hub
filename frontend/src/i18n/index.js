@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import PATTERNS from './dict/patterns.js';
+import { GROUP_LOADERS, ROUTE_GROUPS } from './dict/layers.js';
 
 // قاموس الإنجليزي بيتحمّل عند الطلب: الواجهة اللي لغتها عربي مابتقراهوش خالص،
 // فمش من العدل تدفع ~٥٠ كيلوبايت (مضغوطة) على كل صفحة عشان لغة مش بتستخدمها.
@@ -16,7 +17,7 @@ export function loadDictionary() {
   if (dictPromise) return dictPromise;
   dictPromise = import('./dict/index.js')
     .then((mod) => {
-      EN_DICT = mod.EN_DICT ?? {};
+      Object.assign(EN_DICT, mod.EN_DICT ?? {});
       listeners.forEach((fn) => fn());
       return EN_DICT;
     })
@@ -26,6 +27,34 @@ export function loadDictionary() {
 
 export function dictionaryLoaded() {
   return Object.keys(EN_DICT).length > 0;
+}
+
+const loadedGroups = new Set();
+const wantedGroups = new Set();
+
+/**
+ * قاموس صفحة معيّنة: بيتحمّل قبل ما الصفحة ترسم، فالمستخدم الإنجليزي مابيشوفش
+ * نص عربي لمح البصر. الصفحات اللي مالهاش مدخل في layers.js بترجع فورًا.
+ */
+export function loadRouteDict(page) {
+  const groups = ROUTE_GROUPS[page] ?? [];
+  // الواجهة عربي؟ مفيش قاموس إنجليزي محتاجينه — بنفتكر الطلب بس، لو المستخدم
+  // حوّل للإنجليزي بعدين بنجيب اللي اتطلب.
+  if (!needsEnglishDict()) {
+    groups.forEach((g) => wantedGroups.add(g));
+    return Promise.resolve();
+  }
+  const pending = groups
+    .filter((g) => !loadedGroups.has(g))
+    .map(async (g) => {
+      const loader = GROUP_LOADERS[g];
+      if (!loader) return;
+      const mod = await loader();
+      Object.assign(EN_DICT, mod.default ?? {});
+      loadedGroups.add(g);
+    });
+  if (!pending.length) return Promise.resolve();
+  return Promise.all(pending).then(() => listeners.forEach((fn) => fn()));
 }
 
 // Arabic is the source key; English is the default interface language.
@@ -77,6 +106,21 @@ function commitLanguage(lang) {
     /* storage may be blocked; the switch still works for this visit */
   }
   applyDocument(lang);
+  // التحويل للإنجليزي بعد ما بدأنا بالعربي: القاموس بيتحمّل دلوقتي.
+  if (lang === 'en' && !dictionaryLoaded()) {
+    loadDictionary().then(() => {
+      const pending = [...wantedGroups].filter((g) => !loadedGroups.has(g));
+      return Promise.all(
+        pending.map(async (g) => {
+          const loader = GROUP_LOADERS[g];
+          if (!loader) return;
+          const mod = await loader();
+          Object.assign(EN_DICT, mod.default ?? {});
+          loadedGroups.add(g);
+        }),
+      );
+    });
+  }
   listeners.forEach((fn) => fn());
 }
 

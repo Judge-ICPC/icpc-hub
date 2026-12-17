@@ -11,7 +11,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { EN_DICT } from '../i18n/dict/index.js';
+import fsx from 'node:fs';
+import { EN_DICT as SHELL_DICT } from '../i18n/dict/index.js';
+
+// القاموس بقى طبقات: طبقة الهيكل + مجموعات بتتحمّل مع صفحاتها. الاختبار ده
+// بيسأل سؤال واحد: هل لكل نص ترجمة في مكان ما؟ (فين بالظبط بيتحقق في
+// i18n-routes.test.mjs.)
+const DICT_DIR = fileURLToPath(new URL('../i18n/dict/', import.meta.url));
+const ALL_GROUPS = {};
+for (const name of fsx.readdirSync(DICT_DIR)) {
+  if (!name.endsWith('.js') || ['index.js', 'patterns.js', 'layers.js'].includes(name)) continue;
+  const mod = await import(path.join(DICT_DIR, name));
+  Object.assign(ALL_GROUPS, mod.default ?? {});
+}
+const EN_DICT = { ...ALL_GROUPS, ...SHELL_DICT };
 import PATTERNS from '../i18n/dict/patterns.js';
 
 // fileURLToPath مش pathname: على ويندوز pathname بيبقى /C:/... ومتشفّر (non-ASCII)،

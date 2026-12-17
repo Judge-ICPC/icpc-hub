@@ -4,8 +4,11 @@ import Landing from './pages/Landing';
 import Login from './pages/Login';
 import AdminRoute from './components/AdminRoute';
 import RequireAuth from './components/RequireAuth';
-import { useT } from './i18n/index.js';
+import { loadRouteDict, useT } from './i18n/index.js';
 import { lazyWithRetry } from './lib/lazyChunk.js';
+
+// قاموس الصفحة بيتحمّل مع حزمتها: الصفحة ما بترسمش قبل ما نصوصها تكون موجودة.
+const route = (page, loader) => lazyWithRetry(() => loadRouteDict(page).then(loader));
 import CommandPalette from './components/CommandPalette';
 import DocumentTitle from './components/DocumentTitle';
 import RouteAnnouncer from './components/RouteAnnouncer';
@@ -13,39 +16,39 @@ import NotFoundPage from './pages/NotFoundPage';
 
 // الصفحة الرئيسية وتسجيل الدخول بيتحمّلوا مع أول تحميل، والباقي عند فتح صفحته
 // بس، عشان الحزمة الأولى تفضل صغيرة على الموبايل.
-const ProblemBank = lazyWithRetry(() => import('./pages/ProblemBank'));
-const ProblemSolve = lazyWithRetry(() => import('./pages/ProblemSolve'));
+const ProblemBank = route('ProblemBank', () => import('./pages/ProblemBank'));
+const ProblemSolve = route('ProblemSolve', () => import('./pages/ProblemSolve'));
 const CoachDashboard = lazyWithRetry(() => import('./pages/CoachDashboard'));
-const LiveContest = lazyWithRetry(() => import('./pages/LiveContest'));
+const LiveContest = route('LiveContest', () => import('./pages/LiveContest'));
 const Duel = lazyWithRetry(() => import('./pages/Duel'));
 const DuelRoom = lazyWithRetry(() => import('./pages/DuelRoom'));
-const Practice = lazyWithRetry(() => import('./pages/Practice'));
+const Practice = route('Practice', () => import('./pages/Practice'));
 const Review = lazyWithRetry(() => import('./pages/Review'));
-const PostMortem = lazyWithRetry(() => import('./pages/PostMortem'));
+const PostMortem = route('PostMortem', () => import('./pages/PostMortem'));
 const CfPostMortem = lazyWithRetry(() => import('./pages/CfPostMortem'));
-const TeamTraining = lazyWithRetry(() => import('./pages/TeamTraining'));
-const TeamMode = lazyWithRetry(() => import('./pages/TeamMode'));
+const TeamTraining = route('TeamTraining', () => import('./pages/TeamTraining'));
+const TeamMode = route('TeamMode', () => import('./pages/TeamMode'));
 const AdminIntegrity = lazyWithRetry(() => import('./pages/AdminIntegrity'));
 const AdminBalloons = lazyWithRetry(() => import('./pages/AdminBalloons'));
 const TeamLive = lazyWithRetry(() => import('./pages/TeamLive'));
-const Profile = lazyWithRetry(() => import('./pages/Profile'));
-const Leaderboard = lazyWithRetry(() => import('./pages/Leaderboard'));
-const Start = lazyWithRetry(() => import('./pages/Start'));
-const LearningPath = lazyWithRetry(() => import('./pages/LearningPath'));
-const PublicProfile = lazyWithRetry(() => import('./pages/PublicProfile'));
+const Profile = route('Profile', () => import('./pages/Profile'));
+const Leaderboard = route('Leaderboard', () => import('./pages/Leaderboard'));
+const Start = route('Start', () => import('./pages/Start'));
+const LearningPath = route('LearningPath', () => import('./pages/LearningPath'));
+const PublicProfile = route('PublicProfile', () => import('./pages/PublicProfile'));
 const Community = lazyWithRetry(() => import('./pages/Community'));
-const Submissions = lazyWithRetry(() => import('./pages/Submissions'));
-const SubmissionReview = lazyWithRetry(() => import('./pages/SubmissionReview'));
+const Submissions = route('Submissions', () => import('./pages/Submissions'));
+const SubmissionReview = route('SubmissionReview', () => import('./pages/SubmissionReview'));
 const AdminDashboard = lazyWithRetry(() => import('./pages/AdminDashboard'));
-const ForgotPassword = lazyWithRetry(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword'));
+const ForgotPassword = route('ForgotPassword', () => import('./pages/ForgotPassword'));
+const ResetPassword = route('ResetPassword', () => import('./pages/ResetPassword'));
 const ConfirmEmail = lazyWithRetry(() => import('./pages/ConfirmEmail'));
 const Terms = lazyWithRetry(() => import('./pages/Terms'));
 const Privacy = lazyWithRetry(() => import('./pages/Privacy'));
 const Security = lazyWithRetry(() => import('./pages/Security'));
-const SkillMap = lazyWithRetry(() => import('./pages/SkillMap'));
-const Numbers = lazyWithRetry(() => import('./pages/Numbers'));
-const Tools = lazyWithRetry(() => import('./pages/Tools'));
+const SkillMap = route('SkillMap', () => import('./pages/SkillMap'));
+const Numbers = route('Numbers', () => import('./pages/Numbers'));
+const Tools = route('Tools', () => import('./pages/Tools'));
 
 /**
  * لو وصل رابط استعادة كلمة المرور على مسار غير `/reset-password` وفيه التوكنات
