@@ -151,3 +151,13 @@ test('تسميات التنقّل كلها موجودة في طبقة الهيك
   const missing = [...new Set(labels)].filter((key) => shellDict[key] === undefined);
   assert.deepEqual(missing, [], `تسميات تنقّل من غير ترجمة في طبقة الهيكل: ${missing.join('، ')}`);
 });
+
+test('نصوص المقدمة (خطوات 01/02/03) موجودة في طبقة الهيكل', async () => {
+  const src = fs.readFileSync(path.join(SRC, 'components/IntroSequence.jsx'), 'utf8');
+  const shellDict = (await import('../i18n/dict/index.js')).EN_DICT;
+  // الخطوات بيانات في الكود (key: '…') وبتتحوّل وقت الرسم، فمش بيلقطها فحص t('…').
+  const keys = [...src.matchAll(/\{\s*index:\s*'[^']*',\s*key:\s*'([^']+)'\s*\}/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 3, 'خطوات المقدمة اتقرت');
+  const missing = keys.filter((key) => shellDict[key] === undefined);
+  assert.deepEqual(missing, [], `خطوات مقدمة من غير ترجمة في طبقة الهيكل: ${missing.join('، ')}`);
+});
