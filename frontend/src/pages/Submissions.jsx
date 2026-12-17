@@ -234,7 +234,7 @@ export default function Submissions() {
                   {r.points ? ` · ${r.points} ${t('نقطة')}` : ''}
                 </span>
                 <Link to={`/submissions/${r.id}`} className="btn btn--ghost btn--sm sb-row__detail">
-                  التفاصيل والمراجعات
+                  {t('التفاصيل والمراجعات')}
                 </Link>
               </span>
               <time className="sb-row__when" dateTime={r.iso}>
