@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { useT } from '../i18n/index.js';
 import { myTeam, teamLive } from '../lib/endpoints.js';
+import { viewState } from '../lib/viewState.js';
+import { shouldPollNow } from '../lib/polling.js';
 import '../styles/adminintegrity.css';
 
 /**
@@ -15,6 +17,7 @@ export default function TeamLive() {
   const [team, setTeam] = useState(null);
   const [board, setBoard] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const contestId = params.get('contest') ?? '';
 
   useEffect(() => {
@@ -24,21 +27,52 @@ export default function TeamLive() {
       .finally(() => setLoading(false));
   }, []);
 
+  // silent = تحديث في الخلفية: اللوحة القديمة تفضل ظاهرة بدل ما تتحول
+  // لـ«جاري التحميل…» كل نصف دقيقة.
   const load = useCallback(
-    (id) => {
+    (id, { silent = false } = {}) => {
       if (!id || !team?.id) return;
-      setLoading(true);
+      if (!silent) setLoading(true);
+      setError('');
       teamLive(team.id, id)
         .then((res) => setBoard(res))
-        .catch(() => setBoard(null))
-        .finally(() => setLoading(false));
+        // قبل كده كانت الشاشة بتفضل فاضية تمامًا لو الطلب فشل، والقائد مش
+        // عارف إذا كان الفريق مش شغال ولا اللوحة وقعت.
+        .catch(() => setError(t('مش قادر أجيب لوحة الفريق دلوقتي. جرّب «تحديث» بعد شوية.')))
+        .finally(() => {
+          if (!silent) setLoading(false);
+        });
     },
-    [team],
+    [team, t],
   );
 
   useEffect(() => {
     load(contestId);
   }, [contestId, load]);
+
+  // اللوحة دي «مين واقف على إيه دلوقتي» — من غير تحديث تلقائي القائد كان
+  // بياخد قرارات على صورة قديمة. كل ٣٠ ثانية، وبتقف والتاب في الخلفية.
+  useEffect(() => {
+    if (!contestId || !team?.id) return undefined;
+    const timer = setInterval(() => {
+      if (shouldPollNow()) load(contestId, { silent: true });
+    }, 30000);
+    const onVisible = () => {
+      if (shouldPollNow()) load(contestId, { silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [contestId, load, team]);
+
+  const view = viewState({
+    hasInput: Boolean(contestId),
+    loading,
+    error,
+    hasData: Boolean(board),
+  });
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
@@ -72,10 +106,21 @@ export default function TeamLive() {
               onBlur={(e) => setParam('contest', e.target.value.trim())}
             />
           </label>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => load(contestId)}
+            disabled={!contestId || !team?.id || loading}
+          >
+            {t('تحديث')}
+          </button>
         </div>
 
-        {loading && <p className="muted">{t('جاري التحميل…')}</p>}
         {!loading && !team && <p className="muted">{t('محتاج تكون في فريق عشان اللوحة تفتح.')}</p>}
+        {team && view === 'no_input' && <p className="muted">{t('اكتب رقم المسابقة عشان اللوحة تفتح.')}</p>}
+        {team && view === 'loading' && <p className="muted">{t('جاري التحميل…')}</p>}
+        {team && error && <p className="ai-error">{error}</p>}
+        {team && view === 'empty' && <p className="muted">{t('مفيش بيانات للمسابقة دي لسه.')}</p>}
 
         {board && (
           <>

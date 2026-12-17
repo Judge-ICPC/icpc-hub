@@ -1,5 +1,11 @@
 // لوحة الإدارة + صفحة 403
 export default {
+  'مش قادر أجيب لوحة الفريق دلوقتي. جرّب «تحديث» بعد شوية.':
+    'Cannot load the team board right now. Try "Refresh" in a moment.',
+  'اكتب رقم المسابقة عشان اللوحة تفتح.':
+    'Enter the contest id to open the board.',
+  'مفيش بيانات للمسابقة دي لسه.':
+    'No data for this contest yet.',
   'مش قادر أجيب تقرير الغش دلوقتي. جرّب «تحديث» بعد شوية.':
     'Cannot load the cheating report right now. Try "Refresh" in a moment.',
   'مفيش تقرير للمسابقة دي لسه.':
