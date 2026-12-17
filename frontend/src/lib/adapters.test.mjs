@@ -390,3 +390,47 @@ test('freezeClock: من غير تجميد أو مواعيد غلط → null', ()
   assert.equal(freezeClock({ endAt: 'نص مش تاريخ', freezeMinutes: 60 }), null);
   assert.equal(freezeClock({}), null);
 });
+
+// ---------------------------------------------------------------------------
+// سلسلة الأيام كانت بتتحسب بتوقيت جهاز المستخدم، فتسليم ١٢:٣٠ بالليل بتوقيت
+// القاهرة (٢٢:٣٠ UTC) كان بيتحسب يوم تاني على أي جهاز على UTC.
+// ---------------------------------------------------------------------------
+import { streakFrom, cairoDayKey } from './adapters.js';
+
+const sub = (iso, verdict = 'accepted') => ({ verdict, created_at: iso });
+
+test('cairoDayKey: منتصف الليل بالقاهرة = اليوم الجديد حتى لو UTC لسه اليوم اللي فات', () => {
+  assert.equal(cairoDayKey('2026-12-16T22:30:00Z'), '2026-12-17');
+  assert.equal(cairoDayKey('2026-12-16T21:00:00Z'), '2026-12-16');
+  assert.equal(cairoDayKey('نص مش تاريخ'), null);
+});
+
+test('سلسلة الأيام بتتحسب بتوقيت القاهرة مش بتوقيت الجهاز', () => {
+  const now = new Date('2026-12-17T10:00:00Z'); // ١٢:٠٠ ظهر القاهرة
+  // ١٧ و١٦ و١٥ ديسمبر بالقاهرة (الأول ٢٢:٣٠ UTC يوم ١٦)
+  const subs = [
+    sub('2026-12-16T22:30:00Z'), // ١٧ ديسمبر ١٢:٣٠ ص بالقاهرة
+    sub('2026-12-16T20:00:00Z'), // ١٦ ديسمبر ١٠:٠٠ م
+    sub('2026-12-15T19:00:00Z'), // ١٥ ديسمبر ٩:٠٠ م
+  ];
+  assert.equal(streakFrom(subs, now), 3);
+});
+
+test('السلسلة بتكمل لو مفيش تسليم النهاردة ولسه فيه إمبارح', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  assert.equal(streakFrom([sub('2026-12-16T09:00:00Z'), sub('2026-12-15T09:00:00Z')], now), 2);
+});
+
+test('يوم ناقص في النص بيقطع السلسلة', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  const subs = [sub('2026-12-17T08:00:00Z'), sub('2026-12-15T08:00:00Z')];
+  assert.equal(streakFrom(subs, now), 1);
+});
+
+test('التسليمات الغلط والتواريخ الغلط مش بتتحسب', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  assert.equal(streakFrom([sub('2026-12-17T08:00:00Z', 'wrong_answer')], now), 0);
+  assert.equal(streakFrom([sub('مش تاريخ'), sub('2026-12-17T08:00:00Z')], now), 1);
+  assert.equal(streakFrom([], now), 0);
+  assert.equal(streakFrom(null, now), 0);
+});
