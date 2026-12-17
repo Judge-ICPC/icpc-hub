@@ -125,6 +125,20 @@ test('تحويل التاريخ للفورم وبرجوع', () => {
   assert.equal(fromDateTimeLocal(''), null);
 });
 
+test('فورم وقت المسابقة بساعة القاهرة مش بساعة الجهاز', () => {
+  // ٤:٠٠ م UTC = ٦:٠٠ م القاهرة في الشتا — الفورم لازم يوري ١٨:٠٠.
+  assert.equal(toDateTimeLocal('2026-12-20T16:00:00.000Z'), '2026-12-20T18:00');
+  // والكتابة العكسية: ٦:٠٠ م القاهرة = ٤:٠٠ م UTC.
+  assert.equal(fromDateTimeLocal('2026-12-20T18:00'), '2026-12-20T16:00:00.000Z');
+  // الصيف (التوقيت الصيفي في مصر +٣): ٩:٠٠ ص UTC = ١٢:٠٠ م القاهرة.
+  assert.equal(toDateTimeLocal('2026-07-10T09:00:00.000Z'), '2026-07-10T12:00');
+  assert.equal(fromDateTimeLocal('2026-07-10T12:00'), '2026-07-10T09:00:00.000Z');
+  // نفس اللحظة بترجع زي ما هي لو عدّت على الفورم (مفيش انزياح ساعتين).
+  for (const iso of ['2026-12-20T16:00:00.000Z', '2026-07-10T09:00:00.000Z', '2026-01-01T00:00:00.000Z']) {
+    assert.equal(fromDateTimeLocal(toDateTimeLocal(iso)), iso);
+  }
+});
+
 test('contestFormBody: الإنشاء بيبعت slug والتعديل لأ', () => {
   const form = {
     slug: 'judgecraft-2026',

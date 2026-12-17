@@ -8,6 +8,42 @@
 
 const AR_DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 
+/**
+ * توقيت المنصة: كل وقت أو يوم بيتعرض بيتحسب بتوقيت القاهرة، مش بتوقيت جهاز
+ * اللي بيتفرّج. جهاز متظبّط على UTC (أو مسافر برّه مصر) غير كده بيشوف «أمس»
+ * على حاجة اتعملت النهارده، وساعة مختلفة عن العدّاد اللي جنبها.
+ */
+export const CAIRO_TZ = 'Africa/Cairo';
+
+const cairoClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CAIRO_TZ,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const cairoStamp = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CAIRO_TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const partsOf = (fmt, date) => Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));
+
+/** تاريخ ووقت بتوقيت القاهرة: "2026-12-17 23:05". */
+export function cairoDateTime(iso) {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  const p = partsOf(cairoStamp, date);
+  const hh = String(Number(p.hour) % 24).padStart(2, '0');
+  return `${p.year}-${p.month}-${p.day} ${hh}:${p.minute}`;
+}
+
 export const DIFFICULTY_AR = { Easy: 'سهل', Medium: 'متوسط', Hard: 'صعب' };
 
 /** قوائم ثابتة للعرض: مواضيع البنك، مستويات الصعوبة، ومواضيع متابعة المدرب. */
@@ -23,22 +59,25 @@ export function initials(name) {
 }
 
 function clockOf(date) {
-  const h24 = date.getHours();
+  const p = partsOf(cairoClock, date);
+  const h24 = Number(p.hour) % 24;
   const h12 = h24 % 12 || 12;
-  return `${h12}:${String(date.getMinutes()).padStart(2, '0')} ${h24 < 12 ? 'ص' : 'م'}`;
+  return `${h12}:${p.minute} ${h24 < 12 ? 'ص' : 'م'}`;
 }
 
-/** "اليوم 8:42 م" / "أمس 11:20 م" / "منذ 3 أيام" */
-export function whenLabel(iso) {
+/**
+ * "اليوم 8:42 م" / "أمس 11:20 م" / "منذ 3 أيام" — اليوم والساعة بتوقيت القاهرة.
+ *
+ * now اختياري عشان التستات تثبّت اللحظة.
+ */
+export function whenLabel(iso, now = new Date()) {
   if (!iso) return '—';
   const date = new Date(iso);
-  const now = new Date();
   if (Number.isNaN(date.getTime())) return '—';
-  const day = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  if (day(date) === day(now)) return `اليوم ${clockOf(date)}`;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (day(date) === day(yesterday)) return `أمس ${clockOf(date)}`;
+  const key = cairoDayKey(date);
+  if (!key) return '—';
+  if (key === cairoDayKey(now)) return `اليوم ${clockOf(date)}`;
+  if (key === previousDayKey(cairoDayKey(now))) return `أمس ${clockOf(date)}`;
   const days = Math.max(1, Math.round((now - date) / 86400000));
   return days <= 30 ? `منذ ${days} يوم` : `منذ ${Math.round(days / 30)} شهر`;
 }
@@ -89,15 +128,6 @@ export const minutesToClock = (minutes) => {
  * بتوقيت القاهرة — رقمين مختلفين لنفس اللحظة. تثبيت التوقيت على القاهرة بيخلّي
  * الليبل والعدّاد متطابقين لأي حد، ومطابقين لإعلان الهاكاثون نفسه.
  */
-export const CAIRO_TZ = 'Africa/Cairo';
-
-const cairoClock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: CAIRO_TZ,
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
-
 /**
  * ساعة الحيط بتوقيت القاهرة لأي وقت (مش وقت المسابقة بس).
  *

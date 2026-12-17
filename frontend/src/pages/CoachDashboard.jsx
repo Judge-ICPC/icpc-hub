@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import Sparkline from '../components/Sparkline';
-import { teamFromApi } from '../lib/adapters.js';
+import { teamFromApi, cairoTimeLabel } from '../lib/adapters.js';
 import { createTeam, joinTeam, myTeam } from '../lib/endpoints.js';
 import { createTeamBody, inviteCodeError, normaliseInviteCode, teamNameError } from '../lib/teams.js';
 import { useResource } from '../lib/hooks.js';
@@ -346,10 +346,8 @@ export default function CoachDashboard() {
       avg: Math.round(members.reduce((sum, m) => sum + (m.mastery?.[topic] ?? 0), 0) / Math.max(members.length, 1)),
     }))
     .sort((a, b) => a.avg - b.avg)[0];
-  const updatedAt = new Date();
-  const updatedLabel = `${updatedAt.getHours() % 12 || 12}:${String(updatedAt.getMinutes()).padStart(2, '0')} ${
-    updatedAt.getHours() < 12 ? t('ص') : t('م')
-  }`;
+  // «آخر تحديث» بتوقيت القاهرة زي باقي المنصة، مش بتوقيت جهاز المدرب.
+  const updatedLabel = cairoTimeLabel(new Date().toISOString());
 
   return (
     <AppShell title={t(pageTitle)} crumb={t(pageTitle)}>

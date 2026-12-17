@@ -439,7 +439,7 @@ test('التسليمات الغلط والتواريخ الغلط مش بتتح�
 // «أول حل» في المسابقة كان بيتقارن كنص، فمسابقة ٥ أيام (أكتر من ١٠٠ ساعة)
 // كانت بتسمّي الفريق الغلط أول حل.
 // ---------------------------------------------------------------------------
-import { clockMinutes, cairoTimeLabel } from './adapters.js';
+import { clockMinutes, cairoTimeLabel, whenLabel, cairoDateTime } from './adapters.js';
 
 test('clockMinutes: تحويل وقت العرض لدقايق رقميّة', () => {
   assert.equal(clockMinutes('00:30'), 30);
@@ -489,4 +489,28 @@ test('cairoTimeLabel: أي وقت بيتعرض بتوقيت القاهرة', () 
   assert.equal(cairoTimeLabel('2026-12-17T21:05:00Z'), '11:05 م');
   assert.equal(cairoTimeLabel(null), '—');
   assert.equal(cairoTimeLabel('مش تاريخ'), '—');
+});
+
+test('whenLabel: اليوم والساعة بتوقيت القاهرة مش بتوقيت الجهاز', () => {
+  // «دلوقتي» ثابتة: ١ ديسمبر ٢٠٢٦، ١١:٣٠ م بتوقيت القاهرة (٢١:٣٠ UTC).
+  const now = new Date('2026-12-01T21:30:00Z');
+  assert.equal(whenLabel('2026-12-01T21:05:00Z', now), 'اليوم 11:05 م');
+  assert.equal(whenLabel('2026-11-30T21:30:00Z', now), 'أمس 11:30 م');
+  assert.equal(whenLabel('2026-11-29T12:00:00Z', now), 'منذ 2 يوم');
+  assert.equal(whenLabel(null, now), '—');
+  assert.equal(whenLabel('مش تاريخ', now), '—');
+});
+
+test('whenLabel: يوم القاهرة مش يوم UTC', () => {
+  // ١٢:٣٠ ص بتوقيت القاهرة يوم ١ ديسمبر، ولسه ٣٠ نوفمبر على جهاز UTC.
+  const now = new Date('2026-11-30T22:30:00Z');
+  assert.equal(whenLabel('2026-11-30T22:05:00Z', now), 'اليوم 12:05 ص');
+  assert.equal(whenLabel('2026-11-30T20:30:00Z', now), 'أمس 10:30 م');
+});
+
+test('cairoDateTime: تاريخ ووقت بتوقيت القاهرة', () => {
+  assert.equal(cairoDateTime('2026-12-17T21:05:00Z'), '2026-12-17 23:05');
+  assert.equal(cairoDateTime('2026-12-17T22:30:00Z'), '2026-12-18 00:30');
+  assert.equal(cairoDateTime(null), '—');
+  assert.equal(cairoDateTime('مش تاريخ'), '—');
 });

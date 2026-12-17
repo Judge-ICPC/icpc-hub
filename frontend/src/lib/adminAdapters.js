@@ -3,6 +3,7 @@
  * كلها دوال نقية (مفيش fetch ولا React) عشان تتختبر لوحدها.
  */
 import { problemCode } from './problemCode.js';
+import { CAIRO_TZ } from './adapters.js';
 
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
 
@@ -80,20 +81,56 @@ export function contestRowsFromApi(payload) {
   }));
 }
 
-/** ISO → قيمة <input type="datetime-local"> بالتوقيت المحلي. */
+/**
+ * فورم وقت المسابقة بيقرا ويكتب بساعة القاهرة، مش بساعة جهاز اللي بيملاه.
+ *
+ * ليه؟ الليبلات كلها في المنصة بتوقيت القاهرة، والفورم كان بياخد ساعة الجهاز:
+ * أدمن أو مدرب جهازه على UTC كان بيكتب «٦:٠٠ م» ويحفظ، فالمسابقة تبدأ ٨:٠٠ م
+ * بتوقيت القاهرة — فرق ساعتين من غير ما حد ياخد باله. الفورم بقى بنفس ساعة
+ * العرض، فالرقم اللي بيتكتب هو نفسه اللي بيظهر في الجدول وفي صفحة المسابقة.
+ */
+const cairoWall = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CAIRO_TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const cairoWallParts = (date) =>
+  Object.fromEntries(cairoWall.formatToParts(date).map((p) => [p.type, p.value]));
+
+/** فرق القاهرة عن UTC بالمللي ثانية في اللحظة دي (بيتغيّر مع التوقيت الصيفي). */
+function cairoOffsetMs(ms) {
+  const p = cairoWallParts(new Date(ms));
+  const wall = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute));
+  return Math.round((wall - ms) / 60000) * 60000;
+}
+
+/** ISO → قيمة <input type="datetime-local"> بساعة القاهرة. */
 export function toDateTimeLocal(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const p = cairoWallParts(d);
+  const hh = String(Number(p.hour) % 24).padStart(2, '0');
+  return `${p.year}-${p.month}-${p.day}T${hh}:${p.minute}`;
 }
 
-/** قيمة <input type="datetime-local"> → ISO UTC، أو null لو مش صالحة. */
+/** قيمة <input type="datetime-local"> (ساعة القاهرة) → ISO UTC، أو null لو مش صالحة. */
 export function fromDateTimeLocal(value) {
   if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString();
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value));
+  if (!m) return null;
+  const [year, month, day, hour, minute] = m.slice(1, 6).map(Number);
+  const wall = Date.UTC(year, month - 1, day, hour, minute);
+  // مرور واحد زيادة بيغطي لحظة تغيير التوقيت الصيفي
+  const offset = cairoOffsetMs(wall);
+  let ts = wall - offset;
+  const fixed = cairoOffsetMs(ts);
+  if (fixed !== offset) ts = wall - fixed;
+  return new Date(ts).toISOString();
 }
 
 /** جسم إنشاء/تعديل مسابقة. التعديل مابيبعتش الـ slug (مش بيتغيّر). */
