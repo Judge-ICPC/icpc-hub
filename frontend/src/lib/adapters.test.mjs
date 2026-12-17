@@ -434,3 +434,33 @@ test('التسليمات الغلط والتواريخ الغلط مش بتتح�
   assert.equal(streakFrom([], now), 0);
   assert.equal(streakFrom(null, now), 0);
 });
+
+// ---------------------------------------------------------------------------
+// «أول حل» في المسابقة كان بيتقارن كنص، فمسابقة ٥ أيام (أكتر من ١٠٠ ساعة)
+// كانت بتسمّي الفريق الغلط أول حل.
+// ---------------------------------------------------------------------------
+import { clockMinutes } from './adapters.js';
+
+test('clockMinutes: تحويل وقت العرض لدقايق رقميّة', () => {
+  assert.equal(clockMinutes('00:30'), 30);
+  assert.equal(clockMinutes('100:30'), 6030);
+  assert.equal(clockMinutes('121:00'), 7260);
+  assert.equal(clockMinutes('01:02:30'), 62.5);
+  assert.equal(clockMinutes(''), Number.POSITIVE_INFINITY);
+  assert.equal(clockMinutes(null), Number.POSITIVE_INFINITY);
+  assert.equal(clockMinutes('مش وقت'), Number.POSITIVE_INFINITY);
+});
+
+test('أول حل بيتحدد بالوقت الرقمي مش بالنص في مسابقة طويلة', () => {
+  const board = {
+    contest: { id: 'c1', slug: 'long', name: 'خمس أيام', start_time: '2026-12-15T00:00:00Z', end_time: '2026-12-20T02:00:00Z' },
+    columns: ['A'],
+    rows: [
+      { rank: 2, team: 'فريق متأخر', solved: 1, penalty: 6030, team_id: 't2', cells: { A: { status: 'solved', attempts: 1, display: '100:30' } } },
+      { rank: 1, team: 'فريق أسرع', solved: 1, penalty: 5940, team_id: 't1', cells: { A: { status: 'solved', attempts: 1, display: '99:00' } } },
+    ],
+  };
+  const view = contestFromApi({ detail: { problems: [{ code: 'A', slug: 'a', title: 'أ' }] }, board });
+  assert.equal(view.problemList[0].first.team, 'فريق أسرع');
+  assert.equal(view.problemList[0].first.time, '99:00');
+});

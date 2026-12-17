@@ -350,6 +350,21 @@ function penaltyFromCost(cost) {
 
 /* ============ المحاكاة الحية ============ */
 
+/**
+ * «HH:MM» أو «HH:MM:SS» → دقايق (رقم) عشان نقارن أوقات الحل بالعِلم مش كنص.
+ *
+ * المقارنة النصية كانت بتغلط في المسابقات الطويلة: «100:30» تطلع أصغر من
+ * «99:00» لأن «1» أصغر من «9»، فمسابقة ٥ أيام (١٢٢ ساعة) كانت بتسمّي الفريق
+ * الغلط «أول حل» في المسألة. أي نص مش وقت معروف بيرجع Infinity (آخر الترتيب).
+ */
+export function clockMinutes(value) {
+  const match = /^\s*(\d{1,4}):(\d{1,2})(?::(\d{1,2}))?\s*$/.exec(String(value ?? ''));
+  if (!match) return Number.POSITIVE_INFINITY;
+  const [, hours, minutes, seconds] = match;
+  return Number(hours) * 60 + Number(minutes) + (seconds ? Number(seconds) / 60 : 0);
+}
+
+
 export function contestFromApi({ detail, board, feed, myTeamId }) {
   const contest = { ...detail?.contest, ...board?.contest };
   const apiProblems = detail?.problems ?? [];
@@ -383,7 +398,7 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
     const solvedBy = rows.filter((r) => r.cells[code]?.status === 'solved');
     const first = solvedBy
       .slice()
-      .sort((a, b) => String(a.cells[code].time).localeCompare(String(b.cells[code].time)))[0];
+      .sort((a, b) => clockMinutes(a.cells[code].time) - clockMinutes(b.cells[code].time))[0];
     return {
       code,
       slug: meta?.slug ?? null,
