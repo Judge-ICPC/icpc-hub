@@ -33,3 +33,24 @@ export function inviteCodeError(code) {
   if (value.length > 64) return 'invite_code_too_long';
   return null;
 }
+
+/**
+ * مسح الفريق — نفس شرط السيرفر: اسم الفريق بالظبط في confirm (بعد trim، من
+ * غير حساسية لحالة الحروف). التحقق هنا بيوفر رحلة شبكة وبيمنع مسح بالغلط.
+ */
+export function deleteTeamConfirmError(confirm, teamName) {
+  const typed = String(confirm ?? '').trim();
+  if (!typed) return 'confirm_required';
+  const want = String(teamName ?? '').trim().toLowerCase();
+  if (!want) return 'confirm_mismatch';
+  if (typed.toLowerCase() !== want) return 'confirm_mismatch';
+  return null;
+}
+
+/**
+ * مين اللي بيشوف زرار مسح الفريق؟ صاحب الفريق (أو أدمن) بس — والسيرفر بيقول
+ * ده في viewer_role. العضو العادي بيشوف لوحة أرقامه هو، مش أدوات الفريق.
+ */
+export function canDeleteTeamFromUi(viewerRole) {
+  return viewerRole === 'coach';
+}

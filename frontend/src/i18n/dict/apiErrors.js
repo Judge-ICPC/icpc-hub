@@ -40,4 +40,11 @@ export default {
   'التسليم اتسجل وجاري التصحيح': 'The submission is recorded and being judged',
   'مراجعة الكود مش متاحة دلوقتي — جرّب تاني بعد شوية.':
     'Code review is not available right now — try again in a moment.',
+
+  // مسح الفريق (DELETE /api/teams/:id و DELETE /api/admin/teams/:id).
+  'الفريق مش موجود': 'That team does not exist',
+  'مسح الفريق لصاحب الفريق أو الأدمن بس': 'Only the team owner or an admin can delete a team',
+  'أدمن بس': 'Admins only',
+  'اكتب اسم الفريق في confirm عشان نتأكد إنك قاصد':
+    'Type the team name in confirm so we know you mean it',
 };

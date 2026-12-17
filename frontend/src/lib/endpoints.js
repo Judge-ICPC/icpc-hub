@@ -295,6 +295,9 @@ export const myTeam = () => api.get('/api/teams/mine');
 // إنشاء فريق (مدرب/أدمن) والانضمام بكود الدعوة (أي حساب مسجّل).
 export const createTeam = (payload) => api.post('/api/teams', payload);
 export const joinTeam = (inviteCode) => api.post('/api/teams/join', { invite_code: inviteCode });
+/** مسح الفريق: السيرفر بيطلب اسم الفريق في confirm، وبيرفض لو عنده مسابقات مسجلة. */
+export const deleteTeam = (teamId, { confirm } = {}) =>
+  api.del(`/api/teams/${encodeURIComponent(teamId)}`, { body: { confirm } });
 
 /* ============ وضع الفريق: مسابقات داخلية ============ */
 

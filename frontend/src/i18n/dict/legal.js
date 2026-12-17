@@ -52,6 +52,7 @@ export default {
     'Removes your account, all your submissions and your team membership. This step is final and cannot be undone.',
   'لو عندك فريق كمدرب، لازم تحذفه أو تنقل ملكيته الأول قبل حذف الحساب.':
     'If you coach a team, delete it or hand it over first, then delete your account.',
+  'افتح صفحة فريقي': 'Open my team page',
   'كلمة المرور': 'Password',
   'اكتب DELETE للتأكيد': 'Type DELETE to confirm',
   'احذف الحساب نهائيًا': 'Delete my account for good',
