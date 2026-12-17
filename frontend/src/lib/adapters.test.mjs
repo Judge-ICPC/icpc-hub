@@ -464,3 +464,22 @@ test('أول حل بيتحدد بالوقت الرقمي مش بالنص في م
   assert.equal(view.problemList[0].first.team, 'فريق أسرع');
   assert.equal(view.problemList[0].first.time, '99:00');
 });
+
+test('كارت حالة المسائل بيقول حالتي أنا في كل مسألة (مش مجموع الفرق بس)', () => {
+  const board = {
+    contest: { id: 'c1', slug: 'c', name: 'جولة', start_time: '2026-12-15T00:00:00Z', end_time: '2026-12-15T02:00:00Z' },
+    columns: ['A', 'B', 'C'],
+    rows: [
+      { rank: 1, team: 'فريقي', solved: 1, penalty: 20, team_id: 't1', cells: { A: { status: 'solved', attempts: 1, display: '00:20' }, B: { status: 'tried', attempts: 2 } } },
+      { rank: 2, team: 'فريق تاني', solved: 0, penalty: 0, team_id: 't2', cells: { A: { status: 'solved', attempts: 3, display: '00:50' } } },
+    ],
+  };
+  const detail = { problems: [{ code: 'A', slug: 'a', title: 'أ' }, { code: 'B', slug: 'b', title: 'ب' }, { code: 'C', slug: 'c', title: 'ج' }] };
+  const mine = contestFromApi({ detail, board, myTeamId: 't1' });
+  const byCode = Object.fromEntries(mine.problemList.map((p) => [p.code, p.mine]));
+  assert.deepEqual(byCode, { A: 'solved', B: 'tried', C: 'untried' });
+
+  // من غير فريق (زائر/فردي): مفيش حالة شخصية
+  const none = contestFromApi({ detail, board, myTeamId: null });
+  assert.deepEqual(none.problemList.map((p) => p.mine), [null, null, null]);
+});
