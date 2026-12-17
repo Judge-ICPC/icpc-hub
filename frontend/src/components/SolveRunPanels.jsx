@@ -3,7 +3,7 @@ import { useT } from '../i18n/index.js';
 import { IconCheck } from './Icons';
 
 /** زرار نسخ بخطوة واحدة: «نسخ» ← «تم النسخ ✓» لثانيتين. */
-export function CopyButton({ text, className = '' }) {
+export function CopyButton({ text, className = '', label = null, doneLabel = null }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
@@ -35,7 +35,7 @@ export function CopyButton({ text, className = '' }) {
 
   return (
     <button type="button" className={`copy-btn ${copied ? 'copy-btn--done' : ''} ${className}`.trim()} onClick={copy}>
-      {copied ? t('تم النسخ ✓') : t('نسخ')}
+      {copied ? doneLabel ?? t('تم النسخ ✓') : label ?? t('نسخ')}
     </button>
   );
 }

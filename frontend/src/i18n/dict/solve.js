@@ -1,5 +1,7 @@
 // حل المسألة
 export default {
+  'انسخ لينك المسألة': 'Copy problem link',
+  'اتنسخ ✓': 'Link copied ✓',
   'نبّهني بالنتيجة': 'Notify me',
   'التنبيه شغال': 'Alerts on',
   'إشعار لما التصحيح يخلص وانت في تاب تاني': 'Notify me when judging finishes while you are in another tab',
