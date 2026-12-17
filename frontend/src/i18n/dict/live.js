@@ -63,4 +63,8 @@ export default {
   'حليت إيه، ضيّعت وقتك فين، وأنهي مواضيع تذاكرها بعدين — كله في صفحة تحليل بعد المسابقة.':
     'What you solved, where you lost time, and which topics to study next - all on the post-contest breakdown page.',
   'افتح تحليل المسابقة': 'Open the breakdown',
+  'مسألة {c}': 'Problem {c}',
+  'مسألة {c}: محلولة عند {time}': 'Problem {c}: solved at {time}',
+  'مسألة {c}: {n} محاولات من غير حل': 'Problem {c}: {n} attempts without a solve',
+  'مسألة {c}: ماتفتحتش': 'Problem {c}: not opened yet',
 };
