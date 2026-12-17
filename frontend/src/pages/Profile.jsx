@@ -202,16 +202,18 @@ export default function Profile() {
     announcements = [],
     contests = [],
   } = data;
+  // الاسم ممكن يكون فاضي (حساب لسه ماكتبش اسمه) — النص البديل بيتحوّل مع اللغة.
+  const displayName = user.name || t('مستخدم');
   const totalActive = activityGrid.flat().filter((v) => v > 0).length;
   const doneGoals = weeklyPlan.filter((w) => w.value >= 100).length;
 
   return (
     <AppShell title={t('ملفي الشخصي')} crumb="ملفي الشخصي">
       <div className="profile-head">
-        <UserAvatar src={user.avatarUrl} name={user.name} size="lg" />
+        <UserAvatar src={user.avatarUrl} name={displayName} size="lg" />
         <div>
           <div className="row" style={{ gap: 10 }}>
-            <h1 className="profile-head__name">{user.name}</h1>
+            <h1 className="profile-head__name">{displayName}</h1>
             <span className="badge badge--live">{t(user.role)}</span>
             {user.handle && (
               <span className="num muted" dir="ltr" style={{ fontSize: 13 }}>
@@ -270,7 +272,7 @@ export default function Profile() {
           </div>
           <div className="card__body">
             <div className="profile-edit__avatar">
-              <UserAvatar src={draft.avatar_url} name={draft.name || user.name} size="lg" />
+              <UserAvatar src={draft.avatar_url} name={draft.name || displayName} size="lg" />
               <input
                 ref={fileRef}
                 type="file"

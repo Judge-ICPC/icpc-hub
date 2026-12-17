@@ -395,7 +395,7 @@ test('freezeClock: من غير تجميد أو مواعيد غلط → null', ()
 // سلسلة الأيام كانت بتتحسب بتوقيت جهاز المستخدم، فتسليم ١٢:٣٠ بالليل بتوقيت
 // القاهرة (٢٢:٣٠ UTC) كان بيتحسب يوم تاني على أي جهاز على UTC.
 // ---------------------------------------------------------------------------
-import { streakFrom, cairoDayKey } from './adapters.js';
+import { streakFrom, cairoDayKey, profileFromApi } from './adapters.js';
 
 const sub = (iso, verdict = 'accepted') => ({ verdict, created_at: iso });
 
@@ -513,4 +513,12 @@ test('cairoDateTime: تاريخ ووقت بتوقيت القاهرة', () => {
   assert.equal(cairoDateTime('2026-12-17T22:30:00Z'), '2026-12-18 00:30');
   assert.equal(cairoDateTime(null), '—');
   assert.equal(cairoDateTime('مش تاريخ'), '—');
+});
+
+test('profileFromApi: الاسم الفاضي بيفضل فاضي عشان الصفحة تحط النص البديل المترجم', () => {
+  const data = profileFromApi({ profile: { id: 'u1', handle: 'moataz' }, mine: { items: [] }, list: { items: [] } });
+  // لو الاسم رجع «مستخدم» جاهز، الصفحة بتعرضه زي ما هو في واجهة إنجليزي.
+  assert.equal(data.user.name, '');
+  const named = profileFromApi({ profile: { id: 'u1', name: 'Moataz Mohamed' }, mine: { items: [] }, list: { items: [] } });
+  assert.equal(named.user.name, 'Moataz Mohamed');
 });

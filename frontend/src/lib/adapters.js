@@ -688,7 +688,8 @@ export function profileFromApi({ profile, mine, list, board, team }) {
 
   return {
     user: {
-      name: profile?.name ?? 'مستخدم',
+      // الاسم الفاضي بيتعوّض وقت الرسم بـt('مستخدم')، عشان يتحوّل مع اللغة.
+      name: profile?.name ?? '',
       handle: profile?.handle || '',
       initials: initials(profile?.name),
       avatarUrl: profile?.avatar_url || null,
