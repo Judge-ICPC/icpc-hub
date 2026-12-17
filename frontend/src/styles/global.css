@@ -3350,6 +3350,23 @@ html[data-vt='lang']::view-transition-new(root) {
   line-height: 1.7;
 }
 
+.admin-queue__list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-queue__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
 .admin-tab {
   border: 0;
   background: transparent;

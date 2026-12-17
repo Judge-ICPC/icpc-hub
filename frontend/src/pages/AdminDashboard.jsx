@@ -4,7 +4,8 @@ import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import { useT } from '../i18n/index.js';
 import { IconCheck, IconEye, IconLock, IconPlus, IconShield } from '../components/Icons';
-import { adminCreateContest, adminGetProblem, adminListContests, adminListProblems, adminListUsers, adminSetContestProblems, adminSetUserRole, adminVerifyUserEmail, adminUpdateContest, adminUpdateProblem, adminJudgePending } from '../lib/endpoints.js';
+import { recheckNotice } from '../lib/adminQueue.js';
+import { adminCreateContest, adminGetProblem, adminListContests, adminListProblems, adminListUsers, adminSetContestProblems, adminSetUserRole, adminVerifyUserEmail, adminUpdateContest, adminUpdateProblem, adminJudgePending, recheckSubmission } from '../lib/endpoints.js';
 import { currentUser } from '../lib/session.js';
 import {
   contestFormError,
@@ -50,6 +51,7 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState({ items: [], pending: 0 });
   // طابور التصحيح: فشل الطلب مايوقفش اللوحة، بس بيبان إننا مش عارفين الحالة.
   const [judgeQueue, setJudgeQueue] = useState(null);
+  const [queueBusyId, setQueueBusyId] = useState(null);
   const [usersQuery, setUsersQuery] = useState('');
   const meId = currentUser()?.id;
   const [query, setQuery] = useState('');
@@ -79,6 +81,30 @@ export default function AdminDashboard() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // إعادة تصحيح تسليم واقف: نفس الـendpoint اللي الطالب بيستخدمه، والأدمن
+  // مسموح له على أي تسليم. بنعرض نتيجة الطلب بدل ما نسيب الزرار صامت.
+  const recheck = async (id) => {
+    setQueueBusyId(id);
+    setNotice(null);
+    setError(null);
+    try {
+      const result = await recheckSubmission(id);
+      const note = recheckNotice(result);
+      setNotice(
+        note.kind === 'judged'
+          ? t('التسليم اتصحح: {v}', { v: note.verdict })
+          : note.kind === 'claimed-elsewhere'
+            ? t('حد تاني واخد التسليم ده دلوقتي — استنى النتيجة.')
+            : t('التسليم اتاخد للتصحيح تاني.'),
+      );
+      setJudgeQueue(await adminJudgePending().catch(() => null));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setQueueBusyId(null);
+    }
+  };
 
   const run = async (action, successMessage) => {
     setBusy(true);
@@ -280,6 +306,25 @@ export default function AdminDashboard() {
             <>
               <strong>{t('طابور التصحيح واقف: {n} تسليم مستني من {m} دقيقة.', { n: judgeQueue.stuck, m: judgeQueue.oldestMinutes })}</strong>{' '}
               {t('صاحب التسليم يقدر يطلب إعادة تصحيح من سجل تسليماته، وده بياخده تاني على طول.')}
+              <ul className="admin-queue__list">
+                {(judgeQueue.items ?? []).slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <span>
+                      {t('من {m} دقيقة', { m: item.minutes })}
+                      {item.claimed ? ` · ${t('محجوز')}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      disabled={queueBusyId === item.id}
+                      onClick={() => recheck(item.id)}
+                    >
+                      {queueBusyId === item.id ? <span className="spinner" /> : null}
+                      {t('أعد التصحيح')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </>
           ) : (
             <>{t('فيه {n} تسليم بيتصحح دلوقتي، أقدمهم من {m} دقيقة.', { n: judgeQueue.pending, m: judgeQueue.oldestMinutes })}</>
