@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { userLeaderboard, teamLeaderboard, pickHandleMatch, filterBoardRows } from '../src/lib/ranking.js';
+import { userLeaderboard, teamLeaderboard, pickHandleMatch, filterBoardRows, viewerRow } from '../src/lib/ranking.js';
 
 test('ترتيب الطلاب: مسائل مختلفة مش عدد تسليمات', () => {
   const submissions = [
@@ -110,4 +110,16 @@ test('تشكيل عربي أو تطويل في الاسم ما يمنعش الم
 
 test('بحث مش موجود بيرجّع قايمة فاضية', () => {
   assert.deepEqual(filterBoardRows(boardRows, 'zzz'), []);
+});
+
+test('صف المستخدم في الترتيب بيفضل معروف لو بره الصفحة', () => {
+  const rows = [
+    { user_id: 'u1', rank: 1, points: 400, solved: 4, handle: 'a', name: 'A' },
+    { user_id: 'u2', rank: 234, points: 100, solved: 1, handle: 'moataz', name: 'Moataz' },
+  ];
+  assert.deepEqual(viewerRow(rows, 'u2'), { rank: 234, points: 100, solved: 1, handle: 'moataz', name: 'Moataz' });
+  assert.equal(viewerRow(rows, 'nobody'), null, 'لسه مش في الترتيب');
+  assert.equal(viewerRow(rows, null), null);
+  assert.equal(viewerRow([], 'u2'), null);
+  assert.equal(viewerRow([null, { user_id: 'u2', rank: 5 }], 'u2').points, 0, 'حقول ناقصة بتترجع أصفار');
 });

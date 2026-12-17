@@ -56,6 +56,16 @@
   flex-direction: column;
 }
 
+.board-me-note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #2ee6a8) 12%, transparent);
+  color: var(--text, #e8e8ef);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .board-row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 90px 80px 60px;

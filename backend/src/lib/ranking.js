@@ -233,3 +233,23 @@ export function filterBoardRows(rows, query) {
     return name.includes(needle) || handle.includes(needle);
   });
 }
+
+/**
+ * صف المستخدم في الترتيب العام، حتى لو بره الصفحة اللي بتتعرض.
+ *
+ * اللوحة بترجّع أول N صف بس؛ الطالب اللي مركزه ٢٣٤ من ٩٠٠ ماكانش عنده أي
+ * طريقة يعرف موقفه غير إنه يدوّر في الصفحات. الدالة دي نقيّة: بتاخد الصفوف
+ * المرتّبة كاملة وبترجّع صف صاحب الجلسة أو null لو لسه مش في الترتيب.
+ */
+export function viewerRow(rows = [], userId = null) {
+  if (!userId) return null;
+  const row = (rows ?? []).find((item) => item && item.user_id === userId);
+  if (!row) return null;
+  return {
+    rank: row.rank ?? null,
+    points: row.points ?? 0,
+    solved: row.solved ?? 0,
+    handle: row.handle ?? null,
+    name: row.name ?? null,
+  };
+}

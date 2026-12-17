@@ -9,8 +9,8 @@
  */
 import { Router } from 'express';
 import { db } from '../lib/db.js';
-import { requireAuth } from '../lib/auth.js';
-import { userLeaderboard, publicBoardRows, rankRows, filterBoardRows, BOARD_PERIODS } from '../lib/ranking.js';
+import { requireAuth, optionalAuth } from '../lib/auth.js';
+import { userLeaderboard, publicBoardRows, rankRows, filterBoardRows, BOARD_PERIODS, viewerRow } from '../lib/ranking.js';
 
 export const leaderboardRouter = Router();
 
@@ -39,7 +39,7 @@ leaderboardRouter.get('/', requireAuth, async (req, res, next) => {
  * بتتحسب مرة واحدة. بيرجّع الاسم والـ handle بس — مفيش إيميل ولا أي بيانات
  * خاصة، والـ handle هو اللي بيتبني منه رابط البروفايل العام /u/<handle>.
  */
-leaderboardRouter.get('/public', async (req, res, next) => {
+leaderboardRouter.get('/public', optionalAuth, async (req, res, next) => {
   try {
     const period = BOARD_PERIODS.includes(String(req.query.period)) ? String(req.query.period) : 'all';
     const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
@@ -75,6 +75,8 @@ leaderboardRouter.get('/public', async (req, res, next) => {
       period,
       q: q || null,
       total_ranked: rows.length,
+      // صف المشاهد نفسه: بيفضل موجود حتى لو بره الصفحة المعروضة.
+      me: viewerRow(rows, req.user?.id ?? null),
       matches: matched.length,
       updated_at: new Date().toISOString(),
       rows: matched.slice(0, limit),

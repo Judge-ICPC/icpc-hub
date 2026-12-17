@@ -32,4 +32,6 @@ export default {
   'توزيع المسائل المحلولة': 'Solved problems by difficulty',
   'آخر المسائل المحلولة': 'Recently solved problems',
   'لسه مفيش مسائل محلولة.': 'No solved problems yet.',
+  'مركزك: {rank} من {total} · {points} نقطة · {solved} مسألة محلولة':
+    'Your rank: {rank} of {total} · {points} points · {solved} solved',
 };
