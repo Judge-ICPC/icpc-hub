@@ -116,6 +116,7 @@ export default function Submissions() {
           accepted: s.verdict === 'accepted',
           bucket: submissionBucket(s.verdict),
           verdict: VERDICT_AR[s.verdict] ?? verdictKey(s.verdict),
+          verdictCode: s.verdict ?? null,
           title: problem?.title ?? t('مسألة'),
           slug: problem?.slug ?? null,
           difficulty: problem?.difficulty ?? null,
