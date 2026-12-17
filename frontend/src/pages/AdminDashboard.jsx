@@ -4,18 +4,7 @@ import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import { useT } from '../i18n/index.js';
 import { IconCheck, IconEye, IconLock, IconPlus, IconShield } from '../components/Icons';
-import {
-  adminCreateContest,
-  adminGetProblem,
-  adminListContests,
-  adminListProblems,
-  adminListUsers,
-  adminSetContestProblems,
-  adminSetUserRole,
-  adminVerifyUserEmail,
-  adminUpdateContest,
-  adminUpdateProblem,
-} from '../lib/endpoints.js';
+import { adminCreateContest, adminGetProblem, adminListContests, adminListProblems, adminListUsers, adminSetContestProblems, adminSetUserRole, adminVerifyUserEmail, adminUpdateContest, adminUpdateProblem, adminJudgePending } from '../lib/endpoints.js';
 import { currentUser } from '../lib/session.js';
 import {
   contestFormError,
@@ -59,6 +48,8 @@ export default function AdminDashboard() {
   const [problems, setProblems] = useState({ items: [], totals: {} });
   const [contests, setContests] = useState([]);
   const [users, setUsers] = useState({ items: [], pending: 0 });
+  // طابور التصحيح: فشل الطلب مايوقفش اللوحة، بس بيبان إننا مش عارفين الحالة.
+  const [judgeQueue, setJudgeQueue] = useState(null);
   const [usersQuery, setUsersQuery] = useState('');
   const meId = currentUser()?.id;
   const [query, setQuery] = useState('');
@@ -77,6 +68,7 @@ export default function AdminDashboard() {
       // المستخدمون لوحدهم: فشلهم مايوقعش باقي اللوحة
       const userPayload = await adminListUsers().catch(() => ({ items: [], pending_coach_requests: 0 }));
       setUsers({ items: userPayload?.items ?? [], pending: userPayload?.pending_coach_requests ?? 0 });
+      setJudgeQueue(await adminJudgePending().catch(() => null));
     } catch (err) {
       setError(err);
     } finally {
@@ -281,6 +273,19 @@ export default function AdminDashboard() {
           {t('كشف الغش')}
         </Link>
       </div>
+
+      {judgeQueue && judgeQueue.pending > 0 && (
+        <div className="admin-queue" role="status">
+          {judgeQueue.stuck > 0 ? (
+            <>
+              <strong>{t('طابور التصحيح واقف: {n} تسليم مستني من {m} دقيقة.', { n: judgeQueue.stuck, m: judgeQueue.oldestMinutes })}</strong>{' '}
+              {t('صاحب التسليم يقدر يطلب إعادة تصحيح من سجل تسليماته، وده بياخده تاني على طول.')}
+            </>
+          ) : (
+            <>{t('فيه {n} تسليم بيتصحح دلوقتي، أقدمهم من {m} دقيقة.', { n: judgeQueue.pending, m: judgeQueue.oldestMinutes })}</>
+          )}
+        </div>
+      )}
 
       {tab === 'problems' && (
         <>

@@ -33,6 +33,7 @@ import { clientIp } from '../lib/sanitize.js';
 import { log } from '../lib/logger.js';
 import { buildIntegrityReport } from '../lib/integrity.js';
 import { balloonQueue } from '../lib/contestLive.js';
+import { stuckSummary } from '../lib/judgeQueue.js';
 
 export const adminRouter = Router();
 
@@ -475,6 +476,25 @@ adminRouter.get('/integrity/contests/:id', async (req, res, next) => {
   }
 });
 
+
+// ---- طابور التصحيح ---------------------------------------------------------
+// التسليم اللي عدّى ميزانية الوقت بيفضل pending لحد ما حد ياخده. الأدمن لازم
+// يشوف ده بنفسه بدل ما يعرف من شكاوى الطلبة وسط مسابقة حيّة.
+adminRouter.get('/judge/pending', async (_req, res, next) => {
+  try {
+    const rows = await selectAllRows(() =>
+      db
+        .from('submissions')
+        .select('id, user_id, problem_id, verdict, created_at, judged_at')
+        .eq('verdict', 'pending')
+        .order('created_at', { ascending: true })
+        .limit(200),
+    );
+    res.json(stuckSummary(rows, { now: Date.now() }));
+  } catch (err) {
+    next(err);
+  }
+});
 
 // ---- بالونات المسابقة ------------------------------------------------------
 // أول قبول لكل فريق/مسألة = بالون مستحق. البالونات مش متخزنة في جدول: بتتحسب

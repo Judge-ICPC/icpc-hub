@@ -205,4 +205,10 @@ export default {
     'Trap problem',
   'نسبة الحل':
     'solve rate',
+  'طابور التصحيح واقف: {n} تسليم مستني من {m} دقيقة.':
+    'The judging queue is stuck: {n} submission(s) waiting for {m} minute(s).',
+  'صاحب التسليم يقدر يطلب إعادة تصحيح من سجل تسليماته، وده بياخده تاني على طول.':
+    'The owner can ask for a recheck from their submission history, which picks it up again right away.',
+  'فيه {n} تسليم بيتصحح دلوقتي، أقدمهم من {m} دقيقة.':
+    '{n} submission(s) judging right now, the oldest for {m} minute(s).',
 };

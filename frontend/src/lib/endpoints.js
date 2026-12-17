@@ -350,6 +350,7 @@ export const adminSetContestProblems = (id, problemIds) =>
   api.put(`/api/admin/contests/${encodeURIComponent(id)}/problems`, { problem_ids: problemIds });
 
 export const adminListUsers = () => api.get('/api/admin/users');
+export const adminJudgePending = () => api.get('/api/admin/judge/pending');
 
 /** تأكيد إيميل مستخدم يدويًا — أدمن بس، ومسجّل في audit_log. */
 export const adminVerifyUserEmail = (id) =>
