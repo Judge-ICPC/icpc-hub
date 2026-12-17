@@ -6,6 +6,8 @@ import { publicLeaderboard } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import { useT } from '../i18n/index.js';
 import { freshnessLabel } from '../lib/freshness.js';
+import { markMyRow } from '../lib/boardHighlight.js';
+import { getSession } from '../lib/session.js';
 import '../styles/leaderboard.css';
 
 /**
@@ -39,7 +41,9 @@ export default function Leaderboard() {
     deps: [period, search],
   });
 
-  const rows = useMemo(() => data?.rows ?? [], [data]);
+  // صف المستخدم بيتعلّم زي ترتيب المسابقة، عشان يلاقي نفسه في اللوحة في لمحة.
+  const meId = getSession()?.user?.id ?? null;
+  const rows = useMemo(() => markMyRow(data?.rows ?? [], { userId: meId }), [data, meId]);
   const total = data?.total_ranked ?? rows.length;
   const matches = data?.matches ?? rows.length;
   // اللوحة بتتحدّث مع كل تغيير فلتر/بحث، بس «آخر تحديث» بيوري إن الأرقام
@@ -125,7 +129,12 @@ export default function Leaderboard() {
               <span role="columnheader">{t('صعبة')}</span>
             </div>
             {rows.map((row) => (
-              <div className="board-row" role="row" key={row.user_id}>
+              <div
+                className={`board-row${row.isMe ? ' board-row--me' : ''}`}
+                role="row"
+                key={row.user_id}
+                aria-current={row.isMe ? 'true' : undefined}
+              >
                 <span className="board-rank" role="cell">
                   {row.rank <= 3 ? <IconFlame width={15} height={15} /> : null}
                   {row.rank}
@@ -143,6 +152,7 @@ export default function Leaderboard() {
                       @{row.handle}
                     </span>
                   )}
+                  {row.isMe && <span className="board-me">{t('أنت')}</span>}
                 </span>
                 <span role="cell" className="board-score">
                   <IconStar width={14} height={14} /> {row.score}
