@@ -10,6 +10,7 @@ import { globalLimiter } from './lib/rateLimit.js';
 import { errorHandler, notFoundHandler } from './lib/errors.js';
 import { optionalAuth } from './lib/auth.js';
 import { clientIp } from './lib/sanitize.js';
+import { requestPath } from './lib/requestPath.js';
 import { markNoStore, noStoreForUsers } from './lib/cache.js';
 import { authRouter } from './routes/auth.js';
 import { problemsRouter } from './routes/problems.js';
@@ -144,7 +145,8 @@ export function createApp({ verifyCredentials, issueSession } = {}) {
       log.info('http.request', {
         request_id: req.id,
         method: req.method,
-        path: req.path,
+        // req.path بيتقصّ جوّه الـ router؛ originalUrl هو المسار الكامل.
+        path: requestPath(req),
         status: res.statusCode,
         duration_ms: Date.now() - started,
         ip: clientIp(req),
