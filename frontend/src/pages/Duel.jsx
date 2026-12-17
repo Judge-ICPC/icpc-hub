@@ -141,11 +141,16 @@ export default function Duel() {
         <div className="duel-head__stats">
           <div className="duel-stat">
             <span className="duel-stat__label">{t('تحديات مفتوحة')}</span>
-            <strong className="duel-stat__value">{openItems.length}</strong>
+            {/* فشل الطلب مش «صفر تحديات» — الرقم مش معروف. */}
+            <strong className="duel-stat__value">{open.error && !open.data ? '—' : openItems.length}</strong>
           </div>
           <div className="duel-stat">
             <span className="duel-stat__label">{t('تحدياتي')}</span>
-            <strong className="duel-stat__value">{myItems.filter((row) => row.status === 'active' || row.status === 'waiting').length}</strong>
+            <strong className="duel-stat__value">
+              {mine.error && !mine.data
+                ? '—'
+                : myItems.filter((row) => row.status === 'active' || row.status === 'waiting').length}
+            </strong>
           </div>
         </div>
       </div>
@@ -275,6 +280,10 @@ export default function Duel() {
               <p className="muted" style={{ margin: 0 }}>
                 {t('سجّل دخول عشان تشوف تحدياتك.')}
               </p>
+            ) : mine.error && !mine.data ? (
+              <p className="muted" style={{ margin: 0 }}>
+                {t('مش قادر أجيب تحدياتك دلوقتي — جرّب تحديث الصفحة.')}
+              </p>
             ) : myItems.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>
                 {t('مفيش تحديات لسه. افتح واحد من الشمال.')}
@@ -307,7 +316,11 @@ export default function Duel() {
             <p className="card__hint">{t('أي حد يقدر يدخل. أول واحد يضغط «دخول» بيبدأ التايمر للاتنين.')}</p>
           </div>
           <div className="card__body">
-            {openItems.length === 0 ? (
+            {open.error && !open.data ? (
+              <p className="muted" style={{ margin: 0 }}>
+                {t('مش قادر أجيب التحديات المفتوحة دلوقتي — جرّب تحديث الصفحة.')}
+              </p>
+            ) : openItems.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>
                 {t('مفيش تحدي مفتوح دلوقتي — افتح انت واحد.')}
               </p>
@@ -346,7 +359,11 @@ export default function Duel() {
             <p className="card__hint">{t('فوز = 3 نقاط، تعادل = نقطة. محسوب من التحديات اللي خلصت.')}</p>
           </div>
           <div className="card__body">
-            {boardRows.length === 0 ? (
+            {board.error && !board.data ? (
+              <p className="muted" style={{ margin: 0 }}>
+                {t('مش قادر أجيب لوحة المتصدرين دلوقتي — جرّب تحديث الصفحة.')}
+              </p>
+            ) : boardRows.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>
                 {t('لسه مفيش تحديات خلصت — كن أول واحد على اللوحة.')}
               </p>

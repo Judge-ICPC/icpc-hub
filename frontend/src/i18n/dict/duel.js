@@ -1,5 +1,12 @@
 // التحدي المباشر (Live Duel)
 export default {
+  'مش قادر أجيب لوحة المتصدرين دلوقتي — جرّب تحديث الصفحة.':
+    "Can't load the leaderboard right now — try refreshing.",
+
+  'مش قادر أجيب تحدياتك دلوقتي — جرّب تحديث الصفحة.': "Can't load your duels right now — try refreshing.",
+  'مش قادر أجيب التحديات المفتوحة دلوقتي — جرّب تحديث الصفحة.':
+    "Can't load the open duels right now — try refreshing.",
+
   // صفحة التحديات
   'التحدي المباشر': 'Live Duel',
   'اتنين على نفس المسألة في نفس الوقت — أول حل صحيح بيكسب. اللوحة بتتحدث لحظيًا.':
