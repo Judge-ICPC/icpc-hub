@@ -219,20 +219,52 @@ export function statsFrom(mine, board, items = [], total = null) {
   };
 }
 
-/** عدد الأيام المتتالية اللي فيها تسليم مقبول، لحد النهاردة أو إمبارح. */
-export function streakFrom(subs) {
+/**
+ * مفتاح اليوم (YYYY-MM-DD) بتوقيت القاهرة — مش بتوقيت جهاز اللي بيتفرّج.
+ *
+ * نفس السبب اللي خلّى ساعة المسابقة مثبّتة على القاهرة (شوف CAIRO_TZ فوق):
+ * تسليم الساعة ١٢:٣٠ بالليل بتوقيت القاهرة = ٢٢:٣٠ UTC من اليوم اللي قبله،
+ * فجهاز متظبّط على UTC (أو مسافر) كان بيحسبه يوم تاني ويفصل سلسلة الأيام.
+ */
+const cairoDayFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function cairoDayKey(value) {
+  const date = value instanceof Date ? value : new Date(value ?? '');
+  if (Number.isNaN(date.getTime())) return null;
+  return cairoDayFormat.format(date);
+}
+
+/** اليوم اللي قبل مفتاح يوم معيّن (نفس التقويم بتوقيت القاهرة). */
+function previousDayKey(key) {
+  const [year, month, day] = key.split('-').map(Number);
+  // نص اليوم UTC: بعيد عن حدود منتصف الليل في القاهرة بأي فرق توقيت أو صيفي
+  return cairoDayKey(new Date(Date.UTC(year, month - 1, day, 12) - 24 * 60 * 60 * 1000));
+}
+
+/**
+ * عدد الأيام المتتالية اللي فيها تسليم مقبول، لحد النهاردة أو إمبارح
+ * (بتوقيت القاهرة، عشان الرقم يبقى واحد لأي جهاز).
+ */
+export function streakFrom(subs, now = new Date()) {
   const days = new Set(
     (subs ?? [])
       .filter((s) => s.verdict === 'accepted')
-      .map((s) => new Date(s.created_at).toDateString()),
+      .map((s) => cairoDayKey(s.created_at))
+      .filter(Boolean),
   );
   if (!days.size) return 0;
-  const cursor = new Date();
-  if (!days.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
+  let cursor = cairoDayKey(now);
+  if (!cursor) return 0;
+  if (!days.has(cursor)) cursor = previousDayKey(cursor);
   let streak = 0;
-  while (days.has(cursor.toDateString())) {
+  while (cursor && days.has(cursor)) {
     streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
+    cursor = previousDayKey(cursor);
   }
   return streak;
 }
