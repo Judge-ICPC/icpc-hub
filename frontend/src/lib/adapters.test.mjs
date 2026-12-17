@@ -8,6 +8,7 @@ import {
   statsFrom,
   contestFromApi,
   teamFromApi,
+  publicProfileFromApi,
   minutesToClock,
   contestClock,
 } from './adapters.js';
@@ -521,4 +522,63 @@ test('profileFromApi: الاسم الفاضي بيفضل فاضي عشان ال�
   assert.equal(data.user.name, '');
   const named = profileFromApi({ profile: { id: 'u1', name: 'Moataz Mohamed' }, mine: { items: [] }, list: { items: [] } });
   assert.equal(named.user.name, 'Moataz Mohamed');
+});
+
+/* ============ البروفايل العام ============ */
+
+test('رد مفيهوش مستخدم = null مش صفحة واقعة', () => {
+  // ده الباج اللي كان بيوقّع /u/<handle>: `const { user } = data` على جسم
+  // فاضي، وبعدها `user.name` → TypeError وشاشة «الصفحة وقعت».
+  assert.equal(publicProfileFromApi(undefined), null);
+  assert.equal(publicProfileFromApi(null), null);
+  assert.equal(publicProfileFromApi({}), null);
+  assert.equal(publicProfileFromApi({ items: [], total: 0 }), null);
+  assert.equal(publicProfileFromApi({ user: null }), null);
+  assert.equal(publicProfileFromApi({ user: {} }), null);
+});
+
+test('بروفايل كامل بيتحوّل زي ما الصفحة متوقعة', () => {
+  const profile = publicProfileFromApi({
+    user: { name: 'Moataz', handle: 'moataz', university: 'BATU', avatar_url: 'https://x/a.png' },
+    rank: 3,
+    total_ranked: 120,
+    score: 940,
+    solved: 88,
+    easy: 40,
+    medium: 30,
+    hard: 18,
+    recent: [
+      { problem_id: 'two-sum', title: 'Two Sum', difficulty: 'Easy', points: 10 },
+      { problem_id: 'graph-1', title: 'Graph 1', difficulty: 'Hard' },
+    ],
+  });
+  assert.equal(profile.user.name, 'Moataz');
+  assert.equal(profile.user.avatarUrl, 'https://x/a.png');
+  assert.equal(profile.rank, 3);
+  assert.equal(profile.totalRanked, 120);
+  assert.equal(profile.hard, 18);
+  assert.deepEqual(profile.recent.map((r) => r.problemId), ['two-sum', 'graph-1']);
+  assert.equal(profile.recent[1].points, 0, 'نقط ناقصة = 0 مش undefined');
+});
+
+test('بروفايل ناقص الأرقام مايطلّعش NaN', () => {
+  // Math.max(undefined, 1) = NaN و`width: NaN%` بيكسر شريط التوزيع.
+  const profile = publicProfileFromApi({ user: { handle: 'someone' } });
+  assert.ok(profile);
+  assert.equal(profile.user.name, 'someone', 'الـ handle بديل للاسم');
+  for (const key of ['score', 'solved', 'easy', 'medium', 'hard', 'totalRanked']) {
+    assert.equal(Number.isFinite(profile[key]), true, `${key} لازم يبقى رقم`);
+  }
+  assert.equal(profile.rank, null, 'مفيش مركز = null (بتتعرض كـ «—»)');
+  assert.deepEqual(profile.recent, []);
+  assert.equal(Math.max(profile.easy, profile.medium, profile.hard, 1), 1);
+});
+
+test('عناصر recent من غير problem_id بتتشال', () => {
+  const profile = publicProfileFromApi({
+    user: { name: 'X' },
+    recent: [{ title: 'بلا معرّف' }, { problem_id: 'p1', title: 'P1' }],
+  });
+  assert.equal(profile.recent.length, 1);
+  assert.equal(profile.recent[0].problemId, 'p1');
 });

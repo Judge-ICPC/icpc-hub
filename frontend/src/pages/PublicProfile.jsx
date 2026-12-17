@@ -4,6 +4,7 @@ import UserAvatar from '../components/UserAvatar';
 import DifficultyBadge from '../components/DifficultyBadge';
 import { IconTrophy, IconStar, IconCheck, IconTarget } from '../components/Icons';
 import { publicUser } from '../lib/endpoints.js';
+import { publicProfileFromApi } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { useT } from '../i18n/index.js';
 import '../styles/leaderboard.css';
@@ -19,8 +20,11 @@ export default function PublicProfile() {
   const t = useT();
   const { handle } = useParams();
   const { data, loading, error } = useResource(() => publicUser(handle), { deps: [handle] });
+  // رد مفيهوش مستخدم (جسم فاضي، نسخة API مختلفة، كاش قديم) = «مفيش طالب»،
+  // مش صفحة واقعة. التفكيك هنا محمي بالمحوّل مش على طول.
+  const profile = publicProfileFromApi(data);
 
-  if (!data) {
+  if (!profile) {
     return (
       <AppShell title={t('ملف الطالب')} crumb="ملف الطالب">
         <div className="card empty">
@@ -30,7 +34,7 @@ export default function PublicProfile() {
     );
   }
 
-  const { user, rank, total_ranked: totalRanked, solved, score, easy, medium, hard, recent } = data;
+  const { user, rank, totalRanked, solved, score, easy, medium, hard, recent } = profile;
   const bars = [
     { key: 'Easy', value: easy },
     { key: 'Medium', value: medium },
@@ -41,7 +45,7 @@ export default function PublicProfile() {
   return (
     <AppShell title={t('ملف الطالب')} crumb={user.name}>
       <div className="profile-head">
-        <UserAvatar src={user.avatar_url} name={user.name} size="lg" />
+        <UserAvatar src={user.avatarUrl} name={user.name} size="lg" />
         <div>
           <h1 className="profile-head__name">{user.name}</h1>
           <div className="profile-head__meta">
@@ -111,12 +115,12 @@ export default function PublicProfile() {
         ) : (
           <ul className="board-recent">
             {recent.map((item) => (
-              <li key={item.problem_id}>
-                <Link to={`/problem/${encodeURIComponent(item.problem_id)}`} className="board-link">
+              <li key={item.problemId}>
+                <Link to={`/problem/${encodeURIComponent(item.problemId)}`} className="board-link">
                   {item.title}
                 </Link>
                 <DifficultyBadge level={item.difficulty} />
-                <span className="board-recent__points">+{item.points ?? 0}</span>
+                <span className="board-recent__points">+{item.points}</span>
               </li>
             ))}
           </ul>
