@@ -3,7 +3,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyHistoryHint, historyState, problemParamFromSearch, submissionBucket, HISTORY_PAGE } from './submissionHistory.js';
+import {
+  emptyHistoryHint,
+  historyState,
+  pendingCount,
+  problemParamFromSearch,
+  refreshDelayMs,
+  submissionBucket,
+  HISTORY_PAGE,
+} from './submissionHistory.js';
 
 test('سجل أقل من صفحة: مفيش «عرض المزيد» والأرقام هي السجل كله', () => {
   const s = historyState({ shown: 40, accepted: 10, total: 40 });
@@ -78,4 +86,16 @@ test('الرسالة الفاضية بتفرق بين تاب فاضي وسجل �
   // الفلتر على مسألة واحدة بيغلب: الطالب شايف محاولات مسألة واحدة بس.
   assert.deepEqual(emptyHistoryHint({ total: 3, problemFiltered: true }), { kind: 'problem', total: 3 });
   assert.deepEqual(emptyHistoryHint({ total: 2, filter: 'all' }), { kind: 'fresh', total: 2 });
+});
+
+test('التسليمات اللي لسه بتتصحح بتتعد وتتحدث لوحدها لحد حد معقول', () => {
+  const rows = [{ verdict: 'pending' }, { verdict: 'accepted' }, { verdict: 'pending' }, null];
+  assert.equal(pendingCount(rows), 2);
+  assert.equal(pendingCount([]), 0);
+
+  assert.equal(refreshDelayMs({ pending: 0 }), null, 'مفيش حاجة بتتصحح: مفيش تحديث');
+  assert.equal(refreshDelayMs({ pending: 1, ticks: 0 }), 3000);
+  assert.equal(refreshDelayMs({ pending: 2, ticks: 5 }), 6000, 'بعد شوية بنبطّئ');
+  assert.equal(refreshDelayMs({ pending: 1, ticks: 12 }), null, 'بعد الحد بنسيبها للزرار');
+  assert.equal(refreshDelayMs({ pending: 1, ticks: 13 }), null);
 });
