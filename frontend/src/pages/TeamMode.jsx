@@ -259,7 +259,7 @@ export default function TeamMode() {
           <IconAlert width={18} height={18} />
           <div>
             <strong>{t('مش قادرين نحمّل مسابقات الفريق')}</strong>
-            <p>{list.error.message}</p>
+            <p>{t(list.error.message)}</p>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => loadList()}>
               {t('جرّب تاني')}
             </button>
@@ -471,7 +471,7 @@ export default function TeamMode() {
               <IconAlert width={18} height={18} />
               <div>
                 <strong>{t('مش قادرين نحمّل المسابقة')}</strong>
-                <p>{detail.error.message}</p>
+                <p>{t(detail.error.message)}</p>
               </div>
             </div>
           )}

@@ -1,5 +1,9 @@
 // الشريط العلوي والقائمة الجانبية والعناصر المشتركة
 export default {
+  // رسايل أخطاء عميل الـAPI — بتظهر في أي صفحة، فمكانها طبقة الهيكل.
+  // (الباقي موجود تحت في نفس الملف؛ اللي كان ناقص هو رسالة 502/503/504.)
+  'السيرفر مش متاح دلوقتي': 'The server is unavailable right now',
+
   // كلمة في مقدمة الموقع (خطوات 01/02/03) — المقدمة بتظهر قبل قاموس أي صفحة.
   'تدرّب': 'Practice',
 
@@ -26,7 +30,6 @@ export default {
   'الـ API مش متاح دلوقتي': 'The API is not available right now',
   'الـ API اتأخر في الرد': 'The API took too long to respond',
   'مش قادر أوصل للـ API': "Can't reach the API right now",
-  'السيرفر مش متاح دلوقتي': 'The server is not available right now',
   'محتاج تسجيل دخول': 'You need to sign in first',
   'فاتح': 'Light',
   'داكن': 'Dark',

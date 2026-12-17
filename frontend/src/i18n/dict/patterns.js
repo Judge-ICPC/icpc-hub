@@ -18,6 +18,8 @@ const MONTHS = {
 const clock = (s) => s.replace(/ ص$/, ' AM').replace(/ م$/, ' PM');
 
 export default [
+  // رسايل عميل الـAPI (lib/api.js) بتتولد عربي وبتمر على t() في الصفحات.
+  [/^الطلب فشل \((\d{3})\)$/, (m) => `Request failed (${m[1]})`],
   [/^اليوم (.+)$/, (m, tr) => `Today ${tr(m[1])}`],
   [/^أمس (.+)$/, (m, tr) => `Yesterday ${tr(m[1])}`],
   [/^(\d{1,2}:\d{2} [صم])$/, (m) => clock(m[1])],
