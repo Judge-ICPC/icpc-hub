@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import PublicShell from '../components/PublicShell';
 import { IconGrid, IconCheck, IconTrophy, IconBolt, IconClock, IconUsers, IconTarget } from '../components/Icons';
 import { platformNumbers } from '../lib/endpoints.js';
+import { cairoTimeLabel } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { useT } from '../i18n/index.js';
 import '../styles/numbers.css';
@@ -153,7 +154,8 @@ export default function Numbers() {
             <p className="num-foot">
               {t('آخر تحديث')}:{' '}
               <span className="num" dir="ltr">
-                {new Date(data.updated_at).toLocaleTimeString('en-GB')}
+                {/* بتوقيت القاهرة زي باقي المنصة، مش بتوقيت جهاز الزائر */}
+                {cairoTimeLabel(data.updated_at)}
               </span>
               {data.solvers_capped ? ` · ${t('عدد المتسابقين محسوب على آخر ٥٠٠٠ حل مقبول')}` : ''}
             </p>
