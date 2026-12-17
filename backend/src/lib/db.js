@@ -18,7 +18,11 @@ export const pool = new Pool({
   ssl: /sslmode=require|neon\.tech/.test(config.DATABASE_URL) ? { rejectUnauthorized: true } : undefined,
   max: 5,
   idleTimeoutMillis: 10000,
-  connectionTimeoutMillis: 10000,
+  // كل نداء ليه سقف زمني: اتصال، وطلب على السيرفر، وقراءة عند العميل.
+  // من غيرهم أي بطء في الداتابيز بيعلّق الطلب (وعطل ١٧ ديسمبر كان كده).
+  connectionTimeoutMillis: config.DB_TIMEOUT_MS,
+  statement_timeout: config.DB_TIMEOUT_MS,
+  query_timeout: config.DB_TIMEOUT_MS,
 });
 
 const IDENT = /^[a-z_][a-z0-9_]*$/i;

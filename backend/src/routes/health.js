@@ -11,6 +11,9 @@ import { timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 import { db } from '../lib/db.js';
 import { judgeStatus } from '../judge/worker.js';
+import { withTimeout } from '../lib/upstreamTimeout.js';
+
+const TIMED_OUT = Symbol('db-timeout');
 
 export const healthRouter = Router();
 
@@ -26,9 +29,18 @@ function statusTokenOk(header) {
 healthRouter.get('/', async (req, res) => {
   const started = Date.now();
   let dbOk = false;
+  let dbTimedOut = false;
   try {
-    const { error } = await db.from('problems').select('id', { head: true, count: 'exact' }).limit(1);
-    dbOk = !error;
+    // بمهلة قصيرة: فحص الصحة لازم يرد بسرعة حتى لو الداتابيز بطيت — وإلا
+    // المراقبة بتشوف «الموقع واقع» وهي مش عارفة تفرّق بين بطء ووقوع.
+    const ping = db.from('problems').select('id', { head: true, count: 'exact' }).limit(1);
+    const result = await withTimeout(ping, config.HEALTH_DB_TIMEOUT_MS, () => TIMED_OUT);
+    if (result === TIMED_OUT) {
+      dbTimedOut = true;
+      dbOk = false;
+    } else {
+      dbOk = !result?.error;
+    }
   } catch {
     dbOk = false;
   }
@@ -47,6 +59,7 @@ healthRouter.get('/', async (req, res) => {
   return res.status(dbOk ? 200 : 503).json({
     ok: dbOk,
     db: dbOk,
+    db_timed_out: dbTimedOut,
     judge,
     uptime_s: Math.round(process.uptime()),
     latency_ms: Date.now() - started,

@@ -12,6 +12,9 @@ export default {
   'حصل خطأ في السيرفر': 'A server error occurred',
   'خدمة البيانات مش متاحة دلوقتي، جرّب تاني بعد شوية':
     'The data service is unavailable right now, try again in a moment',
+  // مهلة على الداتابيز (503 upstream_timeout) — غير «مش متاحة»: البطء مش وقوع.
+  'خدمة البيانات بطيئة دلوقتي، جرّب تاني بعد شوية':
+    'The data service is slow right now, try again in a moment',
   'الطلبات لازم تكون على HTTPS': 'Requests must use HTTPS',
   'لازم application/json': 'application/json is required',
 
