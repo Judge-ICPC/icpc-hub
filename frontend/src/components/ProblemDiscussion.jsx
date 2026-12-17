@@ -5,6 +5,8 @@ import { problemPosts, createPost, updatePost, deletePost } from '../lib/endpoin
 import { canManagePost, timeAgo, roleLabel } from '../lib/community.js';
 import { getSession } from '../lib/session.js';
 import { useT } from '../i18n/index.js';
+import BidiText from './BidiText';
+import { langProps } from '../lib/langTag.js';
 
 /**
  * نقاش المسألة — أسئلة وردود تحت كل مسألة.
@@ -165,7 +167,9 @@ export default function ProblemDiscussion({ problemId }) {
           </div>
         ) : (
           <>
-            <p className="cd-post__body">{post.body}</p>
+            <p className="cd-post__body" dir="auto" {...langProps(post.body)}>
+              <BidiText text={post.body} />
+            </p>
             {post.edited_at && <span className="cd-post__edited">{t('اتعدّل')}</span>}
             <div className="cd-actions">
               {!isReply && (
