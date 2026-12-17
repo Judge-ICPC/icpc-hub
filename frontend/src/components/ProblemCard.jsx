@@ -3,6 +3,7 @@ import DifficultyBadge from './DifficultyBadge';
 import { IconCheck } from './Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import { solveRateView, solveRateBarClass } from '../lib/solveRate.js';
+import { langProps } from '../lib/langTag.js';
 
 export default function ProblemCard({ problem }) {
   const t = useT();
@@ -32,11 +33,13 @@ export default function ProblemCard({ problem }) {
         )}
       </div>
 
-      <div className="problem-card__title" dir="auto">{title}</div>
+      {/* lang من النص نفسه: عنوان المسألة ممكن يفضل عربي في واجهة إنجليزي
+          (مسألة لسه من غير عنوان إنجليزي)، وقارئ الشاشة محتاج يعرف. */}
+      <div className="problem-card__title" dir="auto" {...langProps(title)}>{title}</div>
 
       <div className="problem-card__tags">
         {problem.tags.map((tag) => (
-          <span key={tag} className="tag">
+          <span key={tag} className="tag" {...langProps(tag)}>
             {tag}
           </span>
         ))}

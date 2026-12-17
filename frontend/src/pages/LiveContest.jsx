@@ -7,6 +7,7 @@ import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../li
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { pickContest } from '../lib/contestPick.js';
+import { langProps } from '../lib/langTag.js';
 import { feedState } from '../lib/contestFeed.js';
 import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
 import { IconCalendar, IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
@@ -170,7 +171,7 @@ export default function LiveContest() {
                     aria-hidden="true"
                   />
                 )}
-                <span className="chip__label">{t(c.name)}</span>
+                <span className="chip__label" {...langProps(t(c.name))}>{t(c.name)}</span>
                 <span className="chip__count">{label}</span>
               </motion.button>
             );
@@ -189,7 +190,7 @@ export default function LiveContest() {
               <span className="badge badge--muted">{t('{n} فرق', { n: contest.teams })}</span>
             )}
           </div>
-          <h1 className="page-title" style={{ marginTop: 10 }}>
+          <h1 className="page-title" style={{ marginTop: 10 }} {...langProps(t(contest.name))}>
             {t(contest.name)}
           </h1>
           <div className="contest-head__meta">
