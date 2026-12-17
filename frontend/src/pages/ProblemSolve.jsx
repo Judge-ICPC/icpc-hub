@@ -18,6 +18,7 @@ import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { resolveSubmissionContest } from '../lib/contestContext.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { solveShortcut } from '../lib/solveShortcuts.js';
+import { problemShareUrl } from '../lib/shareLink.js';
 import { readNotifyPref, shouldNotify, writeNotifyPref } from '../lib/judgeNotify.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
 
@@ -487,6 +488,11 @@ export default function ProblemSolve() {
     );
   }
 
+  // لينك المسألة للزميل: بيتبني من الـslug مش من الصفحة الحالية (الصفحة ممكن
+  // تكون مفتوحة بفلتر مسابقة أو hash، واللينك لازم يفتح المسألة نفسها).
+  const shareUrl =
+    typeof window === 'undefined' ? null : problemShareUrl({ origin: window.location.origin, slug: problem.slug });
+
   const tone = verdict ? VERDICT_TONE[verdict.label] ?? {} : {};
 
   return (
@@ -508,6 +514,14 @@ export default function ProblemSolve() {
           </p>
         </div>
         <div className="page-head__actions">
+          {shareUrl && (
+            <CopyButton
+              text={shareUrl}
+              className="btn btn--ghost btn--sm"
+              label={t('انسخ لينك المسألة')}
+              doneLabel={t('اتنسخ ✓')}
+            />
+          )}
           <button
             type="button"
             className={'btn btn--secondary btn--sm problem-save-btn' + (isSaved(savedList, problemKey(problem)) ? ' is-saved' : '')}
