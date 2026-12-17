@@ -1,5 +1,7 @@
 // بنك المسائل
 export default {
+  'مش قادر أجيب المسائل دلوقتي — جرّب تحاول تاني.': 'Cannot load the problems right now — try again.',
+
   'في الصفحة': 'Per page',
   'ابحث في بنك المسائل بالعنوان أو التاج': 'Search the problem bank by title or tag',
   'حالة الحل': 'Progress',

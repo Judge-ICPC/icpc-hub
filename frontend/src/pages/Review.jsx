@@ -151,13 +151,14 @@ export default function Review() {
     <AppShell title={t('مراجعة اليوم')} crumb="مراجعة اليوم">
       {head}
 
+      {/* لو سجل التسليمات ماوصلش، الأرقام مش «صفر» — دي مش معروفة. */}
       <section className="rv-stats" aria-label={t('ملخص المراجعة')}>
         <div className="rv-stat">
-          <span className="rv-stat__num">{queue.counts.due}</span>
+          <span className="rv-stat__num">{subsError && !mine ? '—' : queue.counts.due}</span>
           <span className="rv-stat__label">{t('مستحقة النهارده')}</span>
         </div>
         <div className="rv-stat">
-          <span className="rv-stat__num">{queue.counts.upcoming}</span>
+          <span className="rv-stat__num">{subsError && !mine ? '—' : queue.counts.upcoming}</span>
           <span className="rv-stat__label">{t('بعد كده')}</span>
         </div>
         <div className="rv-stat">
@@ -184,7 +185,7 @@ export default function Review() {
           {t('مستحق النهارده')}
         </h2>
 
-        {!loading && queue.due.length === 0 && (
+        {!loading && !subsError && queue.due.length === 0 && (
           <div className="card empty">
             <p style={{ margin: '0 0 8px', lineHeight: 1.9 }}>{t('مفيش مراجعة مستحقة النهارده.')}</p>
             <p style={{ margin: 0, lineHeight: 1.9, color: 'var(--muted)' }}>
