@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
 import { myRowSummary } from '../lib/scoreboardSummary.js';
+import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
@@ -270,7 +271,7 @@ export default function LiveContest() {
             {contest.frozen
               ? t('مجمّد')
               : freezeAt
-                ? t('يتجمّد عند {time}', { time: freezeAt })
+                ? t('يتجمّد عند {time}', { time: t(freezeAt) })
                 : t('من غير تجميد')}
           </span>
         </div>
@@ -292,13 +293,13 @@ export default function LiveContest() {
           <table className="table scoreboard">
             <thead>
               <tr>
-                <th>#</th>
-                <th>{t('الفريق')}</th>
-                <th>{t('محلولة')}</th>
-                <th>{t('جزاء')}</th>
+                <th scope="col">#</th>
+                <th scope="col">{t('الفريق')}</th>
+                <th scope="col">{t('محلولة')}</th>
+                <th scope="col">{t('جزاء')}</th>
                 {contest.problems.map((c) => (
-                  <th key={c} style={{ fontFamily: 'var(--font-display)' }}>
-                    {c}
+                  <th key={c} scope="col" style={{ fontFamily: 'var(--font-display)' }}>
+                    {t('مسألة {c}', { c })}
                   </th>
                 ))}
               </tr>
@@ -341,25 +342,33 @@ export default function LiveContest() {
                     <NumberTicker value={r.penalty} />
                   </td>
                   {contest.problems.map((c) => {
-                    const cell = r.cells[c];
-                    if (!cell) {
+                    const state = cellState(c, r.cells[c]);
+                    const label =
+                      state.kind === 'solved'
+                        ? t('مسألة {c}: محلولة عند {time}', { c, time: state.time ?? '' })
+                        : state.kind === 'tried'
+                          ? t('مسألة {c}: {n} محاولات من غير حل', { c, n: state.attempts })
+                          : t('مسألة {c}: ماتفتحتش', { c });
+                    if (state.kind === 'untried') {
                       return (
                         <td key={c}>
-                          <span className="cell">—</span>
+                          <span className="cell" aria-label={label} title={label}>
+                            {cellText(state)}
+                          </span>
                         </td>
                       );
                     }
-                    const isFirst = cell.status === 'solved' && first[c]?.team === r.team;
+                    const isFirst = state.kind === 'solved' && first[c]?.team === r.team;
                     const cls =
-                      cell.status === 'solved'
+                      state.kind === 'solved'
                         ? isFirst
                           ? 'cell cell--first'
                           : 'cell cell--solved'
                         : 'cell cell--tried';
                     return (
                       <td key={c}>
-                        <span className={cls}>
-                          {cell.status === 'solved' ? cell.time : `−${cell.attempts}`}
+                        <span className={cls} aria-label={label} title={label}>
+                          {cellText(state)}
                         </span>
                       </td>
                     );
