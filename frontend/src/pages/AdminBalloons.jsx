@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { useT } from '../i18n/index.js';
 import { adminContestBalloons, adminListContests } from '../lib/endpoints.js';
+import { contestClock } from '../lib/adapters.js';
+import { shouldPollNow } from '../lib/polling.js';
 import '../styles/adminintegrity.css';
 
 /**
@@ -26,17 +28,42 @@ export default function AdminBalloons() {
       .catch(() => setContests([]));
   }, []);
 
-  const load = useCallback((id) => {
+  // silent = تحديث في الخلفية: من غير ما القايمة تختفي وتتحول لـ«جاري التحميل…»
+  // كل ٢٠ ثانية قدام اللي بيوزّع في القاعة.
+  const load = useCallback((id, { silent = false } = {}) => {
     if (!id) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     adminContestBalloons(id)
       .then((res) => setData(res))
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (!silent) setData(null);
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
     load(contestId);
+  }, [contestId, load]);
+
+  // بالون جديد بيظهر أول ما فريق يقبل مسألة. من غير التحديث ده اللي بيوزّع في
+  // القاعة كان لازم يعمل refresh بإيده عشان يشوف المستحق الجديد — وده بيوقّف
+  // التوزيع. التحديث بيقف والتاب في الخلفية (lib/polling.js) وبيحدّث أول ما
+  // يرجع ظاهر.
+  useEffect(() => {
+    if (!contestId) return undefined;
+    const timer = setInterval(() => {
+      if (shouldPollNow()) load(contestId, { silent: true });
+    }, 20000);
+    const onVisible = () => {
+      if (shouldPollNow()) load(contestId, { silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [contestId, load]);
 
   const setParam = (key, value) => {
@@ -73,6 +100,14 @@ export default function AdminBalloons() {
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => load(contestId)}
+            disabled={!contestId || loading}
+          >
+            {t('تحديث')}
+          </button>
         </div>
 
         {loading && <p className="muted">{t('جاري التحميل…')}</p>}
@@ -106,7 +141,8 @@ export default function AdminBalloons() {
                       <span className="ai-badge">{b.problem_id?.slice(0, 8)}</span>
                     </div>
                     <div className="ai-case-meta">
-                      <span>{new Date(b.accepted_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span>
+                      {/* بتوقيت القاهرة زي باقي أوقات المنصة، مش بتوقيت جهاز اللاب */}
+                      <span>{contestClock(b.accepted_at)}</span>
                       <Link to={`/submissions/${b.submission_id}`}>{t('افتح التسليم')}</Link>
                     </div>
                   </li>
