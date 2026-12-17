@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
 import { myRowSummary } from '../lib/scoreboardSummary.js';
+import { boardState } from '../lib/boardState.js';
 import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
@@ -37,21 +38,35 @@ async function loadContest(slugOverride) {
   // تفاصيل المسابقة (قايمة المسائل) أساسية، لكن فشلها لوحده مايوقعش الصفحة:
   // بنرجع لبيانات القايمة (الاسم والوقت) وأعمدة اللوحة من الـ scoreboard.
   // القايمة نفسها لو فشلت دي الحالة اللي بتظهر كخطأ — من غير تخمين.
+  // فشل لوحة النتائج مش زي إنها فاضية: بنمسك الخطأ عشان الصفحة تقول السبب
+  // الحقيقي بدل «سجّل الدخول» أو «مفيش فرق مسجّلة».
+  let boardError = null;
   const [detail, board, feed, team] = await Promise.all([
     getContest(chosen.slug).catch(() => null),
-    getScoreboard(chosen.slug).catch(() => null),
+    getScoreboard(chosen.slug).catch((err) => {
+      boardError = err ?? new Error('board failed');
+      return null;
+    }),
     getContestFeed(chosen.slug).catch(() => null),
     // فريق المستخدم للتمييز في اللوحة — للزائر مفيش نداء أصلًا (404 متوقع)
     (getSession()?.user ? myTeam() : Promise.resolve(null)).catch(() => null),
   ]);
 
   const meta = detail?.contest ?? chosen;
-  return contestFromApi({
+  const contest = contestFromApi({
     detail: { ...(detail ?? {}), contest: meta, problems: detail?.problems ?? [] },
     board,
     feed,
     myTeamId: team?.team?.id ?? null,
   });
+  return {
+    ...contest,
+    boardState: boardState({
+      hasBoard: Boolean(board),
+      errorStatus: boardError?.status ?? null,
+      signedIn: Boolean(getSession()?.user),
+    }),
+  };
 }
 
 export default function LiveContest() {
@@ -315,7 +330,9 @@ export default function LiveContest() {
               {contest.rows.length === 0 && (
                 <tr>
                   <td colSpan={contest.problems.length + 4} style={{ color: 'var(--muted)', textAlign: 'center' }}>
-                    {!contest.boardAvailable
+                    {contest.boardState === 'failed'
+                      ? t('مش قادر أجيب لوحة النتائج دلوقتي — جرّب تحديث الصفحة بعد شوية.')
+                      : contest.boardState === 'guest'
                       ? t('سجّل الدخول عشان تشوف لوحة النتائج والترتيب.')
                       : notStarted
                         ? t('الترتيب بيظهر أول ما المسابقة تبدأ.')

@@ -67,4 +67,6 @@ export default {
   'مسألة {c}: محلولة عند {time}': 'Problem {c}: solved at {time}',
   'مسألة {c}: {n} محاولات من غير حل': 'Problem {c}: {n} attempts without a solve',
   'مسألة {c}: ماتفتحتش': 'Problem {c}: not opened yet',
+  'مش قادر أجيب لوحة النتائج دلوقتي — جرّب تحديث الصفحة بعد شوية.':
+    'Cannot load the standings right now - try refreshing in a moment.',
 };
