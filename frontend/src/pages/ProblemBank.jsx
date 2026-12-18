@@ -292,16 +292,20 @@ export default function ProblemBank() {
           </p>
           <div className="chips">
             {weak.map((entry) => (
-              <Link
+              // زرار مش Link: إحنا على نفس صفحة البنك، والفلاتر بتتقرا من الرابط
+              // مرة واحدة عند الفتح — فلينك لنفس المسار هيغيّر الـURL والقايمة
+              // ما تتغيّرش. الزرار بيحدّث الحالة والـeffect بيكتب الرابط.
+              <button
                 key={entry.topic}
-                to={`/problems?topic=${encodeURIComponent(entry.topic)}&status=unsolved`}
+                type="button"
                 className="chip"
+                onClick={() => setFilters((f) => ({ ...f, topic: entry.topic, status: 'unsolved' }))}
               >
                 {entry.topic}
                 <span className="chip__count">
                   {t('{s} من {n}', { s: entry.solved, n: entry.total })}
                 </span>
-              </Link>
+              </button>
             ))}
           </div>
         </section>
