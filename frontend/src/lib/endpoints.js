@@ -460,3 +460,11 @@ export const completeCfVerify = (challengeToken) =>
   api.post('/api/cf/verify/complete', { challengeToken });
 
 export const unlinkCfVerify = () => api.del('/api/cf/verify');
+
+// Codeforces الرسمي (Wave 1) — تحقق بالتسليم ومزامنة تراكمية على /api/codeforces
+export const getCodeforcesMe = () => api.get('/api/codeforces/me');
+export const startCodeforcesVerify = (handle) => api.post('/api/codeforces/verify/start', { handle });
+export const completeCodeforcesVerify = (challengeId) =>
+  api.post('/api/codeforces/verify/complete', { challengeId });
+export const syncCodeforces = () => api.post('/api/codeforces/sync', {});
+export const unlinkCodeforces = () => api.del('/api/codeforces/me');

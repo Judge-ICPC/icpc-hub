@@ -2880,6 +2880,40 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   text-align: center;
 }
 
+/* كارت ربط Codeforces في البروفايل */
+.cf-connect__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.cf-connect__url {
+  direction: ltr;
+  unicode-bidi: embed;
+  word-break: break-all;
+}
+
+.cf-connect__error {
+  color: var(--hard);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-top: 10px;
+}
+
+.cf-connect__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.cf-connect__countdown {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ============================================================
    11) أدوات مساعدة
    ============================================================ */

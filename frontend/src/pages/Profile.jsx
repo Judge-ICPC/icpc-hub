@@ -6,6 +6,7 @@ import UserAvatar from '../components/UserAvatar';
 import RolePicker from '../components/RolePicker';
 import DifficultyBadge from '../components/DifficultyBadge';
 import DeleteAccount from '../components/DeleteAccount';
+import CodeforcesConnect from '../components/CodeforcesConnect';
 import { verdictStyle } from '../lib/uiMaps.js';
 import { publicProfileUrl } from '../lib/profileShare.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
@@ -674,6 +675,8 @@ export default function Profile() {
               </div>
             </div>
           </div>
+
+          <CodeforcesConnect />
 
           <div className="card">
             <div className="card__head">

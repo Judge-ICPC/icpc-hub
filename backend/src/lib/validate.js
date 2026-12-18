@@ -271,3 +271,18 @@ export const teamContestSchema = z.strictObject({
     .min(1, 'اختار مسألة واحدة على الأقل')
     .max(12, 'مسابقة الفريق 12 مسألة كحد أقصى'),
 });
+
+/* ============ Codeforces الرسمي (Wave 1) ============ */
+
+/** بدء تحقق الـhandle: handle واحد بس، وصيغته بتتفصل في العميل الرسمي. */
+export const cfVerifyStartSchema = z.strictObject({
+  handle: z.string().trim().min(1).max(64),
+});
+
+/** إكمال التحقق: معرّف التحدي من رد البدء بس. */
+export const cfVerifyCompleteSchema = z.strictObject({
+  challengeId: z.string().uuid(),
+});
+
+/** المزامنة: مفيش أي حقل — أي زيادة بتترفض. */
+export const cfEmptySchema = z.strictObject({});
