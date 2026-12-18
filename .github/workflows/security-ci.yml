@@ -57,8 +57,19 @@ jobs:
       # الـaction الرسمي بقى يحتاج GITLEAKS_LICENSE للمنظمات — فبنثبّت
       # الباينري نفسه (مجاني) وبنشغّله بكونفيج الريبو .gitleaks.toml.
       - name: Install Gitleaks
+        # التنزيل ده وقع مرة بـtimeout 300s على الشبكة (run 50405755175) ووقف
+        # الـjob كله قبل أي فحص أمني. إعادة المحاولة هنا بتخلي الشبكة العابرة
+        # ما تسقّطش الـCI: ٣ محاولات إضافية بمهلة قصيرة، وأي فشل نهائي بيطلع
+        # رسالة واضحة بدل ما يكمّل بملف ناقص.
         run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz -C /tmp
+          rm -f /tmp/gitleaks.tar.gz /tmp/gitleaks
+          curl -sSfL --retry 3 --retry-delay 5 --retry-all-errors \
+            --connect-timeout 20 --max-time 120 \
+            -o /tmp/gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            || { echo "::error::gitleaks download failed (network) — أعد تشغيل الـjob"; exit 1; }
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp
+          /tmp/gitleaks version
 
       - name: Gitleaks (respects repo .gitleaks.toml)
         run: /tmp/gitleaks detect --source . --redact --verbose
@@ -68,7 +79,8 @@ jobs:
           python-version: '3.12'
 
       - name: Install Semgrep
-        run: pip install semgrep
+        # نفس السبب: الشبكة العابرة ما تسقّطش فحص الـSAST.
+        run: pip install --retries 5 --timeout 30 semgrep
 
       - name: Semgrep security rules
         run: semgrep scan --config=p/security-audit --metrics=off backend/src frontend/src security
