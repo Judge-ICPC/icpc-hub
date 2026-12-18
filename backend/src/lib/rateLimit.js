@@ -197,12 +197,18 @@ export class LoginAccountLimiter {
     limit = config.LOGIN_EMAIL_RATE_LIMIT,
     windowMs = config.LOGIN_EMAIL_RATE_WINDOW_MS,
     now = () => Date.now(),
+    // مخزن العدّادات الدائم. قابل للحقن عشان الاختبار يتحقق من مسار الإنتاج
+    // (durable=true) من غير قاعدة بيانات حقيقية — ده المسار اللي بيشتغل
+    // فعليًا على Vercel (RATE_LIMIT_STORE=db).
+    store = durable,
+    durableEnabled = undefined,
   } = {}) {
     this.limit = limit;
     this.windowMs = windowMs;
     this.now = now;
     this.entries = new Map();
-    this.durable = durable.durableLimitsEnabled();
+    this.store = store;
+    this.durable = durableEnabled ?? durable.durableLimitsEnabled();
   }
 
   key(email) {
@@ -213,7 +219,7 @@ export class LoginAccountLimiter {
   async check(email) {
     const key = this.key(email);
     if (this.durable) {
-      const hits = await durable.peek('login-account', key, this.windowMs);
+      const hits = await this.store.peek('login-account', key, this.windowMs);
       if (hits !== null) return { limited: hits >= this.limit, retryAfterMs: this.windowMs, hits };
     }
     const t = this.now();
@@ -226,7 +232,7 @@ export class LoginAccountLimiter {
   async fail(email) {
     const key = this.key(email);
     if (this.durable) {
-      const result = await durable.hit('login-account', key, this.windowMs);
+      const result = await this.store.hit('login-account', key, this.windowMs);
       if (result) {
         return { limited: result.hits >= this.limit, retryAfterMs: this.windowMs, hits: result.hits };
       }
@@ -242,7 +248,7 @@ export class LoginAccountLimiter {
   async reset(email) {
     const key = this.key(email);
     this.entries.delete(key);
-    if (this.durable) await durable.clear('login-account', key);
+    if (this.durable) await this.store.clear('login-account', key);
   }
 
   sweep() {

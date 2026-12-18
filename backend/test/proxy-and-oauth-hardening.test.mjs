@@ -379,3 +379,73 @@ test('F-03: من غير OAuth مفعّل، الإنتاج مش محتاج OAUTH_
 test('F-03: حجم جسم الطلب محدد بـ 100kb', () => {
   assert.equal(JSON_BODY_LIMIT, '100kb');
 });
+// --- F-02: مسار الإنتاج الدائم (durable=true) -------------------------------
+
+/**
+ * مخزن دائم وهمي بيحاكي دوال Postgres (rate_limit_hit/peek/clear).
+ * كل الاختبارات اللي فوق بتشتغل في الذاكرة، لكن الإنتاج بيستخدم
+ * RATE_LIMIT_STORE=db — فالمسار ده لازم يتغطى كمان.
+ */
+function fakeDurableStore({ failWith = null } = {}) {
+  const counts = new Map();
+  const calls = [];
+  return {
+    calls,
+    counts,
+    async hit(bucket, key) {
+      calls.push(['hit', bucket, key]);
+      if (failWith) return null; // الداتابيز وقعت
+      const next = (counts.get(key) ?? 0) + 1;
+      counts.set(key, next);
+      return { hits: next, resetAt: new Date() };
+    },
+    async peek(bucket, key) {
+      calls.push(['peek', bucket, key]);
+      if (failWith) return null;
+      return counts.get(key) ?? 0;
+    },
+    async clear(bucket, key) {
+      calls.push(['clear', bucket, key]);
+      if (failWith) return null;
+      counts.delete(key);
+      return true;
+    },
+  };
+}
+
+test('F-02/durable: العدّاد الدائم بيعدّ الفشل على مستوى الحساب عبر النسخ', async () => {
+  const store = fakeDurableStore();
+  const limiter = new LoginAccountLimiter({ limit: 3, windowMs: 60_000, durableEnabled: true, store });
+
+  for (let i = 1; i <= 3; i += 1) {
+    const state = await limiter.fail('Victim@Example.com');
+    assert.equal(state.hits, i, 'الفشل بيتسجل في المخزن الدائم');
+  }
+  assert.equal((await limiter.check('victim@example.com')).limited, true);
+  assert.equal(store.counts.get('account:victim@example.com'), 3, 'المفتاح طبّع الإيميل');
+  // الدخول الناجح بيصفّر المخزن الدائم، مش الذاكرة المحلية بس.
+  await limiter.reset('victim@example.com');
+  assert.equal(store.counts.get('account:victim@example.com'), undefined);
+  assert.equal((await limiter.check('victim@example.com')).limited, false);
+});
+
+test('F-02/durable: لو قاعدة البيانات وقعت، الحد بيرجع للذاكرة (fail-open للحد لا للخدمة)', async () => {
+  const store = fakeDurableStore({ failWith: 'db_down' });
+  const limiter = new LoginAccountLimiter({ limit: 2, windowMs: 60_000, durableEnabled: true, store });
+
+  // peek رجّع null => بيرجع للذاكرة، فمفيش قفل كاذب.
+  assert.equal((await limiter.check('a@example.com')).limited, false);
+  assert.equal((await limiter.fail('a@example.com')).hits, 1, 'عدّاد الذاكرة شغال كبديل');
+  assert.equal((await limiter.fail('a@example.com')).hits, 2);
+  assert.equal((await limiter.check('a@example.com')).limited, true, 'السقف بيتطبق من الذاكرة');
+});
+
+test('F-02/durable: المخزن الدائم بيتنادى فعلاً في مسار الإنتاج', async () => {
+  const store = fakeDurableStore();
+  const limiter = new LoginAccountLimiter({ limit: 5, windowMs: 60_000, durableEnabled: true, store });
+  await limiter.fail('x@example.com');
+  await limiter.check('x@example.com');
+  await limiter.reset('x@example.com');
+  assert.deepEqual(store.calls.map((c) => c[0]), ['hit', 'peek', 'clear']);
+  assert.deepEqual(store.calls.map((c) => c[1]), ['login-account', 'login-account', 'login-account']);
+});
