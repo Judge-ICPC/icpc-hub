@@ -10,6 +10,7 @@ import {
   formatClock,
   isPracticeFinished,
   pickPracticeProblems,
+  practiceTopicHref,
   practiceScoreState,
   problemCode,
   readPracticeSession,
@@ -246,4 +247,13 @@ test('نتيجة المحاكاة ما تقولش «حليت ٠» لما طلب 
   // من غير جولة أو من غير تسجيل دخول مفيش حاجة نقولها.
   assert.equal(practiceScoreState({ signedIn: false, session }).state, 'idle');
   assert.equal(practiceScoreState({ signedIn: true, session: null, error: new Error('x') }).warn, false);
+});
+
+test('لينك جولة على موضوع: بيفلتر على الموضوع ويرجع للمحاكاة لو مفيش موضوع', () => {
+  assert.equal(practiceTopicHref('DP'), '/practice?topic=DP');
+  assert.equal(practiceTopicHref('Data Structures'), '/practice?topic=Data%20Structures');
+  assert.equal(practiceTopicHref('  Graphs '), '/practice?topic=Graphs');
+  assert.equal(practiceTopicHref('all'), '/practice');
+  assert.equal(practiceTopicHref(''), '/practice');
+  assert.equal(practiceTopicHref(null), '/practice');
 });
