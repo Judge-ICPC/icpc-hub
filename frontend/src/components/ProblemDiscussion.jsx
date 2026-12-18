@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { IconSend, IconCheck, IconLock, IconChatsDuo } from './Icons';
 import { problemPosts, createPost, updatePost, deletePost } from '../lib/endpoints.js';
 import { canManagePost, timeAgo, roleLabel } from '../lib/community.js';
+import { discussionHash } from '../lib/communityLink.js';
 import { getSession } from '../lib/session.js';
 import { useLanguage, useT } from '../i18n/index.js';
 import BidiText from './BidiText';
@@ -22,6 +23,15 @@ export default function ProblemDiscussion({ problemId }) {
   const role = user?.role ?? null;
 
   const [threads, setThreads] = useState([]);
+  // لينك من صفحة المجتمع (#post-<id> أو #discussion) لازم يوصّل للقسم نفسه،
+  // والنقاش بيترسم بعد التحميل فالمتصفح لوحده مش هيعرف يعمل scroll.
+  useEffect(() => {
+    const target = discussionHash(typeof window !== 'undefined' ? window.location.hash : '');
+    if (!target || !threads.length) return;
+    const node = document.getElementById(target.id);
+    if (!node) return;
+    node.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [threads]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -133,7 +143,7 @@ export default function ProblemDiscussion({ problemId }) {
     const mine = canManagePost({ userId: user?.id, role, post });
     const isEditing = editing?.id === post.id;
     return (
-      <article className={`cd-post ${isReply ? 'cd-post--reply' : ''}`} key={post.id}>
+      <article className={`cd-post ${isReply ? 'cd-post--reply' : ''}`} key={post.id} id={isReply ? undefined : `post-${post.id}`}>
         <header className="cd-post__head">
           <span className="cd-avatar" aria-hidden="true">
             {(post.author?.name ?? '؟').slice(0, 1)}
@@ -236,7 +246,7 @@ export default function ProblemDiscussion({ problemId }) {
   };
 
   return (
-    <section className="cd" aria-label={t('نقاش المسألة')}>
+    <section className="cd" id="discussion" aria-label={t('نقاش المسألة')}>
       <header className="cd-head">
         <span className="icon-tile">
           <IconChatsDuo width={18} height={18} />
