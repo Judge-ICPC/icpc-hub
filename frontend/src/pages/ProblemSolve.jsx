@@ -15,7 +15,7 @@ import '../styles/community.css';
 import PracticeTicker from '../components/PracticeTicker';
 import { freshCodeBuffers, starterCode } from '../lib/uiMaps.js';
 import { lazyWithRetry } from '../lib/lazyChunk.js';
-import { resolveSubmissionContest } from '../lib/contestContext.js';
+import { contestBoardHref, resolveSubmissionContest } from '../lib/contestContext.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { solveShortcut } from '../lib/solveShortcuts.js';
 import { problemShareUrl } from '../lib/shareLink.js';
@@ -763,7 +763,7 @@ export default function ProblemSolve() {
                 ))}
               </select>
               {contestCtx && (
-                <Link className="badge badge--warn" to="/contest" title={contestCtx.name}>
+                <Link className="badge badge--warn" to={contestBoardHref(contestCtx.slug)} title={contestCtx.name}>
                   {t('مسابقة: {name}', { name: contestCtx.name })}
                 </Link>
               )}
@@ -997,6 +997,12 @@ export default function ProblemSolve() {
                         <strong>{t('اعمل إيه:')}</strong> <BidiText text={t(verdictHelp(verdict.status).next)} />
                       </p>
                     </div>
+                  )}
+                  {contestCtx && (
+                    <p className="console__review-note" role="status">
+                      <Link to={contestBoardHref(contestCtx.slug)}>{t('شوف ترتيبك في المسابقة')}</Link>{' '}
+                      {t('— التسليم ده محسوب على مسابقة {name}.', { name: contestCtx.name })}
+                    </p>
                   )}
                   {reviewNote && (
                     <p className="console__review-note" role="status">

@@ -1,5 +1,7 @@
 // حل المسألة
 export default {
+  'شوف ترتيبك في المسابقة': 'See your contest standing',
+  '— التسليم ده محسوب على مسابقة {name}.': '— this submission counts toward {name}.',
   'حليتها قبل كده': 'Solved before',
   'جرّبتها ولسه محلها': 'Tried, not solved yet',
   'محاولات: {n}': 'attempts: {n}',

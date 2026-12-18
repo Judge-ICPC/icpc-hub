@@ -29,3 +29,15 @@ export function problemLinkInContest(problemSlug, contestSlug) {
   if (!contestSlug) return `/problem/${problemSlug}`;
   return `/problem/${problemSlug}?contest=${encodeURIComponent(contestSlug)}`;
 }
+
+/**
+ * لينك لوحة نتائج المسابقة — ومعاه المسابقة نفسها في الـquery.
+ *
+ * بعد ما الطالب يحل مسألة جوه مسابقة، أهم خطوة جاية إنه يشوف ترتيبه. صفحة
+ * المسابقة بقت بتقرا ?contest=<slug> (PR #136)، فاللينك ده بيفتح مسابقته هو
+ * مش المسابقة الجارية.
+ */
+export function contestBoardHref(contestSlug) {
+  if (!contestSlug) return '/contest';
+  return `/contest?contest=${encodeURIComponent(contestSlug)}`;
+}
