@@ -56,7 +56,7 @@ function runLive(code, { expected = '1', timeLimitMs = 2000, memMb = 64 } = {}) 
   });
   const elapsedMs = Date.now() - started;
   const verdict = verifyReply({ exitCode: proc.status, stdout: proc.stdout ?? '', keyHex: key });
-  return { verdict, elapsedMs };
+  return { verdict, elapsedMs, stderr: (proc.stderr ?? '').slice(0, 500) };
 }
 
 // ---- فحوص ثابتة (بتشتغل في أي مكان) ----
@@ -128,17 +128,22 @@ liveTest('المهلة: نوم طويل بيتقتل في ميعاده ويرج�
 
 liveTest('شجرة العمليات: الحفيد بيتقتل مع أبوه عند المهلة (killpg)', async () => {
   const sentinel = join(JUDGE_TMP_ROOT, 'grandchild-sentinel.txt');
-  // الحفيد بيناري خفيف (/bin/sh + sleep): الـfork بتاع بايثون تاني تحت
-  // RLIMIT_AS كان بيختنق ويموّت الابن قبل المهلة (runtime_error بدل
-  // time_limit) — رُصد في CI الحقيقي مرتين. مهلة 800ms: الابن بيولّد
-  // الحفيد في ~0.4s، والحفيد كان هيكتب بعد 2.5s، والقتل الكلي عند 1.1s.
+  // الحفيد بـos.fork() مباشرة (عملية واحدة خفيفة، من غير exec لبايثون تاني):
+  // الـfork_exec بتاع subprocess كان بيختنق تحت RLIMIT_AS في CI ويموّت الابن
+  // قبل المهلة (runtime_error بدل time_limit) — رُصد مرتين في CI الحقيقي.
+  // مهلة 800ms: الابن بيولّد الحفيد فورًا تقريبًا، والحفيد كان هيكتب بعد
+  // 2.5s، والقتل الكلي (killpg) عند 1.1s — هامش مريح للجهتين.
   const code =
-    'import subprocess, time\n' +
-    `subprocess.Popen(['/bin/sh', '-c', 'sleep 2.5; : > ${sentinel}'])\n` +
+    'import os, time\n' +
+    'pid = os.fork()\n' +
+    'if pid == 0:\n' +
+    '    time.sleep(2.5)\n' +
+    `    open(${JSON.stringify(sentinel)}, 'w').write('x')\n` +
+    '    os._exit(0)\n' +
     'time.sleep(30)\n';
-  const { verdict } = runLive(code, { timeLimitMs: 800, memMb: 512 });
-  assert.equal(verdict.ok, true);
-  assert.equal(verdict.result.tests[0].status, 'time_limit');
+  const { verdict, stderr } = runLive(code, { timeLimitMs: 800, memMb: 512 });
+  assert.equal(verdict.ok, true, `signed reply missing; stderr: ${stderr}`);
+  assert.equal(verdict.result.tests[0].status, 'time_limit', `stderr: ${stderr}`);
   await new Promise((r) => setTimeout(r, 2000));
   assert.equal(existsSync(sentinel), false, 'grandchild survived the timeout kill');
 });
