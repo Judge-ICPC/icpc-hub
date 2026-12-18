@@ -23,6 +23,7 @@ import { attemptSummary } from '../lib/attemptSummary.js';
 import { readNotifyPref, shouldNotify, writeNotifyPref } from '../lib/judgeNotify.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
 import { timeAgo } from '../lib/community.js';
+import { practiceTopicHref } from '../lib/practice.js';
 
 // المحرر (CodeMirror + لغات) بيتحمّل لما الصفحة تكون ظاهرة: البيان والعدادات
 // بيظهروا فورًا، والمحرر بيلحقه. قبل كده كان بيقعد في نفس الحزمة (650KB).
@@ -46,6 +47,7 @@ import { langProps } from '../lib/langTag.js';
 import { initialLanguage } from '../lib/retryDraft.js';
 import {
   IconArrow,
+  IconBolt,
   IconBookDuo,
   IconCheck,
   IconCode,
@@ -540,6 +542,12 @@ export default function ProblemSolve() {
           </p>
         </div>
         <div className="page-head__actions">
+          {problem.topic && (
+            <Link to={practiceTopicHref(problem.topic)} className="btn btn--ghost btn--sm">
+              <IconBolt width={14} height={14} />
+              {t('جولة على الموضوع ده')}
+            </Link>
+          )}
           {shareUrl && (
             <CopyButton
               text={shareUrl}
