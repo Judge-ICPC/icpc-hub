@@ -701,22 +701,37 @@ function topicProgressFrom(subs, problemById) {
     .sort((a, b) => b.value - a.value);
 }
 
-function activityGridFrom(subs) {
+/** آخر `count` يوم بمفاتيح القاهرة، من الأقدم للأحدث. */
+function recentDayKeys(todayKey, count) {
+  const keys = [todayKey];
+  while (keys.length < count) keys.push(previousDayKey(keys[keys.length - 1]));
+  return keys.reverse();
+}
+
+/**
+ * شبكة النشاط (٢٠ أسبوع × ٧ أيام) — بنفس مفاتيح أيام القاهرة اللي بتحسب
+ * السلسلة، مش بـtoDateString() بتاع جهاز الطالب.
+ *
+ * قبل كده التسليم اللي بيخلص ١٢:٣٠ بالليل بالقاهرة (٢٢:٣٠ UTC اليوم اللي
+ * قبله) كان بيتحسب يوم تاني على جهاز مش متظبّط على القاهرة، فالشبكة تبان
+ * متضاربة مع رقم السلسلة اللي جنبها في نفس الصفحة.
+ */
+export function activityGridFrom(subs, now = new Date()) {
+  const todayKey = cairoDayKey(now);
+  if (!todayKey) return [];
   const days = new Map();
-  for (const sub of subs) {
-    if (sub.verdict !== 'accepted') continue;
-    const key = new Date(sub.created_at).toDateString();
+  for (const sub of subs ?? []) {
+    if (!sub || sub.verdict !== 'accepted') continue;
+    const key = cairoDayKey(sub.created_at);
+    if (!key) continue;
     days.set(key, (days.get(key) ?? 0) + 1);
   }
+  const keys = recentDayKeys(todayKey, 20 * 7);
   const grid = [];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  for (let week = 19; week >= 0; week -= 1) {
+  for (let week = 0; week < 20; week += 1) {
     const row = [];
-    for (let day = 6; day >= 0; day -= 1) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - (week * 7 + day));
-      const count = days.get(date.toDateString()) ?? 0;
+    for (let day = 0; day < 7; day += 1) {
+      const count = days.get(keys[week * 7 + day]) ?? 0;
       row.push(count === 0 ? 0 : Math.min(5, 1 + Math.floor(count / 2)));
     }
     grid.push(row);
@@ -751,15 +766,17 @@ export function profileFromApi({ profile, mine, list, board, team }) {
   // بنمرّر إجمالي البنك عشان عدّ «المحلولة» يبقى من كل المسائل مش آخر ١٠٠ تسليم.
   const stats = statsFrom(mine, board, items, list?.total);
 
-  const weekStart = new Date();
-  weekStart.setHours(0, 0, 0, 0);
-  weekStart.setDate(weekStart.getDate() - 6);
-  const weekSubs = subs.filter((s) => new Date(s.created_at) >= weekStart);
+  // نفس سبب الشبكة: حدود الأسبوع والنهاردة بمفاتيح أيام القاهرة.
+  const now = new Date();
+  const todayKey = cairoDayKey(now);
+  const weekKeys = new Set(todayKey ? recentDayKeys(todayKey, 7) : []);
+  const weekSubs = subs.filter((s) => weekKeys.has(cairoDayKey(s.created_at)));
   const weekSolved = new Set(
     weekSubs.filter((s) => s.verdict === 'accepted').map((s) => s.problem_id),
   ).size;
-  const todayKey = new Date().toDateString();
-  const todaySubs = subs.filter((s) => new Date(s.created_at).toDateString() === todayKey).length;
+  const todaySubs = todayKey
+    ? subs.filter((s) => cairoDayKey(s.created_at) === todayKey).length
+    : 0;
 
   const runtimes = accepted.map((s) => s.runtime_ms).filter((v) => Number.isFinite(v));
   const avgRuntime = runtimes.length
