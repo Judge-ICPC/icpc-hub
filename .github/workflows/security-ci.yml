@@ -1,0 +1,66 @@
+name: Security CI
+
+# تشغيل على ubuntu بالذات عشان python3 موجود فعليًا — تيستات سلامة الـjudge
+# (backend/test/judge-integrity.test.mjs + judge-sandbox.test.mjs) بتعتمد على
+# runner.py اللي محتاج POSIX (wait4/rlimit)، ومحليًا على ويندوز بتتخطى.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: security-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies (backend)
+        run: npm ci --prefix backend
+
+      - name: Install dependencies (frontend)
+        run: npm ci --prefix frontend
+
+      - name: Backend tests (full suite, test env)
+        run: npm --prefix backend test
+
+      - name: Frontend tests
+        run: npm --prefix frontend test
+
+      - name: Frontend lint
+        run: npm --prefix frontend run lint
+
+      - name: Frontend production build
+        run: npm --prefix frontend run build
+
+      - name: npm audit (backend)
+        run: npm audit --prefix backend --audit-level=moderate
+
+      - name: npm audit (frontend)
+        run: npm audit --prefix frontend --audit-level=moderate
+
+      - name: Gitleaks (respects repo .gitleaks.toml)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Semgrep
+        run: pip install semgrep
+
+      - name: Semgrep security rules
+        run: semgrep scan --config=p/security-audit --metrics=off backend/src frontend/src security

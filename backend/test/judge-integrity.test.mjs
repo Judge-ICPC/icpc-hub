@@ -8,15 +8,34 @@
  * الاختبارات هنا بتشتغل على runner.py الحقيقي (بنفس طريقة الحاوية: job JSON
  * على stdin) وبتمرر اللي بيرجع منه على verifyReply الحقيقي.
  */
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { envelope, verifyReply, signBody } from '../../security/verify.mjs';
 import { pistonAllowedFor } from '../src/judge/index.js';
 
 const RUNNER = fileURLToPath(new URL('../../security/runner.py', import.meta.url));
+
+// الـrunner بيعتمد على POSIX حقيقي (os.wait4 + rlimit + setsid/killpg) وبيشتغل
+// فعليًا جوه حاوية لينكس — على ويندوز اختبارات التشغيل بتتخطى بدل ما تفشل
+// (CI على ubuntu بيشغلها كلها). بنلاقي بايثون صالح من python3 وبعده python.
+function resolvePython() {
+  for (const cand of ['python3', 'python']) {
+    const r = spawnSync(cand, ['--version'], { encoding: 'utf8' });
+    if (r.status === 0) return cand;
+  }
+  return null;
+}
+const PYTHON = resolvePython();
+const RUNNER_USABLE = process.platform !== 'win32' && PYTHON !== null;
+const runnerTest = RUNNER_USABLE ? test : test.skip;
+const JUDGE_TMP_ROOT = mkdtempSync(join(tmpdir(), 'icpc-judge-test-'));
+after(() => rmSync(JUDGE_TMP_ROOT, { recursive: true, force: true }));
 
 function runRunner(code, { expected = '', timeLimitMs = 2000, key = randomBytes(32).toString('hex') } = {}) {
   const job = {
@@ -27,10 +46,11 @@ function runRunner(code, { expected = '', timeLimitMs = 2000, key = randomBytes(
     memory_limit_mb: 64,
     signing_key: key,
   };
-  const proc = spawnSync('python3', [RUNNER], {
+  const proc = spawnSync(PYTHON ?? 'python3', [RUNNER], {
     input: JSON.stringify(job),
     encoding: 'utf8',
     timeout: 60000,
+    env: { ...process.env, JUDGE_TMP_ROOT },
   });
   return { exitCode: proc.status, stdout: proc.stdout ?? '', key };
 }
@@ -52,7 +72,7 @@ import os, signal
 os.kill(os.getppid(), signal.SIGKILL)
 `;
 
-test('الحل الصح بيترجع موقّع ومقبول', () => {
+runnerTest('الحل الصح بيترجع موقّع ومقبول', () => {
   const out = runRunner('print(1)\n', { expected: '1\n' });
   const verdict = verifyReply({ exitCode: out.exitCode, stdout: out.stdout, keyHex: out.key });
   assert.equal(verdict.ok, true);
@@ -60,21 +80,21 @@ test('الحل الصح بيترجع موقّع ومقبول', () => {
   assert.equal(verdict.result.tests[0].status, 'pass');
 });
 
-test('الحل الغلط بيرجع wrong_answer (التحقق مش بيكسر التصحيح)', () => {
+runnerTest('الحل الغلط بيرجع wrong_answer (التحقق مش بيكسر التصحيح)', () => {
   const out = runRunner('print(2)\n', { expected: '1\n' });
   const verdict = verifyReply({ exitCode: out.exitCode, stdout: out.stdout, keyHex: out.key });
   assert.equal(verdict.ok, true);
   assert.equal(verdict.result.tests[0].status, 'wrong_answer');
 });
 
-test('تزوير النتيجة + قتل الـ runner: مفيش رد مقبول', () => {
+runnerTest('تزوير النتيجة + قتل الـ runner: مفيش رد مقبول', () => {
   const out = runRunner(FORGE, { expected: '1\n' });
   const verdict = verifyReply({ exitCode: out.exitCode, stdout: out.stdout, keyHex: out.key });
   assert.equal(verdict.ok, false, 'الرد المزوّر اتقبل!');
   assert.ok(['exit_code', 'no_signed_reply'].includes(verdict.reason), `سبب غير متوقع: ${verdict.reason}`);
 });
 
-test('قتل الـ runner لوحده: مفيش رد مقبول', () => {
+runnerTest('قتل الـ runner لوحده: مفيش رد مقبول', () => {
   const out = runRunner(KILL, { expected: '1\n' });
   const verdict = verifyReply({ exitCode: out.exitCode, stdout: out.stdout, keyHex: out.key });
   assert.equal(verdict.ok, false);

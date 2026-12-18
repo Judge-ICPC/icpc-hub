@@ -30,8 +30,11 @@ import subprocess
 import sys
 import time
 
-WORK = "/tmp/judge"          # ملفات المصدر — ملك الـ runner (root)، الطفل بيقرا بس
-BUILD = "/tmp/build"          # مخرجات الكومبايلر — الطفل محتاج يكتب فيها
+# جذر مؤقت قابل للتجاوز ببيئة الـrunner نفسه (للاختبار المحلي) — الافتراضي /tmp
+# في الحاوية. المتغير ده مش بيمر لبيئة كود الطالب (env صريح جوه run_process).
+_TMP_ROOT = os.environ.get("JUDGE_TMP_ROOT", "/tmp")
+WORK = os.path.join(_TMP_ROOT, "judge")          # ملفات المصدر — ملك الـ runner (root)، الطفل بيقرا بس
+BUILD = os.path.join(_TMP_ROOT, "build")         # مخرجات الكومبايلر — الطفل محتاج يكتب فيها
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 PREVIEW_CHARS = 300
 MAX_TESTS = 60
@@ -279,8 +282,12 @@ def run_job(job: dict) -> dict:
     language = job.get("language")
     code = job.get("code") or ""
     tests = (job.get("tests") or [])[:MAX_TESTS]
-    time_limit_ms = int(job.get("time_limit_ms") or 2000)
-    mem_mb = int(job.get("memory_limit_mb") or 256)
+    # حدود قصوى جوه الـrunner نفسه (دفاع بعمق: السيرفر بيتحقق كمان، بس لو الـjob
+    # لف من طريق تاني ما يقدرش يطلب وقت/ذاكرة مفتوحة هنا).
+    time_limit_ms = min(60000, max(50, int(job.get("time_limit_ms") or 2000)))
+    mem_mb = min(4096, max(16, int(job.get("memory_limit_mb") or 256)))
+    if len(code.encode("utf-8", errors="ignore")) > 2_000_000:
+        return {"status": "internal_error", "error": "الكود أكبر من الحد المسموح"}
 
     if not tests:
         return {"status": "internal_error", "error": "مفيش تستات"}
@@ -342,6 +349,11 @@ def main() -> int:
         payload = run_job(job)
     except Exception as exc:  # noqa: BLE001
         payload = {"status": "internal_error", "error": str(exc)}
+    finally:
+        # تنظيف بعد الشغل: السيرفر بيقتل الحاوية أصلًا (--rm)، وده دفاع
+        # إضافي لو اتعاد استخدام الـcontainer أو الـrunner اتشغّل محليًا.
+        shutil.rmtree(WORK, ignore_errors=True)
+        shutil.rmtree(BUILD, ignore_errors=True)
     emit(payload, key)
     return 0
 
