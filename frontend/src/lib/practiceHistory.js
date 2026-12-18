@@ -85,13 +85,31 @@ export function historySummary(list) {
   };
 }
 
-/** تاريخ الجولة بصيغة ثابتة (يوم/شهر + ساعة:دقيقة) — مش معتمد على لغة الجهاز. */
+/**
+ * تاريخ الجولة بصيغة ثابتة (يوم/شهر + ساعة:دقيقة) — مش معتمد على لغة الجهاز،
+ * ولا على توقيت الجهاز.
+ *
+ * باقي المنصة كلها بتحسب اليوم بساعة القاهرة (شوف CAIRO_TZ في adapters.js).
+ * هنا كان الحساب بتوقيت جهاز الطالب، فطالب مسافر أو جهاز متظبّط على UTC كان
+ * بيشوف جولة اتعملت ١٢:٣٠ بالليل بتوقيت القاهرة على إنها يوم اللي قبله —
+ * يعني سجل الجولات ماكانش متوافق مع سلسلة الأيام ولا مع ساعة المسابقة.
+ */
+const roundDateFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Cairo',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 export function formatRoundDate(ts) {
   const value = Number(ts);
   if (!Number.isFinite(value) || value <= 0) return '—';
-  const d = new Date(value);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const parts = Object.fromEntries(
+    roundDateFormat.formatToParts(new Date(value)).map((part) => [part.type, part.value]),
+  );
+  return `${parts.day}/${parts.month} ${parts.hour}:${parts.minute}`;
 }
 
 /**
