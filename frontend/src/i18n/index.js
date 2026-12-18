@@ -71,8 +71,8 @@ export function loadRouteDict(page) {
   return Promise.all(pending).then(() => dictChanged());
 }
 
-// Arabic is the source key; English is the default interface language.
-// Users can switch to Arabic (colloquial Egyptian via AR_EG_DICT) at any time and the choice persists in localStorage.
+// Arabic is the source key and the default interface language (colloquial Egyptian via AR_EG_DICT).
+// Users can switch to English at any time and the choice persists in localStorage.
 export const LANG_KEY = 'icpc.lang';
 export const LANGS = ['en', 'ar'];
 
@@ -84,9 +84,10 @@ const TITLES = {
 function readStored() {
   try {
     const v = globalThis.localStorage?.getItem(LANG_KEY);
-    return v === 'ar' ? 'ar' : 'en';
+    // العربي هو الافتراضي: الإنجليزي بيظهر بس لو المستخدم اختاره بنفسه.
+    return v === 'en' ? 'en' : 'ar';
   } catch {
-    return 'en';
+    return 'ar';
   }
 }
 

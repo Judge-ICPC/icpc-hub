@@ -436,6 +436,16 @@ html[lang='en'] .ps-footer__col h3 {
   .ps-nav a.ps-nav__user {
     display: none;
   }
+
+  /* المؤقت مش أساسي في الشريط الضيق، وبيدفع زرار القائمة بره الشاشة */
+  .ps-nav__actions .topbar__ticker {
+    display: none;
+  }
+
+  .ps-nav__actions {
+    gap: 4px;
+    min-width: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

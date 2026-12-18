@@ -8,6 +8,7 @@ import { listAllProblems, mySubmissions, publicLeaderboard } from '../lib/endpoi
 import { ApiUnavailable } from '../lib/api.js';
 
 import { problemListFromApi } from '../lib/adapters.js';
+import { fmtNum } from '../lib/num.js';
 import { attemptedProblemIds, filterAttemptedUnsolved, withAttemptedFlag } from '../lib/attemptedProblems.js';
 import { weakTopics } from '../lib/topicProgress.js';
 import { useResource } from '../lib/hooks.js';
@@ -271,7 +272,7 @@ export default function ProblemBank() {
           hint={
             stats.rankTotal ? (
               <span>
-                {t('من')} <b>{stats.rankTotal}</b> {t('طالب')}
+                {t('من')} <b>{stats.rankTotal}</b>
               </span>
             ) : (
               <span>{t('بيظهر بعد أول حل')}</span>
@@ -303,7 +304,7 @@ export default function ProblemBank() {
               >
                 {entry.topic}
                 <span className="chip__count">
-                  {t('{s} من {n}', { s: entry.solved, n: entry.total })}
+                  {t('{s} من {n}', { s: fmtNum(entry.solved), n: fmtNum(entry.total) })}
                 </span>
               </button>
             ))}
@@ -356,7 +357,7 @@ export default function ProblemBank() {
               className={`chip ${topic === 'الكل' ? 'chip--active' : ''}`}
               onClick={() => setTopic('الكل')}
             >
-              {t('الكل')} <span className="chip__count">{data?.total ?? items.length}</span>
+              {t('الكل')} <span className="chip__count">{fmtNum(data?.total ?? items.length)}</span>
             </button>
             {topics.map((t) => (
               <button
@@ -366,7 +367,7 @@ export default function ProblemBank() {
                 onClick={() => setTopic(t)}
               >
                 {t}
-                <span className="chip__count">{items.filter((p) => p.topic === t).length}</span>
+                <span className="chip__count">{fmtNum(items.filter((p) => p.topic === t).length)}</span>
               </button>
             ))}
           </div>
@@ -390,7 +391,7 @@ export default function ProblemBank() {
                 onClick={() => setDiff(d)}
               >
                 {t(difficultyAr[d])}
-                <span className="chip__count">{diffCounts[d] ?? 0}</span>
+                <span className="chip__count">{fmtNum(diffCounts[d] ?? 0)}</span>
               </button>
             ))}
           </div>
@@ -405,21 +406,21 @@ export default function ProblemBank() {
                 className={`chip ${status === 'all' ? 'chip--active' : ''}`}
                 onClick={() => setStatus('all')}
               >
-                {t('الكل')} <span className="chip__count">{statusCounts.all}</span>
+                {t('الكل')} <span className="chip__count">{fmtNum(statusCounts.all)}</span>
               </button>
               <button
                 type="button"
                 className={`chip ${status === 'solved' ? 'chip--active' : ''}`}
                 onClick={() => setStatus('solved')}
               >
-                {t('محلولة')} <span className="chip__count">{statusCounts.solved}</span>
+                {t('محلولة')} <span className="chip__count">{fmtNum(statusCounts.solved)}</span>
               </button>
               <button
                 type="button"
                 className={`chip ${status === 'unsolved' ? 'chip--active' : ''}`}
                 onClick={() => setStatus('unsolved')}
               >
-                {t('مش محلولة')} <span className="chip__count">{statusCounts.unsolved}</span>
+                {t('مش محلولة')} <span className="chip__count">{fmtNum(statusCounts.unsolved)}</span>
               </button>
             </div>
           </div>
@@ -435,7 +436,7 @@ export default function ProblemBank() {
                 aria-pressed={retryOnly}
                 onClick={() => setRetryOnly((v) => !v)}
               >
-                {t('رجّع لمحاولاتي')} <span className="chip__count">{retryItems.length}</span>
+                {t('رجّع لمحاولاتي')} <span className="chip__count">{fmtNum(retryItems.length)}</span>
               </button>
             </div>
           </div>
@@ -452,7 +453,7 @@ export default function ProblemBank() {
                 onClick={() => setSavedOnly((v) => !v)}
               >
                 <IconStar width={13} height={13} />
-                {t('المحفوظة')} <span className="chip__count">{savedList.length}</span>
+                {t('المحفوظة')} <span className="chip__count">{fmtNum(savedList.length)}</span>
               </button>
               <Link to="/saved" className="chip">
                 {t('افتح القائمة')}
@@ -524,7 +525,7 @@ export default function ProblemBank() {
           <b style={{ color: 'var(--text-dim)' }}>
             {range.start}–{range.end}
           </b>{' '}
-          {t('من {n} مسألة', { n: range.total })}
+          {t('من {n} مسألة', { n: fmtNum(range.total) })}
         </span>
         <label className="pager__size">
           <span>{t('في الصفحة')}</span>

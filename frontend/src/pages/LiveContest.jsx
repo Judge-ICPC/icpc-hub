@@ -406,8 +406,8 @@ export default function LiveContest() {
                 <th scope="col">{t('الفريق')}</th>
                 <th scope="col">{t('محلولة')}</th>
                 <th scope="col">{t('جزاء')}</th>
-                {contest.problems.map((c) => (
-                  <th key={c} scope="col" style={{ fontFamily: 'var(--font-display)' }}>
+                {contest.problems.map((c, i) => (
+                  <th key={`${c}-${i}`} scope="col" style={{ fontFamily: 'var(--font-display)' }}>
                     {t('مسألة {c}', { c })}
                   </th>
                 ))}
@@ -452,7 +452,7 @@ export default function LiveContest() {
                   <td className="num" style={{ color: 'var(--muted)' }}>
                     <NumberTicker value={r.penalty} />
                   </td>
-                  {contest.problems.map((c) => {
+                  {contest.problems.map((c, i) => {
                     const state = cellState(c, r.cells[c]);
                     const label =
                       state.kind === 'solved'
@@ -462,7 +462,7 @@ export default function LiveContest() {
                           : t('مسألة {c}: ماتفتحتش', { c });
                     if (state.kind === 'untried') {
                       return (
-                        <td key={c}>
+                        <td key={`${c}-${i}`}>
                           <span className="cell" aria-label={label} title={label}>
                             {cellText(state)}
                           </span>
@@ -477,7 +477,7 @@ export default function LiveContest() {
                           : 'cell cell--solved'
                         : 'cell cell--tried';
                     return (
-                      <td key={c}>
+                      <td key={`${c}-${i}`}>
                         <span className={cls} aria-label={label} title={label}>
                           {cellText(state)}
                         </span>
@@ -538,7 +538,7 @@ export default function LiveContest() {
           </div>
           <div className="card__body">
             <div className="feed">
-              {contest.problemList.map((p) => {
+              {contest.problemList.map((p, i) => {
                 const body = (
                   <>
                     <span className="cell cell--solved" style={{ minWidth: 28, width: 28, height: 24, fontSize: 11 }}>
@@ -569,7 +569,7 @@ export default function LiveContest() {
                 // مسألة من غير slug (بيانات قديمة) تفضل نص زي ما هي.
                 return p.slug ? (
                   <Link
-                    key={p.code}
+                    key={`${p.code}-${i}`}
                     className="feed__row"
                     style={{ alignItems: 'flex-start' }}
                     to={problemLinkInContest(p.slug, contest.slug)}
@@ -577,7 +577,7 @@ export default function LiveContest() {
                     {body}
                   </Link>
                 ) : (
-                  <div className="feed__row" key={p.code} style={{ alignItems: 'flex-start' }}>
+                  <div className="feed__row" key={`${p.code}-${i}`} style={{ alignItems: 'flex-start' }}>
                     {body}
                   </div>
                 );
