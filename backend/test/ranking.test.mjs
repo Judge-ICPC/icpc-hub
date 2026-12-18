@@ -113,9 +113,10 @@ test('بحث مش موجود بيرجّع قايمة فاضية', () => {
 });
 
 test('صف المستخدم في الترتيب بيفضل معروف لو بره الصفحة', () => {
+  // نفس شكل الصفوف اللي publicBoardRows بيرجّعها: النقاط في `score`.
   const rows = [
-    { user_id: 'u1', rank: 1, points: 400, solved: 4, handle: 'a', name: 'A' },
-    { user_id: 'u2', rank: 234, points: 100, solved: 1, handle: 'moataz', name: 'Moataz' },
+    { user_id: 'u1', rank: 1, score: 400, solved: 4, handle: 'a', name: 'A' },
+    { user_id: 'u2', rank: 234, score: 100, solved: 1, handle: 'moataz', name: 'Moataz' },
   ];
   assert.deepEqual(viewerRow(rows, 'u2'), { rank: 234, points: 100, solved: 1, handle: 'moataz', name: 'Moataz' });
   assert.equal(viewerRow(rows, 'nobody'), null, 'لسه مش في الترتيب');
