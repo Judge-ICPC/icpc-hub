@@ -28,7 +28,7 @@ import { registerIntro, registerNotice, showResendConfirmation } from '../lib/re
 import { validateLoginForm, validateRegisterForm } from '../lib/registerValidation.js';
 import { EGYPT_UNIVERSITIES } from '../lib/universities.js';
 import { useT } from '../i18n/index.js';
-import { landingPathFor } from '../lib/roles.js';
+import { afterRegisterPath, landingPathFor } from '../lib/roles.js';
 import { safeNextPath } from '../lib/safeNext.js';
 import { motion, useReducedMotion } from 'motion/react';
 import { ConstellationCanvas, Magnetic } from '../components/MotionKit';
@@ -190,9 +190,11 @@ export default function Login() {
         : null,
   );
 
-  const goToApp = (user) => {
+  const goToApp = (user, { fresh = false } = {}) => {
     const next = safeNextPath(searchParams.get('next'));
-    navigate(next || landingPathFor(user?.role), { replace: true });
+    // حساب لسه اتعمل: «ابدأ من هنا» بدل ملف شخصي أرقامه كلها أصفار.
+    const home = fresh ? afterRegisterPath(user?.role) : landingPathFor(user?.role);
+    navigate(next || home, { replace: true });
   };
 
   // رابط تأكيد الإيميل بيرجع بتوكنات جاهزة في الهاش (`type=signup`)، فبنستخدمها
@@ -343,7 +345,7 @@ export default function Login() {
         return;
       }
 
-      goToApp(result.user);
+      goToApp(result.user, { fresh: true });
     } catch (err) {
       // إيميل مش متأكد: بنقول له يعمل إيه بدل «الإيميل أو الباسورد غلط».
       if (err?.code === 'email_not_confirmed') {
