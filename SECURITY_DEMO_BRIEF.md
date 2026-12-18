@@ -4,13 +4,14 @@ Independent local pentest (mocked DB/providers) found and we fixed real flaws:
 
 ## Fixed flaws
 
-- **H2 — OAuth pre-account takeover.** An attacker could register an
-  unconfirmed password account with a victim's email, then link their Google
-  identity to it, wiping the attacker's password and owning the account.
-  Fix: verified OAuth identities reject silent linking to unconfirmed
-  password accounts; confirmed accounts refuse linking; identity races
-  re-bind to the original user; state+nonce are DB-backed, hash-only, and
-  single-use (migration `0016_oauth_states`).
+- **H2 — OAuth pre-account takeover.** An attacker could pre-register an
+  unconfirmed password account using a victim's email; when the victim later
+  signed in with Google/GitHub, the app silently linked the OAuth identity to
+  that account while leaving the attacker's password and prior sessions active.
+  Fix: unconfirmed accounts have their password wiped and sessions revoked upon
+  verified OAuth takeover; confirmed password accounts refuse silent linking;
+  identity races re-bind safely on `23505`; state+nonce are DB-backed,
+  hash-only, and single-use (migration `0016_oauth_states`).
 - **F-01 — one-time token race.** OAuth exchange / email confirmation /
   password reset tokens were read-then-updated, so two concurrent requests
   could both spend the same token and mint two sessions. Fix: single atomic
