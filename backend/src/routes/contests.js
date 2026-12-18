@@ -99,6 +99,21 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
 
     const viewerIsAdmin = isAdmin(req.user);
     const live = Date.now() < new Date(contest.end_time).getTime();
+    // مين صف المستخدم؟ فريق لو معاه فريق، أو صفه الفردي (solo:<id>). الحساب
+    // على السيرفر لأن صفوف الأفراد مفيهاش أي معرّف للعميل. الاستعلام هنا برّه
+    // الكاش المشترك: الفريق بتاع المشاهد حاجة خاصة بكل مستخدم، والكاش بين
+    // كل المسجلين. (كانت محسوبة جوّه دالة الكاش — الاسم مش موجود في النطاق
+    // اللي تحت، فأي مستخدم مسجّل بياخد 500 "myTeamId is not defined".)
+    const myTeamId = req.user
+      ? (
+          await db
+            .from('team_members')
+            .select('team_id')
+            .eq('user_id', req.user.id)
+            .limit(1)
+            .maybeSingle()
+        )?.data?.team_id ?? null
+      : null;
     // كاش قصير + dedupe: كل الطلبات المتزامنة لنفس المسابقة ونفس نوع المشاهد
     // بتتحسب مرة واحدة بدل ٤٠ مرة. الصلاحية بتتفحص فوق قبل الكاش كل مرة.
     // نوع المشاهد في مفتاح الكاش: الزائر بياخد نسخة من غير team_id، فلازم
@@ -133,7 +148,6 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
         ? await db.from('users').select('id, name, handle').in('id', soloIds)
         : { data: [] };
 
-      const myTeamId = req.user ? (members ?? []).find((m) => m.user_id === req.user.id)?.team_id ?? null : null;
       const rows = computeScoreboard({
         contest,
         problems: (links ?? []).map((l) => ({ code: l.code, problem_id: l.problem_id })),
