@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contestForProblem, problemLinkInContest, resolveSubmissionContest } from './contestContext.js';
+import { contestBoardHref, contestForProblem, problemLinkInContest, resolveSubmissionContest } from './contestContext.js';
 
 const detail = {
   contest: { id: 'c-1', slug: 'demo-round', name: 'جولة' },
@@ -46,4 +46,12 @@ test('only a matching contest and problem can submit from a contest URL', () => 
   ]) {
     assert.deepEqual(resolveSubmissionContest(slug, data, problem), { ready: false, contest: null });
   }
+});
+
+test('لينك لوحة النتائج بيحمل المسابقة، وبيتجاهل الفاضي', () => {
+  assert.equal(contestBoardHref('cairo-trial-3'), '/contest?contest=cairo-trial-3');
+  assert.equal(contestBoardHref('cairo trial'), '/contest?contest=cairo%20trial');
+  assert.equal(contestBoardHref(''), '/contest');
+  assert.equal(contestBoardHref(null), '/contest');
+  assert.equal(contestBoardHref(undefined), '/contest');
 });
