@@ -235,3 +235,11 @@ PostgreSQL/Neon engine and schema.
    rotate on a schedule and immediately if ever shared outside env files.
 6. **Judge-integrity env:** done via CI — `ubuntu-latest` provides `python3`, so the
    POSIX-only runner tests that skip on Windows run for real in CI.
+7. **Backend env (live `code.run` host):** production probing (2026-12-18) found the
+   Vercel `icpc-hub-api` project's deployments are canceled immediately (dormant);
+   the live backend answers on the `code.run` host instead. `NODE_ENV=production` and
+   `OAUTH_CALLBACK_BASE_URL=https://icpc-hub.vercel.app` were pre-staged on the dormant
+   Vercel project (inert until it deploys). On the actual live host: set
+   `OAUTH_CALLBACK_BASE_URL` first, then `NODE_ENV=production`, redeploy, and confirm
+   `/healthz` + `/api/features` still return 200 — until then production runs without
+   the prod-mode guards (site healthy either way, verified live).
