@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
@@ -8,6 +8,7 @@ import { freshnessLabel } from '../lib/freshness.js';
 import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
+import { emptyContestView } from '../lib/contestEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { pickContest } from '../lib/contestPick.js';
@@ -83,6 +84,11 @@ export default function LiveContest() {
     deps: [chosenSlug],
     pollMs: 10000,
   });
+  // مفيش مسابقة تتعرض؟ القرار في contestEmpty.js عشان يتختبر برّه الـ JSX.
+  const emptyView = useMemo(
+    () => emptyContestView({ loading, error, contests: contestList?.items ?? [] }),
+    [loading, error, contestList],
+  );
 
   // اللوحة بتتحدّث كل ١٠ ثواني، والطالب لازم يعرف البيانات دي من إمتى — نفس
   // السطر اللي في الترتيب العام. بنسجّل وقت آخر وصول لبيانات المسابقة.
@@ -101,9 +107,9 @@ export default function LiveContest() {
     return (
       <AppShell title={t('المحاكاة الحية')} crumb="المحاكاة الحية">
         <div className="card empty">
-          {loading ? (
+          {emptyView.kind === 'loading' ? (
             t('جاري تحميل المحاكاة…')
-          ) : error ? (
+          ) : emptyView.kind === 'error' ? (
             <>
               <p style={{ margin: '0 0 12px', lineHeight: 1.8 }}>
                 {t('مش قادر أحمّل المسابقة دلوقتي. جرّب تاني بعد لحظة.')}
@@ -112,8 +118,39 @@ export default function LiveContest() {
                 {t('جرّب تاني')}
               </button>
             </>
+          ) : emptyView.kind === 'last' ? (
+            <>
+              <p style={{ margin: '0 0 12px', lineHeight: 1.9 }}>
+                {t('مفيش محاكاة شغالة دلوقتي. آخر واحدة خلصت:')}{' '}
+                <strong>{emptyView.contest.title || emptyView.contest.id}</strong>
+              </p>
+              <div className="chips" style={{ justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={() => setChosenSlug(emptyView.contest.id)}
+                >
+                  {t('شوف لوحة نتايجها')}
+                </button>
+                <Link to="/practice" className="btn btn--secondary btn--sm">
+                  {t('أو ابدأ محاكاة تدريبية دلوقتي')}
+                </Link>
+              </div>
+            </>
           ) : (
-            t('مفيش محاكاة منشورة دلوقتي.')
+            <>
+              <p style={{ margin: '0 0 12px', lineHeight: 1.9 }}>
+                {t('مفيش محاكاة منشورة دلوقتي — بس تقدر تتدرب على طول.')}
+              </p>
+              <div className="chips" style={{ justifyContent: 'center' }}>
+                <Link to="/practice" className="btn btn--primary btn--sm">
+                  {t('ابدأ محاكاة تدريبية دلوقتي')}
+                </Link>
+                <Link to="/problems" className="btn btn--secondary btn--sm">
+                  {t('تصفح بنك المسائل')}
+                </Link>
+              </div>
+            </>
           )}
         </div>
       </AppShell>

@@ -1,5 +1,11 @@
 // المحاكاة الحية
 export default {
+  'مفيش محاكاة شغالة دلوقتي. آخر واحدة خلصت:': 'No contest is running right now. Last one finished:',
+  'شوف لوحة نتايجها': 'See its scoreboard',
+  'أو ابدأ محاكاة تدريبية دلوقتي': 'Or start a practice round now',
+  'مفيش محاكاة منشورة دلوقتي — بس تقدر تتدرب على طول.': 'No contest is published right now — but you can practise right away.',
+  'ابدأ محاكاة تدريبية دلوقتي': 'Start a practice round now',
+  'تصفح بنك المسائل': 'Browse the problem bank',
   'فاضل في المسابقة': 'left in the contest',
   'بتبدأ بعد': 'starts in',
   'حلّيتها': 'Solved',
