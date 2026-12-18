@@ -43,6 +43,25 @@ export async function requireAuth(req, _res, next) {
   }
 }
 
+/**
+ * الخطأ الصح لما التوكن صحيح لكن صاحبه مش موجود في users.
+ *
+ * الحالة دي معناها إن الحساب اتحذف (أو الجلسة اتلغت) — مش «جرّب تاني».
+ * الفرق مش شكلي: العميل بيمسح الجلسة ويطلّع المستخدم للدخول على 401 بس؛
+ * على 403 كان بيفضل ماسك جلسة ميتة ويعرض واجهة فاضية من غير أي مخرج.
+ *
+ * الاستثناء الوحيد: توكن عمره ثواني — بعد التسجيل مباشرة ممكن التريجر لسه
+ * بيجهّز صف البروفايل، وساعتها «جرّب تاني» صح فعلًا.
+ */
+export const PROFILE_GRACE_MS = 15_000;
+
+export function missingProfileError(claims, now = Date.now()) {
+  const issuedAtMs = Number(claims?.iat || 0) * 1000;
+  const ageMs = issuedAtMs ? now - issuedAtMs : Number.POSITIVE_INFINITY;
+  if (ageMs < PROFILE_GRACE_MS) return forbidden('البروفايل مش جاهز، جرّب تاني');
+  return unauthorized('الجلسة انتهت — سجّل الدخول تاني');
+}
+
 async function resolveUser(token) {
   const claims = verifyAccessToken(token);
   if (!claims) throw unauthorized('التوكن غلط أو انتهت صلاحيته');
@@ -54,10 +73,7 @@ async function resolveUser(token) {
     .maybeSingle();
 
   if (profileError) throw profileError;
-  if (!profile) {
-    // ممكن يحصل لو التريجر اتأخر لحظة التسجيل
-    throw forbidden('البروفايل مش جاهز، جرّب تاني');
-  }
+  if (!profile) throw missingProfileError(claims);
 
   return {
     id: profile.id,
