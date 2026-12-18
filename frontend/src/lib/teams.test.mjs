@@ -9,6 +9,7 @@ import {
   createTeamBody,
   deleteTeamConfirmError,
   inviteCodeError,
+  joinTeamErrorMessage,
   normaliseInviteCode,
   teamNameError,
 } from './teams.js';
@@ -57,4 +58,14 @@ test('زرار مسح الفريق لصاحب الفريق بس', () => {
   assert.equal(canDeleteTeamFromUi('coach'), true);
   assert.equal(canDeleteTeamFromUi('member'), false);
   assert.equal(canDeleteTeamFromUi(undefined), false);
+});
+
+test('رسالة فشل الانضمام بتفرّق بين كود غلط وجلسة منتهية', () => {
+  const bad = joinTeamErrorMessage(400);
+  assert.match(bad, /الكود مش صح/);
+  assert.equal(joinTeamErrorMessage(404), bad);
+  assert.equal(joinTeamErrorMessage(422), bad);
+  assert.match(joinTeamErrorMessage(401), /سجّل الدخول/);
+  assert.match(joinTeamErrorMessage(500), /جرّب تاني/);
+  assert.equal(joinTeamErrorMessage(undefined), joinTeamErrorMessage(null));
 });
