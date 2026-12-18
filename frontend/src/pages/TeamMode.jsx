@@ -33,6 +33,7 @@ import {
   clockText,
   countdownParts,
   dayText,
+  listPhase,
   penaltyText,
   problemCode,
   suggestedStart,
@@ -179,7 +180,7 @@ export default function TeamMode() {
   const lang = getLanguage();
   const role = list.team?.role ?? null;
   const canCreate = role === 'coach' || role === 'admin';
-  const noTeam = list.error?.status === 404;
+  const noTeam = listPhase(list) === 'no-team';
   const selectedIds = useMemo(() => selected.map((problem) => problem.id), [selected]);
 
   function toggle(problem) {

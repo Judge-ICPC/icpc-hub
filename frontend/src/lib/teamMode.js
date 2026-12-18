@@ -158,3 +158,15 @@ export function boardLegendSamples() {
     empty: boardCellText({ status: 'none', attempts: 0 }),
   };
 }
+
+/**
+ * حالة قائمة مسابقات الفريق من نتيجة الطلب.
+ *
+ * «مش في فريق» بقت تيجي كرد عادي (team: null) بدل 404، لكن أي نشر قديم لسه
+ * بيرجّع 404 — الاتنين معناهم نفس الحاجة، والصفحة بتعرض بطاقة الانضمام.
+ */
+export function listPhase({ loading = false, error = null, team = null } = {}) {
+  if (loading) return 'loading';
+  if (error) return error.status === 404 && !team ? 'no-team' : 'error';
+  return team ? 'ready' : 'no-team';
+}

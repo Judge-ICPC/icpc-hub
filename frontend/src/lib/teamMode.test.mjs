@@ -11,6 +11,7 @@ import {
   clockText,
   countdownParts,
   dayText,
+  listPhase,
   penaltyText,
   problemCode,
   suggestedStart,
@@ -105,4 +106,22 @@ test('شرح اللوحة بيتولّد من نفس دالة رسم الخلي�
   assert.equal(legend.solved, '01:23');
   assert.equal(legend.tried, '−2');
   assert.equal(legend.empty, '');
+});
+
+test('حالة القائمة: تحميل، مش في فريق، عطل، جاهزة', () => {
+  assert.equal(listPhase({ loading: true }), 'loading');
+  assert.equal(listPhase({ loading: false, error: null, team: null }), 'no-team');
+  assert.equal(listPhase({ loading: false, error: null, team: { id: 't1', name: 'فريق' } }), 'ready');
+  assert.equal(listPhase({ loading: false, error: { status: 500, message: 'x' }, team: null }), 'error');
+});
+
+test('نشر قديم لسه بيرجّع 404 = نفس معنى «مش في فريق»', () => {
+  assert.equal(listPhase({ loading: false, error: { status: 404, message: 'إنت مش عضو في فريق' } }), 'no-team');
+});
+
+test('404 مع فريق موجود مش «مش في فريق»', () => {
+  assert.equal(
+    listPhase({ loading: false, error: { status: 404, message: 'x' }, team: { id: 't1' } }),
+    'error',
+  );
 });

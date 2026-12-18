@@ -124,7 +124,10 @@ function newContestSlug() {
 teamContestsRouter.get('/contests', requireAuth, async (req, res, next) => {
   try {
     const mine = await myTeamFor(req.user);
-    if (!mine) throw notFound('إنت مش عضو في فريق');
+    // «مش في فريق» حالة عادية، مش 404: الصفحة بتعرض بطاقة الانضمام بكود الدعوة.
+    // الـ404 هنا كان بيخلّي الحالة تبان في تبويب Network كأن الصفحة أو الراوت
+    // مش موجود، وبيتسجل في المراقبة كعطل بدل ما هو مجرد حساب جديد.
+    if (!mine) return res.json({ team: null, items: [] });
 
     const { data: contests, error } = await db
       .from('contests')
