@@ -56,7 +56,9 @@ export function verifyAccessToken(token) {
     const given = Buffer.from(signature, 'base64url');
     if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!claims.sub || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    // exp لازم رقم موجود: من غيره المقارنة `undefined < now` بـ false
+    // فبيعدي توكن مالوش انتهاء لو اتوقّع يومًا بمفتاح مسرّب.
+    if (!claims.sub || typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000)) return null;
     return { id: claims.sub, email: claims.email ?? null };
   } catch {
     return null;
