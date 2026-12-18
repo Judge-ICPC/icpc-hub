@@ -244,8 +244,10 @@ duelsRouter.post('/', requireAuth, duelLimiter, async (req, res, next) => {
 
     // نفس قاعدة البنك: مسألة مسابقة لسه مابدأتش ممنوعة، وإلا التحدي يبقى
     // طريق ملتوٍ لتسليم مسألة مقفولة.
+    // `userId` لازم: قفل مسابقات الفرق مربوط بعضوية الفريق. من غيره
+    // viewerTeamIds بتفضل فاضية وكل مسابقات الفرق بتتفلتر برّه القفل.
     if (!isAdmin(req.user)) {
-      const sealedIds = await loadSealedProblemIds(db);
+      const sealedIds = await loadSealedProblemIds(db, { userId: req.user.id });
       if (problemSealDecision({ problemId: problem.id, sealedIds }).sealed) throw forbidden(SEALED_MESSAGE);
     }
 

@@ -297,11 +297,21 @@ const schema = z
       ctx.addIssue({ code: 'custom', message: 'JUDGE_BACKEND=docker محتاج JUDGE_SERVICE_TOKEN' });
     }
     // رقم الهوبات بيتحقق منه في trustProxy transform فوق (1..8 أو CIDR).
-    // ملاحظة مقصودة: TRUST_PROXY=false في الإنتاج مش خطأ. لو الـ Node
-    // listener مكشوف مباشرة (مفيش proxy)، req.ip هو عنوان الـ peer الحقيقي
-    // وده الوضع الآمن. الخطر الحقيقي هو TRUST_PROXY>0 من غير proxy بيمسح
-    // الهيدرز — وده مينفعش يتأكد من الـ config لوحده، فبيتعالج في
-    // index.js (تحذير بدء التشغيل) وفي .env.example (متطلبات الـ proxy).
+    // ⚠️ TRUST_PROXY=false في الإنتاج = كل الطلبات بترجع 400 https_required:
+    // بوابة HTTPS في app.js بتعتمد على req.secure، و req.secure مش بيتحسب
+    // من الهيدر إلا لو فيه trust proxy موثوق. السيرفر هنا مش بيعمل TLS بنفسه
+    // (app.listen عادي)، فمن غير TRUST_PROXY مفيش أي طريقة الطلب يبقى «آمن»
+    // — يعني مش إعداد أضعف، ده انقطاع كامل. كان ده صامت (400 لكل طلب)،
+    // فبنرفضه عند الإقلاع بدل ما نكتشفه من اللوج بعد النشر.
+    // للـ Node المكشوف مباشرة من غير proxy: حط TLS قدامه، مش trust proxy.
+    if (cfg.NODE_ENV === 'production' && cfg.TRUST_PROXY === false) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUST_PROXY'],
+        message:
+          'TRUST_PROXY لازم يتظبط في الإنتاج (مثال Vercel: 1) — بوابة HTTPS بتعتمد على req.secure ومش بتشتغل من غيره.',
+      });
+    }
     const oauthIssue = oauthCallbackBaseIssue(cfg);
     if (oauthIssue) {
       ctx.addIssue({ code: 'custom', path: ['OAUTH_CALLBACK_BASE_URL'], message: oauthIssue });

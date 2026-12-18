@@ -365,6 +365,9 @@ test('F-03: من غير OAuth مفعّل، الإنتاج مش محتاج OAUTH_
       DATABASE_URL: 'postgres://test:test@127.0.0.1:5432/icpc_test',
       JWT_SECRET: 'a'.repeat(40),
       ALLOWED_ORIGINS: 'https://example.invalid',
+      // بوابة HTTPS في الإنتاج محتاجة trust proxy (شوف اختبار TRUST_PROXY تحت)،
+      // وده اختبار عن OAuth فبنعزله عن الشرط ده.
+      TRUST_PROXY: '1',
       GOOGLE_CLIENT_ID: '',
       GOOGLE_CLIENT_SECRET: '',
       GITHUB_CLIENT_ID: '',
@@ -374,6 +377,34 @@ test('F-03: من غير OAuth مفعّل، الإنتاج مش محتاج OAUTH_
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /CONFIG_OK/);
+});
+
+test('F-02: الإنتاج مع TRUST_PROXY=0 بيفشل سريع بدل ما يرد 400 على كل طلب', async () => {
+  // البوابة بتعتمد على req.secure، وده مش بيتحسب من الهيدر إلا مع trust proxy.
+  // السيرفر مش بيعمل TLS بنفسه، فـ TRUST_PROXY=0 في الإنتاج = انقطاع كامل
+  // (400 https_required لكل طلب) — لازم يبان عند الإقلاع مش من اللوج بعد النشر.
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath: toPath } = await import('node:url');
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./src/config.js'); console.log('CONFIG_OK');"], {
+    encoding: 'utf8',
+    cwd: toPath(new URL('..', import.meta.url)),
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://test:test@127.0.0.1:5432/icpc_test',
+      JWT_SECRET: 'a'.repeat(40),
+      ALLOWED_ORIGINS: 'https://example.invalid',
+      TRUST_PROXY: '0',
+      GOOGLE_CLIENT_ID: '',
+      GOOGLE_CLIENT_SECRET: '',
+      GITHUB_CLIENT_ID: '',
+      GITHUB_CLIENT_SECRET: '',
+      OAUTH_CALLBACK_BASE_URL: '',
+    },
+  });
+  assert.notEqual(result.status, 0, 'TRUST_PROXY=0 في الإنتاج لازم يوقف الإقلاع');
+  assert.match(`${result.stdout}${result.stderr}`, /TRUST_PROXY/);
+  assert.doesNotMatch(result.stdout, /CONFIG_OK/);
 });
 
 test('F-03: حجم جسم الطلب محدد بـ 100kb', () => {
