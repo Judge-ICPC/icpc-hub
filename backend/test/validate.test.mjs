@@ -7,6 +7,7 @@ import {
   submissionSchema,
   reviewSchema,
   registerSchema,
+  loginSchema,
   profileUpdateSchema,
   paginationSchema,
   problemFilterSchema,
@@ -24,18 +25,26 @@ test('التسليم الصالح بيعدي', () => {
   assert.equal(body.language, 'cpp');
 });
 
-test('حقول verdict/points من العميل بتتشال', () => {
-  const body = parse(submissionSchema, {
-    problem_id: uuid,
-    language: 'cpp',
-    code: 'int main(){return 0;}',
-    verdict: 'accepted',
-    points: 9999,
-    user_id: '22222222-2222-4222-8222-222222222222',
-  });
-  assert.equal(body.verdict, undefined);
-  assert.equal(body.points, undefined);
-  assert.equal(body.user_id, undefined);
+test('حقول verdict/points من العميل بتترفض (strict — مفيش حقن نتائج)', () => {
+  assert.throws(() =>
+    parse(submissionSchema, {
+      problem_id: uuid,
+      language: 'cpp',
+      code: 'int main(){return 0;}',
+      verdict: 'accepted',
+      points: 9999,
+      user_id: '22222222-2222-4222-8222-222222222222',
+    }),
+  );
+});
+
+test('التسجيل والدخول (strict): أي حقل مجهول بيترفض — مفيش حقن email_confirmed_at/role', () => {
+  const base = { name: 'معتز', email: 'a@b.co', password: 'longenough1' };
+  assert.throws(() => parse(registerSchema, { ...base, email_confirmed_at: '2020-01-01T00:00:00.000Z' }));
+  assert.throws(() => parse(registerSchema, { ...base, id: uuid }));
+  assert.throws(() => parse(loginSchema, { email: 'a@b.co', password: 'x', role: 'admin' }));
+  assert.throws(() => parse(loginSchema, { email: 'a@b.co', password: 'x', remember: true }));
+  assert.equal(parse(loginSchema, { email: 'a@b.co', password: 'x' }).email, 'a@b.co');
 });
 
 test('لغة غير مدعومة بتترفض', () => {

@@ -29,6 +29,7 @@ import {
   unlinkCfVerify,
 } from '../lib/endpoints.js';
 import { buildBookmarkletHref, buildDnaSummaryText, cfRankTone } from '../lib/cfTools.js';
+import { safeHref } from '../lib/safeHref.js';
 import { currentUser, subscribeSession } from '../lib/session.js';
 import { difficultyAr } from '../lib/uiMaps.js';
 import { useLanguage, useT } from '../i18n/index.js';
@@ -717,7 +718,7 @@ export default function Tools() {
                                 </span>
                               </div>
                               <a
-                                href={m.url}
+                                href={safeHref(m.url)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="btn btn--ghost"
@@ -1136,7 +1137,7 @@ export default function Tools() {
                               {t('2. حطّه مؤقتًا في خانة First Name أو Organization في إعدادات Codeforces ثم احفظ:')}
                             </p>
                             <a
-                              href={challenge.instructionsUrl || 'https://codeforces.com/settings/social'}
+                              href={safeHref(challenge.instructionsUrl || 'https://codeforces.com/settings/social')}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="btn btn--ghost"

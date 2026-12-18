@@ -588,3 +588,19 @@ test('F-01: concurrent email confirmation succeeds once and the token is spent',
   assert.deepEqual(statuses, [200, 400], 'a concurrent confirmation is idempotent-but-single-use');
   assert.ok(findUser(email).email_confirmed_at);
 });
+
+test('F-01 route burst: four simultaneous confirm-email calls with one token yield exactly one 200', async () => {
+  const email = 'burst-confirm@example.invalid';
+  await register(email, 'burst-password-123');
+  const token = confirmationTokens.get(email.toLowerCase());
+  assert.ok(token);
+
+  const results = await Promise.all(
+    Array.from({ length: 4 }, () =>
+      request('POST', '/api/auth/confirm-email', { body: { token } }),
+    ),
+  );
+  assert.equal(results.filter((r) => r.status === 200).length, 1);
+  assert.equal(results.filter((r) => r.status === 400).length, 3);
+  assert.ok(findUser(email).email_confirmed_at);
+});

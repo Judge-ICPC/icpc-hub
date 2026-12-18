@@ -57,14 +57,13 @@ test('الرد واحد ومفيهوش أي تفاصيل عن وجود الإي�
   assert.ok(!/مسجّل|already/i.test(body.message), 'الرسالة بتقول إن الإيميل مستخدم');
 });
 
-test('الحقول الغريبة في الـ body مش بتوصل لـ Supabase', () => {
-  const body = parse(registerSchema, { ...base, role: 'coach', email_confirm: true, points: 500, is_admin: true });
-  const payload = buildCreateUserPayload(body);
-  assert.equal(payload.email_confirm, true);
-  assert.equal(payload.user_metadata.role, 'coach');
-  assert.equal(payload.user_metadata.points, undefined);
-  assert.equal(payload.user_metadata.is_admin, undefined);
-  assert.equal(payload.points, undefined);
+test('الحقول الغريبة في الـ body بتترفض (strict) — الطلب كله بيترفض قبل أي إنشاء', () => {
+  // السلوك القديم كان تجريد الحقول بصمت؛ دلوقتي المخطط strict فأي حقل
+  // مجهول (email_confirm/points/is_admin) بيرفض الطلب 400 بالكامل —
+  // ده أأمن لأن المحاولة نفسها بتبان في اللوج بدل ما تعدي بهدوء.
+  assert.throws(() =>
+    parse(registerSchema, { ...base, role: 'coach', email_confirm: true, points: 500, is_admin: true }),
+  );
 });
 
 test('بعد التسجيل بنطلب رسالة تأكيد الإيميل من Supabase', () => {

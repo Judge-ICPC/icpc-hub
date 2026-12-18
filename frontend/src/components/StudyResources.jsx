@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getStudyResources } from '../lib/endpoints.js';
+import { safeHref } from '../lib/safeHref.js';
 import { useT } from '../i18n/index.js';
 import { IconBookDuo } from './Icons';
 
@@ -63,7 +64,7 @@ export default function StudyResources({ topic }) {
                 <li key={item.link} className="resources__item">
                   <a
                     className="resources__link"
-                    href={item.link}
+                    href={safeHref(item.link)}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
                     dir={group.lang === 'ar' ? 'rtl' : 'auto'}

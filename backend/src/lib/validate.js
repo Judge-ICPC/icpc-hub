@@ -10,7 +10,7 @@ const handle = z
   .string()
   .regex(/^[a-z0-9_]{3,32}$/, 'الـ handle بحروف إنجليزي صغيرة وأرقام و _ بس (3-32 حرف)');
 
-export const registerSchema = z.object({
+export const registerSchema = z.strictObject({
   email: z.string().email().max(200),
   password: z
     .string()
@@ -36,22 +36,22 @@ export const profileUpdateSchema = z.strictObject({
 });
 
 /** تغيير دور مستخدم — أدمن بس (الراوتر بيفرضه). */
-export const adminUserRoleSchema = z.object({
+export const adminUserRoleSchema = z.strictObject({
   role: z.enum(['student', 'coach', 'admin'], 'الدور لازم يكون student أو coach أو admin'),
 });
 
-export const loginSchema = z.object({
+export const loginSchema = z.strictObject({
   email: z.string().email().max(200),
   password: z.string().min(1).max(200),
 });
 
 // نسيت كلمة المرور: نفس فاليديشن الإيميل، ومفيش أي كشف إن كان مسجّل ولا لأ.
-export const forgotPasswordSchema = z.object({
+export const forgotPasswordSchema = z.strictObject({
   email: z.string().email().max(200),
 });
 
 // تعيين كلمة مرور جديدة برابط الاستعادة: نفس قواعد التسجيل بالحرف.
-export const resetPasswordSchema = z.object({
+export const resetPasswordSchema = z.strictObject({
   access_token: z.string().min(10).max(4096),
   refresh_token: z.string().min(10).max(4096),
   password: z
@@ -61,11 +61,11 @@ export const resetPasswordSchema = z.object({
     .refine((v) => !/[\s]/.test(v), 'الباسورد مينفعش فيه مسافات'),
 });
 
-export const refreshSchema = z.object({
+export const refreshSchema = z.strictObject({
   refresh_token: z.string().min(10).max(4096),
 });
 
-export const submissionSchema = z.object({
+export const submissionSchema = z.strictObject({
   problem_id: z.string().uuid(),
   contest_id: z.string().uuid().optional(),
   language: z.enum(['cpp', 'python', 'java']),
@@ -101,7 +101,7 @@ export const sharingSchema = z.strictObject({
   shared: z.boolean({ message: 'shared لازم يكون true أو false' }),
 });
 
-export const reviewSchema = z.object({
+export const reviewSchema = z.strictObject({
   submission_id: z.string().uuid(),
   comment: z.string().trim().min(1).max(2000),
   rating: z.coerce.number().int().min(1).max(5),
@@ -126,7 +126,7 @@ export const postPatchSchema = z.strictObject({
   title: z.string().trim().min(3, 'العنوان قصير جدًا').max(140).optional(),
 });
 
-export const joinTeamSchema = z.object({
+export const joinTeamSchema = z.strictObject({
   invite_code: z.string().trim().min(4).max(64),
 });
 

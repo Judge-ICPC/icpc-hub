@@ -1,0 +1,21 @@
+# Gitleaks configuration — icpc-hub
+#
+# The scan reported 8 detections (manual review, SECURITY_PENTEST_REPORT.md).
+# Every detection lives in test fixtures under backend/test/ and
+# backend/tests/: synthetic node:test values only (self-describing names
+# such as "test-secret-...", "attacker-password-...", fake client secrets
+# for the mocked providers). No real credential exists in those paths —
+# production secrets come from the environment exclusively.
+#
+# The allowlist is therefore scoped strictly to the test directories so a
+# real leak anywhere in src/ still fails CI. Fixtures must keep using
+# obviously synthetic values; never paste a real-looking token there.
+
+title = "icpc-hub gitleaks config"
+
+[allowlist]
+description = "Synthetic node:test fixtures only — not real credentials"
+paths = [
+  '''backend/test/.*''',
+  '''backend/tests/.*''',
+]
