@@ -129,6 +129,7 @@ html[dir='rtl'] .lp-progress {
   margin: 0 auto;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(var(--tint), 0.1);
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 74%, transparent);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -138,6 +139,7 @@ html[dir='rtl'] .lp-progress {
 }
 
 :root[data-theme='light'] .lp-nav {
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   border-color: rgba(11, 22, 38, 0.1);
   box-shadow:

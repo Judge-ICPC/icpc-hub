@@ -23,7 +23,9 @@ body,
 }
 
 body {
-  /* clip مش hidden: ما بيكسرش position:sticky زي overflow hidden */
+  /* hidden للمحركات القديمة (زي متصفحات أندرويد قديمة)، وclip للحديثة:
+     clip مش hidden ما بيكسرش position:sticky */
+  overflow-x: hidden;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   margin: 0;
@@ -2472,6 +2474,8 @@ html[data-vt='lang']::view-transition-new(root) {
   padding: 30px;
   border-radius: 20px;
   border: 1px solid var(--border-strong);
+  /* fallback للمتصفحات من غير color-mix (كروميوم قديم) */
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
@@ -2629,11 +2633,13 @@ html[data-vt='lang']::view-transition-new(root) {
 
 .auth-note--error {
   border-inline-start-color: var(--hard);
+  background: rgba(var(--tint), 0.05);
   background: color-mix(in srgb, var(--hard) 7%, transparent);
 }
 
 .auth-note--ok {
   border-inline-start-color: var(--accent);
+  background: rgba(var(--tint), 0.05);
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 
@@ -3372,6 +3378,7 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   gap: 2px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
+  background: var(--surface-2);
   background: color-mix(in srgb, var(--surface-2) 78%, transparent);
   backdrop-filter: blur(10px);
   font-family: var(--font-display, inherit);
@@ -3449,6 +3456,7 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   font-family: inherit;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
+  background: var(--surface-2);
   background: color-mix(in srgb, var(--surface-2) 72%, transparent);
 }
 
