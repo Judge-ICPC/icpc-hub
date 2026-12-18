@@ -19,8 +19,10 @@ import { resolveSubmissionContest } from '../lib/contestContext.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { solveShortcut } from '../lib/solveShortcuts.js';
 import { problemShareUrl } from '../lib/shareLink.js';
+import { attemptSummary } from '../lib/attemptSummary.js';
 import { readNotifyPref, shouldNotify, writeNotifyPref } from '../lib/judgeNotify.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
+import { timeAgo } from '../lib/community.js';
 
 // المحرر (CodeMirror + لغات) بيتحمّل لما الصفحة تكون ظاهرة: البيان والعدادات
 // بيظهروا فورًا، والمحرر بيلحقه. قبل كده كان بيقعد في نفس الحزمة (650KB).
@@ -36,6 +38,7 @@ import {
   requestCodeReview,
   getContest,
   features as featuresApi,
+  mySubmissions,
 } from '../lib/endpoints.js';
 import { problemFromApiDetail, verdictKey } from '../lib/adapters.js';
 import { pollUntil, useResource } from '../lib/hooks.js';
@@ -116,6 +119,16 @@ export default function ProblemSolve() {
   // البيان بيتحوّل حسب لغة الواجهة: ترجمة موجودة → إنجليزي، مش موجودة → عربي.
   const problem = useMemo(() => (loaded ? problemFromApiDetail(loaded, lang) : null), [loaded, lang]);
   const { data: capabilities } = useResource(() => featuresApi());
+  // محاولاتي على المسألة دي — بتتحمّل للي مسجّل دخول بس، والفشل بيسيب السطر مخفي.
+  const signedInUser = currentUser();
+  const { data: myAttempts } = useResource(
+    () =>
+      signedInUser && problem?.id
+        ? mySubmissions(20, 0, problem.id).catch(() => ({ items: [] }))
+        : Promise.resolve({ items: [] }),
+    { deps: [signedInUser?.id, problem?.id], enabled: Boolean(signedInUser && problem?.id) },
+  );
+  const attempts = useMemo(() => attemptSummary(myAttempts?.items), [myAttempts]);
   // السيرفر بيرفض مسألة مش ضمن المسابقة، فالعميل بيبعت contest_id للمسألة
   // اللي فعلاً في المسابقة دي بس.
   const { ready: contestReady, contest: contestCtx } = useMemo(
@@ -505,6 +518,16 @@ export default function ProblemSolve() {
             {t('رجوع لبنك المسائل')}
           </Link>
           <h1 className="page-title">{problem.title}</h1>
+          {attempts.count > 0 && (
+            <p className="page-sub" style={{ marginTop: 2 }}>
+              {attempts.accepted ? t('حليتها قبل كده') : t('جرّبتها ولسه محلها')}
+              {` · ${t('محاولات: {n}', { n: attempts.count })}`}
+              {attempts.lastVerdict ? ` · ${t('آخر حكم: {v}', { v: t(verdictKey(attempts.lastVerdict)) })}` : ''}
+              {attempts.lastAt ? ` · ${t('آخر محاولة قبل {when}', { when: timeAgo(attempts.lastAt) })}` : ''}
+              {' · '}
+              <Link to={`/submissions?problem=${encodeURIComponent(problem.id)}`}>{t('شوف محاولاتي')}</Link>
+            </p>
+          )}
           <p className="page-sub">
             {t(problem.source)} · {t('{n} نقطة', { n: effectivePoints })}
             {deduction > 0 ? ` ${t('(خصم {p}% من التلميحات)', { p: Math.min(deduction, 100) })}` : ''} ·{' '}
