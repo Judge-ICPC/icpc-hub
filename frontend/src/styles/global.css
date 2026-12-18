@@ -4649,3 +4649,20 @@ html[data-vt='lang']::view-transition-new(root) {
   color: var(--muted);
   font-size: 12.5px;
 }
+
+/* كارت «مواضيع محتاجة شغل» في بنك المسائل */
+.bank-weak {
+  padding: 16px 18px;
+  margin: 0 0 14px;
+}
+
+.bank-weak__title {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.bank-weak__sub {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}

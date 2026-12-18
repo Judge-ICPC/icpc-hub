@@ -19,6 +19,9 @@ export default {
   'شيل': 'Remove',
   'القائمة محفوظة على الجهاز ده بس — مش على حسابك، فمش هتلاقيها من جهاز تاني.':
     'This list lives on this device only, not on your account, so it will not follow you to another device.',
+  'مواضيع محتاجة شغل': 'Topics that need work',
+  'مسائل جرّبتها ومسكت فيها. اضغط على الموضوع عشان تبدأ منه.':
+    'Problems you tried and got stuck on. Pick a topic to start there.',
   'حاولت': 'Attempted',
   'جرّبتها ولسه محلهاش': 'You tried it and have not solved it yet',
   'حفظ المسألة': 'Save problem',
