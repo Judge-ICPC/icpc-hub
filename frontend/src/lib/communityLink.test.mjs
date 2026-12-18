@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { discussionHref, discussionHash } from './communityLink.js';
+import { authorProfileHref, discussionHref, discussionHash } from './communityLink.js';
 
 test('لينك النقاش: منشور بعينه، القسم، والمدخلات الفاضية', () => {
   assert.equal(discussionHref('sum-two', 'p-1'), '/problem/sum-two#post-p-1');
@@ -19,4 +19,14 @@ test('قراءة الـhash: قسم النقاش أو منشور، وغير كد
   assert.equal(discussionHash('#other'), null);
   assert.equal(discussionHash(''), null);
   assert.equal(discussionHash(null), null);
+});
+
+test('لينك كاتب المنشور: handle موجود، بـ@، وبدون handle', () => {
+  assert.equal(authorProfileHref({ name: 'Sara', handle: 'sara' }), '/u/sara');
+  assert.equal(authorProfileHref({ handle: '@sara' }), '/u/sara');
+  assert.equal(authorProfileHref({ handle: ' sara ' }), '/u/sara');
+  assert.equal(authorProfileHref({ name: 'Omar' }), null);
+  assert.equal(authorProfileHref({ handle: '' }), null);
+  assert.equal(authorProfileHref(null), null);
+  assert.equal(authorProfileHref(undefined), null);
 });

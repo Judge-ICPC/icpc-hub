@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { IconSend, IconCheck, IconLock, IconChatsDuo } from './Icons';
 import { problemPosts, createPost, updatePost, deletePost } from '../lib/endpoints.js';
 import { canManagePost, timeAgo, roleLabel } from '../lib/community.js';
-import { discussionHash } from '../lib/communityLink.js';
+import { authorProfileHref, discussionHash } from '../lib/communityLink.js';
 import { getSession } from '../lib/session.js';
 import { useLanguage, useT } from '../i18n/index.js';
 import BidiText from './BidiText';
@@ -149,7 +149,13 @@ export default function ProblemDiscussion({ problemId }) {
             {(post.author?.name ?? '؟').slice(0, 1)}
           </span>
           <span className="cd-post__who">
-            <span className="cd-post__name">{post.author?.name ?? t('مستخدم')}</span>
+            <span className="cd-post__name">
+              {authorProfileHref(post.author) ? (
+                <Link to={authorProfileHref(post.author)}>{post.author?.name ?? t('مستخدم')}</Link>
+              ) : (
+                post.author?.name ?? t('مستخدم')
+              )}
+            </span>
             <span className="cd-post__role">{t(roleLabel(post.author?.role))}</span>
           </span>
           <time className="cd-post__time" dateTime={post.created_at}>
