@@ -1,5 +1,6 @@
 // لوحة المدرب
 export default {
+  'افتح بروفايل {name} العام': "Open {name}'s public profile",
   'فريقي': 'My team',
   'نشط': 'Active',
   'نشاط ضعيف': 'Low activity',

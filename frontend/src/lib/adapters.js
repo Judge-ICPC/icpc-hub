@@ -576,6 +576,9 @@ export function teamFromApi(data) {
     return {
       id: m.id,
       name: m.name,
+      // الـhandle بييجي من السيرفر (users.handle) — من غيره المدرب مايقدرش
+      // يفتح البروفايل العام للعضو من لوحته.
+      handle: m.handle ?? null,
       initials: initials(m.name),
       solved: m.solved ?? 0,
       acceptance: m.acceptance ?? 0,
