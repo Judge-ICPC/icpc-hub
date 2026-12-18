@@ -4,6 +4,7 @@ import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import Sparkline from '../components/Sparkline';
 import { teamFromApi, cairoTimeLabel } from '../lib/adapters.js';
+import { publicProfileUrl } from '../lib/profileShare.js';
 import { createTeam, deleteTeam, joinTeam, myTeam } from '../lib/endpoints.js';
 import {
   canDeleteTeamFromUi,
@@ -747,6 +748,13 @@ export default function CoachDashboard() {
 
             {activeMember && (
               <>
+                {activeMember.handle && (
+                  <p className="ct-member-link">
+                    <Link to={publicProfileUrl(activeMember.handle)} className="btn btn--ghost btn--sm">
+                      {t('افتح بروفايل {name} العام', { name: t(activeMember.name) })}
+                    </Link>
+                  </p>
+                )}
                 <div className="ct-strip">
                   {activeTimeline.map((d) => {
                     const h = Math.round((d.attempts / maxAttempts) * 100);
