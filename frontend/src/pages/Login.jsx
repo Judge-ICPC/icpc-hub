@@ -577,7 +577,7 @@ export default function Login() {
                     title={t('حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف)')}
                   />
                 </span>
-                <span className="field__hinttext">{t('لو سبتها فاضية، هنولّدلك اسم مستخدم تلقائيًا.')}</span>
+                <span className="field__hinttext">{t('حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف) — لو سبتها فاضية هنولّدلك واحد تلقائيًا.')}</span>
               </label>
 
               <div className="field">
