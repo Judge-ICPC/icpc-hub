@@ -1193,7 +1193,7 @@ export default function ProblemSolve() {
           {/* الشرح: مقفول لحد ما الطالب يفتحه بنفسه */}
           {problem?.editorial && (
             <div className="card">
-              <div className="card__head">
+              <div className="card__head card__head--editorial">
                 <span className="icon-tile">
                   <IconBookDuo width={18} height={18} />
                 </span>
