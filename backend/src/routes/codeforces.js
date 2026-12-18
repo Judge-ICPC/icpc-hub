@@ -26,6 +26,7 @@ import {
   cfVerifyCompleteSchema,
   cfEmptySchema,
 } from '../lib/validate.js';
+import { createCodeforcesAnalyticsRouter } from './codeforcesAnalytics.js';
 
 const defaultClient = createCodeforcesClient();
 
@@ -213,6 +214,7 @@ export function createCodeforcesOfficialRouter({
 } = {}) {
   const router = Router();
   const auth = authMiddleware;
+  router.use('/analytics', createCodeforcesAnalyticsRouter({ dbClient, authMiddleware: auth }));
 
   router.post('/verify/start', auth, cfLimiter, async (req, res, next) => {
     try {

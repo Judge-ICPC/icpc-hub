@@ -27,6 +27,7 @@ const Practice = route('Practice', () => import('./pages/Practice'));
 const Review = lazyWithRetry(() => import('./pages/Review'));
 const PostMortem = route('PostMortem', () => import('./pages/PostMortem'));
 const CfPostMortem = lazyWithRetry(() => import('./pages/CfPostMortem'));
+const CfLab = route('CfLab', () => import('./pages/CfLab'));
 const TeamTraining = route('TeamTraining', () => import('./pages/TeamTraining'));
 const TeamMode = route('TeamMode', () => import('./pages/TeamMode'));
 const AdminIntegrity = lazyWithRetry(() => import('./pages/AdminIntegrity'));
@@ -146,6 +147,7 @@ export default function App() {
       <Route path="/numbers" element={<Numbers />} />
       <Route path="/tools" element={<Tools />} />
       <Route path="/cf-postmortem" element={<CfPostMortem />} />
+      <Route path="/cf-lab" element={<RequireAuth><CfLab /></RequireAuth>} />
       <Route path="/team" element={<RequireAuth><TeamTraining /></RequireAuth>} />
       <Route path="/team-mode" element={<RequireAuth><TeamMode /></RequireAuth>} />
       <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />

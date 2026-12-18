@@ -468,3 +468,9 @@ export const completeCodeforcesVerify = (challengeId) =>
   api.post('/api/codeforces/verify/complete', { challengeId });
 export const syncCodeforces = () => api.post('/api/codeforces/sync', {});
 export const unlinkCodeforces = () => api.del('/api/codeforces/me');
+export const getCfLabDna = () => api.get('/api/codeforces/analytics/dna');
+export const getCfLabGraveyard = () => api.get('/api/codeforces/analytics/graveyard');
+export const getCfLabContests = () => api.get('/api/codeforces/analytics/contests');
+export const getCfLabAutopsy = (contestId, mode = '') => api.get(
+  '/api/codeforces/analytics/autopsy/' + encodeURIComponent(contestId) + (mode ? '?mode=' + encodeURIComponent(mode) : ''),
+);

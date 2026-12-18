@@ -10,6 +10,7 @@ export const NAV_LINKS = [
   { to: '/problems', label: 'بنك المسائل', icon: 'grid', group: 'التدريب' },
   { to: '/saved', label: 'المحفوظة', icon: 'star', group: 'التدريب' },
   { to: '/tools', label: 'الأدوات', icon: 'tools', group: 'التدريب' },
+  { to: '/cf-lab', label: 'مختبر Codeforces', icon: 'target', group: 'التدريب' },
   { to: '/path', label: 'مسار التعلّم', icon: 'target', group: 'التدريب' },
   { to: '/review', label: 'مراجعة اليوم', icon: 'repeat', group: 'التدريب' },
   { to: '/skills', label: 'خريطة المهارات', icon: 'target', group: 'التدريب' },
@@ -44,7 +45,7 @@ export const ADMIN_NAV_LINKS = [{ to: '/admin', label: 'لوحة الإدارة'
 /** صفحات محتاجة تسجيل دخول — مش بتظهر للزائر أصلًا في التنقّل. */
 const AUTH_ONLY_PATHS = [
   '/coach', '/community', '/submissions', '/profile', '/practice', '/path',
-  '/review', '/skills', '/team-mode',
+  '/review', '/skills', '/team-mode', '/cf-lab',
 ];
 
 /**
