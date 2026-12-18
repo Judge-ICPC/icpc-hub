@@ -75,9 +75,11 @@
 
 .nav-item__rail {
   position: absolute;
-  inset-inline-start: -1px;
-  top: 50%;
-  transform: translateY(-50%);
+  /* جوه حافة العنصر: عند -1px كان بيتقص بحافة السايدبار (overflow-y:auto) */
+  inset-inline-start: 2px;
+  /* التوسيط بالحافة العلوية مش بـtransform: framer-motion بيكتب transform
+     فوقنا (scaleY) فكان الشريط بينزل من مكانه أثناء الحركة وبعدها */
+  top: calc(50% - 11px);
   width: 3.5px;
   height: 22px;
   border-radius: 999px;
