@@ -24,9 +24,10 @@ export function validateRegisterForm({ name = '', handle = '', email = '', passw
   if (!String(name).trim()) return 'اكتب اسمك بالكامل';
   if (String(name).trim().length < 2) return 'الاسم قصير أوي — اكتب اسمك زي ما تحب يظهر';
 
+  // الـhandle اختياري: لو فاضي السيرفر بيولّد واحد تلقائيًا،
+  // بس لو اتكتب لازم يطابق النمط (نفس قاعدة السيرفر بالظبط).
   const h = String(handle).trim();
-  if (!h) return 'اختار اسم مستخدم (handle)';
-  if (!HANDLE_RE.test(h)) {
+  if (h && !HANDLE_RE.test(h)) {
     return 'اسم المستخدم لازم حروف إنجليزي صغيرة أو أرقام أو _، من ٣ لـ ٣٢ حرف';
   }
 

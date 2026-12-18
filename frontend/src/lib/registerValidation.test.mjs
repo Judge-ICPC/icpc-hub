@@ -24,8 +24,9 @@ test('الاسم فاضي أو حرف واحد', () => {
   assert.match(validateRegisterForm({ ...good, name: 'م' }), /قصير/);
 });
 
-test('الـhandle: فاضي، فيه شرطة، أو أقصر من ٣', () => {
-  assert.match(validateRegisterForm({ ...good, handle: '' }), /اسم مستخدم/);
+test('الـhandle اختياري: الفاضي مقبول (السيرفر بيولّد واحد)، والمكتوب غلط مرفوض', () => {
+  assert.equal(validateRegisterForm({ ...good, handle: '' }), null);
+  assert.equal(validateRegisterForm({ ...good, handle: '   ' }), null);
   assert.match(validateRegisterForm({ ...good, handle: 'qa-instinct' }), /حروف إنجليزي/);
   assert.match(validateRegisterForm({ ...good, handle: 'qa' }), /حروف إنجليزي/);
   assert.match(validateRegisterForm({ ...good, handle: 'QA_INSTINCT' }), /حروف إنجليزي/);

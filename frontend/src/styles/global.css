@@ -842,6 +842,72 @@ html[data-vt='lang']::view-transition-new(root) {
   background: rgba(var(--tint), 0.06);
 }
 
+/* حقل بأيقونة بادئة (بريد/اسم/…) — الأيقونة ما بتاخدش كليك */
+.field__control {
+  position: relative;
+  display: block;
+}
+
+.field__control .input,
+.field__pass .input {
+  padding-inline-start: 44px;
+}
+
+.field__icon {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--muted-2);
+  pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.field__control:focus-within .field__icon,
+.field__pass:focus-within .field__icon {
+  color: var(--accent);
+}
+
+/* مؤشر قوة كلمة المرور (إنشاء حساب) */
+.pass-meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.pass-meter__seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(var(--tint), 0.1);
+  transition: background 0.2s ease;
+}
+
+.pass-meter__seg--1 {
+  background: var(--hard);
+}
+
+.pass-meter__seg--2 {
+  background: #e8a33d;
+}
+
+.pass-meter__seg--3 {
+  background: #2fbf8f;
+}
+
+.pass-meter__seg--4 {
+  background: var(--accent);
+}
+
+.pass-meter__label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .search {
   position: relative;
   flex: 1 1 260px;
@@ -2263,13 +2329,14 @@ html[data-vt='lang']::view-transition-new(root) {
 
 .auth__brand {
   position: relative;
-  padding: 56px 60px;
+  padding: 64px 60px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 26px;
+  gap: 30px;
   border-inline-end: 1px solid var(--border);
-  background-image: radial-gradient(620px 420px at 20% 12%, rgba(34, 211, 174, 0.12), transparent 62%);
+  background-image: radial-gradient(620px 420px at 20% 12%, rgba(34, 211, 174, 0.12), transparent 62%),
+    radial-gradient(520px 380px at 88% 92%, rgba(6, 182, 212, 0.1), transparent 62%);
   overflow: hidden;
 }
 
@@ -2305,32 +2372,40 @@ html[data-vt='lang']::view-transition-new(root) {
 }
 
 .auth__headline {
-  font-size: 27px;
+  font-size: clamp(27px, 2.6vw, 34px);
   font-weight: 700;
-  line-height: 1.55;
-  max-width: 460px;
+  line-height: 1.5;
+  max-width: 480px;
   position: relative;
   z-index: 1;
 }
 
 .auth__headline em {
   font-style: normal;
-  color: var(--accent);
+  background: linear-gradient(90deg, var(--accent), #06b6d4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .auth__points {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 10px;
   position: relative;
   z-index: 1;
-  max-width: 440px;
+  max-width: 460px;
 }
 
 .auth__point {
   display: flex;
-  gap: 11px;
-  align-items: flex-start;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--tint), 0.07);
+  background: rgba(var(--tint), 0.03);
+  backdrop-filter: blur(6px);
   font-size: 13.5px;
   color: var(--text-dim);
   line-height: 1.7;
@@ -2350,10 +2425,19 @@ html[data-vt='lang']::view-transition-new(root) {
 
 .auth__stats {
   display: flex;
-  gap: 30px;
+  flex-wrap: wrap;
+  gap: 12px;
   position: relative;
   z-index: 1;
   padding-top: 6px;
+}
+
+.auth__stat {
+  min-width: 112px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--tint), 0.07);
+  background: rgba(var(--tint), 0.03);
 }
 
 .auth__stat b {
@@ -2361,6 +2445,7 @@ html[data-vt='lang']::view-transition-new(root) {
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
+  color: var(--text);
 }
 
 .auth__stat span {
@@ -2373,14 +2458,32 @@ html[data-vt='lang']::view-transition-new(root) {
   align-items: center;
   justify-content: center;
   padding: 48px 32px;
+  background:
+    radial-gradient(560px 380px at 85% 8%, rgba(34, 211, 174, 0.09), transparent 65%),
+    radial-gradient(520px 360px at 8% 92%, rgba(6, 182, 212, 0.08), transparent 65%);
 }
 
 .auth-card {
   width: 100%;
-  max-width: 396px;
+  max-width: 420px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  padding: 30px;
+  border-radius: 20px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 28px 64px -28px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='light'] .auth-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 24px 54px -26px rgba(11, 22, 38, 0.28);
 }
 
 .auth-card__title {
@@ -2417,26 +2520,43 @@ html[data-vt='lang']::view-transition-new(root) {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: rgba(var(--tint), 0.04);
   border: 1px solid var(--border);
 }
 
 .auth-tab {
-  height: 36px;
-  border-radius: 9px;
+  position: relative;
+  isolation: isolate;
+  height: 40px;
+  border-radius: 10px;
   border: none;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease;
+}
+
+/* الكبسولة المتحركة ورا التاب النشط (layoutId في Login.jsx) */
+.auth-tab__pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.8);
 }
 
 .auth-tab--active {
-  background: var(--surface-2);
   color: var(--text);
-  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-tab {
+    transition: none;
+  }
 }
 
 .role-switch {
@@ -2496,13 +2616,37 @@ html[data-vt='lang']::view-transition-new(root) {
 .auth-note {
   display: flex;
   gap: 9px;
-  padding: 11px 13px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-strong);
-  background: rgba(var(--tint), 0.02);
-  font-size: 11.5px;
-  color: var(--muted);
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  background: rgba(var(--tint), 0.03);
+  font-size: 12.5px;
+  color: var(--text-dim);
   line-height: 1.75;
+}
+
+.auth-note--error {
+  border-inline-start-color: var(--hard);
+  background: color-mix(in srgb, var(--hard) 7%, transparent);
+}
+
+.auth-note--ok {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.auth-note__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.auth-note--error .auth-note__icon {
+  color: var(--hard);
 }
 
 .auth-divider {
@@ -2533,21 +2677,24 @@ html[data-vt='lang']::view-transition-new(root) {
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 40px;
+  height: 48px;
   padding: 0 16px;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   border: 1px solid var(--border-strong);
-  background: rgba(var(--tint), 0.03);
+  background: rgba(var(--tint), 0.04);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease,
+    box-shadow 0.15s ease;
 }
 
 .auth-oauth__btn:hover {
-  background: rgba(var(--tint), 0.07);
+  background: rgba(var(--tint), 0.08);
   border-color: var(--accent-line);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.55);
 }
 
 .auth-oauth__btn:active {
@@ -2575,6 +2722,137 @@ html[data-vt='lang']::view-transition-new(root) {
 
 .auth-legal a:hover {
   color: var(--accent);
+}
+
+/* زرار الإرسال: تدرج الهوية وارتفاع مريح للمس */
+.auth-submit .btn {
+  height: 48px;
+  font-size: 15px;
+  background-image: linear-gradient(135deg, var(--accent), #06b6d4);
+}
+
+.auth-submit .btn:hover {
+  background-image: linear-gradient(135deg, var(--accent-strong), #0891b2);
+}
+
+.auth-submit__arrow {
+  transition: transform 0.18s ease;
+}
+
+html[dir='ltr'] .auth-submit__arrow {
+  transform: scaleX(-1);
+}
+
+.auth-submit:hover .auth-submit__arrow {
+  transform: translateX(-3px);
+}
+
+html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
+  transform: scaleX(-1) translateX(-3px);
+}
+
+/* اللوجو لينك للرئيسية: لمسة خفيفة عند المرور */
+.auth__brand-link {
+  display: inline-flex;
+  border-radius: 12px;
+  transition: transform 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+}
+
+.auth__brand-link:hover {
+  transform: translateY(-1px) scale(1.015);
+  filter: drop-shadow(0 6px 14px rgba(34, 211, 174, 0.22));
+}
+
+.auth__brand-link:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* تلميح لحظي تحت الحقل (Caps Lock) */
+.field__hint {
+  margin-top: -8px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #e8a33d;
+}
+
+/* تلميح هادي تحت الحقل (مثل: الـhandle اختياري) */
+.field__hinttext {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted-2);
+}
+
+/* اختيار الجامعة: قائمة منسدلة بستايل الموقع (بدل datalist المتصفح) */
+.uni-combo {
+  position: relative;
+}
+
+.uni-combo__menu {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  max-height: 244px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.6);
+}
+
+.uni-combo__opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.uni-combo__opt--active {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.uni-combo__en {
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: var(--muted-2);
+  direction: ltr;
+  white-space: nowrap;
+}
+
+.uni-combo__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+
+.uni-combo__empty {
+  padding: 12px;
+  font-size: 12.5px;
+  color: var(--muted-2);
+  text-align: center;
+}
+
+.uni-combo__foot {
+  margin-top: 6px;
+  padding: 8px 12px 4px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted-2);
+  text-align: center;
 }
 
 /* ============================================================
@@ -3267,6 +3545,12 @@ html[data-vt='lang']::view-transition-new(root) {
   }
   .auth {
     padding-inline: 16px;
+  }
+  .auth__panel {
+    padding: 24px 2px 32px;
+  }
+  .auth-card {
+    padding: 24px 18px;
   }
 
   /* الشريط على الموبايل: سطر واحد بس — اللوجو + مسار الصفحة.

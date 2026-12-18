@@ -1,0 +1,55 @@
+/**
+ * قائمة جامعات مصر للمساعدة في الاختيار بحقل «الجامعة / الكلية» عند التسجيل.
+ *
+ * القائمة استرشادية مش قيد: الحقل نص حر، والـ`value` هو اللي بيتحفظ
+ * في قاعدة البيانات (الاسم العربي دايمًا، عشان العرض يبقى ثابت مهما
+ * كانت لغة الواجهة)، والـ`label` الإنجليزي بيظهر جنب الاسم في القائمة
+ * المنسدلة المخصصة في Login.jsx فيساعد اللي بيبحث بالإنجليزي.
+ */
+export const EGYPT_UNIVERSITIES = [
+  { value: 'جامعة القاهرة', label: 'Cairo University' },
+  { value: 'جامعة عين شمس', label: 'Ain Shams University' },
+  { value: 'جامعة الإسكندرية', label: 'Alexandria University' },
+  { value: 'جامعة الأزهر', label: 'Al-Azhar University' },
+  { value: 'جامعة حلوان', label: 'Helwan University' },
+  { value: 'جامعة المنصورة', label: 'Mansoura University' },
+  { value: 'جامعة طنطا', label: 'Tanta University' },
+  { value: 'جامعة الزقازيق', label: 'Zagazig University' },
+  { value: 'جامعة بنها', label: 'Benha University' },
+  { value: 'جامعة كفر الشيخ', label: 'Kafrelsheikh University' },
+  { value: 'جامعة دمياط', label: 'Damietta University' },
+  { value: 'جامعة قناة السويس', label: 'Suez Canal University' },
+  { value: 'جامعة بورسعيد', label: 'Port Said University' },
+  { value: 'جامعة السويس', label: 'Suez University' },
+  { value: 'جامعة الفيوم', label: 'Fayoum University' },
+  { value: 'جامعة بني سويف', label: 'Beni-Suef University' },
+  { value: 'جامعة المنيا', label: 'Minia University' },
+  { value: 'جامعة أسيوط', label: 'Assiut University' },
+  { value: 'جامعة سوهاج', label: 'Sohag University' },
+  { value: 'جامعة جنوب الوادي', label: 'South Valley University' },
+  { value: 'جامعة أسوان', label: 'Aswan University' },
+  { value: 'جامعة الأقصر', label: 'Luxor University' },
+  { value: 'جامعة الغردقة', label: 'Hurghada University' },
+  { value: 'جامعة مطروح', label: 'Matrouh University' },
+  { value: 'جامعة العريش', label: 'Arish University' },
+  { value: 'جامعة الوادي الجديد', label: 'New Valley University' },
+  { value: 'الجامعة الأمريكية بالقاهرة', label: 'AUC — The American University in Cairo' },
+  { value: 'الجامعة الألمانية بالقاهرة', label: 'GUC — German University in Cairo' },
+  { value: 'الجامعة البريطانية في مصر', label: 'BUE — British University in Egypt' },
+  { value: 'جامعة مصر للعلوم والتكنولوجيا', label: 'MUST — Misr University for Science and Technology' },
+  { value: 'جامعة أكتوبر للعلوم الحديثة والآداب', label: 'MSA — October University for Modern Sciences and Arts' },
+  { value: 'جامعة المستقبل', label: 'Future University in Egypt' },
+  { value: 'جامعة 6 أكتوبر', label: '6 October University' },
+  { value: 'جامعة فاروس', label: 'Pharos University' },
+  { value: 'جامعة الدلتا للعلوم والتكنولوجيا', label: 'Delta University' },
+  { value: 'جامعة النهضة', label: 'Nahdet Misr University' },
+  { value: 'جامعة حورس', label: 'Horus University' },
+  { value: 'جامعة بدر بالقاهرة', label: 'BUC — Badr University in Cairo' },
+  { value: 'الجامعة الفرنسية في مصر', label: 'UFE — French University of Egypt' },
+  { value: 'جامعة زويل للعلوم والتكنولوجيا', label: 'Zewail City' },
+  { value: 'جامعة النيل الأهلية', label: 'Nile University' },
+  { value: 'جامعة الملك سلمان الدولية', label: 'King Salman International University' },
+  { value: 'جامعة العلمين الدولية', label: 'Alamein International University' },
+  { value: 'جامعة الجلالة', label: 'Galala University' },
+  { value: 'الأكاديمية العربية للعلوم والتكنولوجيا', label: 'AASTMT — Arab Academy for Science and Technology' },
+];

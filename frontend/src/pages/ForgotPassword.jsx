@@ -36,7 +36,9 @@ export default function ForgotPassword() {
     <div className="auth">
       <section className="auth__brand">
         <div className="auth__wordmark">
-          <Brand variant="stacked" />
+          <Link to="/" className="auth__brand-link" aria-label={t('العودة للرئيسية')}>
+            <Brand variant="stacked" />
+          </Link>
           <div className="auth__tagline">{t('منصة تدريب وإدارة مسابقات ICPC')}</div>
         </div>
         <h1 className="auth__headline">
@@ -47,7 +49,9 @@ export default function ForgotPassword() {
 
       <section className="auth__panel">
         <div className="auth-mobile-brand">
-          <Brand variant="lockup" />
+          <Link to="/" className="auth__brand-link" aria-label={t('العودة للرئيسية')}>
+            <Brand variant="lockup" />
+          </Link>
         </div>
         <form className="auth-card" onSubmit={submit}>
           <div>

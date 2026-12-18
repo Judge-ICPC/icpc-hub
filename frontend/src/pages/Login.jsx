@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react';
 import Brand from '../components/Brand';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import RolePicker from '../components/RolePicker';
-import { IconCheck, IconBolt, IconEye, IconTarget, IconUsers } from '../components/Icons';
+import {
+  IconCheck,
+  IconBolt,
+  IconEye,
+  IconTarget,
+  IconUsers,
+  IconUser,
+  IconLock,
+  IconArrow,
+  IconAlert,
+  IconGraduationCap,
+} from '../components/Icons';
 import {
   adoptSession,
   exchangeOAuthCode,
@@ -15,6 +26,7 @@ import {
 import { request } from '../lib/api.js';
 import { registerIntro, registerNotice, showResendConfirmation } from '../lib/registerCopy.js';
 import { validateLoginForm, validateRegisterForm } from '../lib/registerValidation.js';
+import { EGYPT_UNIVERSITIES } from '../lib/universities.js';
 import { useT } from '../i18n/index.js';
 import { landingPathFor } from '../lib/roles.js';
 import { safeNextPath } from '../lib/safeNext.js';
@@ -73,6 +85,48 @@ function GitHubMark() {
   );
 }
 
+const fieldIconBase = {
+  width: 17,
+  height: 17,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+};
+
+function MailIcon() {
+  return (
+    <svg {...fieldIconBase}>
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  );
+}
+
+function AtIcon() {
+  return (
+    <svg {...fieldIconBase}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94" />
+    </svg>
+  );
+}
+
+/** قوة كلمة المرور (0–4) — مؤشر بصري بس، التحقق الحقيقي في validateRegisterForm. */
+function passwordStrength(pw) {
+  let s = 0;
+  if (pw.length >= 10) s++;
+  if (pw.length >= 14) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
+  return Math.min(4, s);
+}
+
+const STRENGTH_LABELS = ['ضعيفة', 'متوسطة', 'قوية', 'قوية جدًا'];
+
 export default function Login() {
   const navigate = useNavigate();
   const t = useT();
@@ -106,6 +160,7 @@ export default function Login() {
   const [accountRole, setAccountRole] = useState(() => (searchParams.get('role') === 'coach' ? 'coach' : 'student'));
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   // مفيش أي بيانات دخول مكتوبة في الكود: كل اللي بيوصل للمتصفح بيتشاف.
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -297,6 +352,23 @@ export default function Login() {
     }
   };
 
+  const strength = Math.max(1, passwordStrength(password));
+
+  // قائمة الجامعة المنسدلة: بحث فوري بالعربي أو الإنجليزي، والكتابة اليدوية
+  // مسموحة دايمًا (القيمة بتتحفظ زي ما هي لو مش من القائمة).
+  const [uniOpen, setUniOpen] = useState(false);
+  const [uniHi, setUniHi] = useState(0);
+  const uniQuery = university.trim().toLowerCase();
+  const uniFiltered = uniQuery
+    ? EGYPT_UNIVERSITIES.filter(
+        (u) => u.value.includes(uniQuery) || u.label.toLowerCase().includes(uniQuery),
+      )
+    : EGYPT_UNIVERSITIES;
+  const selectUni = (value) => {
+    setUniversity(value);
+    setUniOpen(false);
+  };
+
   return (
     <div className="auth">
       <motion.section
@@ -307,7 +379,9 @@ export default function Login() {
       >
         <ConstellationCanvas className="auth__constellation" />
         <div className="auth__wordmark">
-          <Brand variant="stacked" />
+          <Link to="/" className="auth__brand-link" aria-label={t('العودة للرئيسية')}>
+            <Brand variant="stacked" />
+          </Link>
           <div className="auth__tagline">{t('منصة تدريب وإدارة مسابقات ICPC')}</div>
         </div>
 
@@ -353,7 +427,9 @@ export default function Login() {
 
       <section className="auth__panel">
         <div className="auth-mobile-brand">
-          <Brand variant="lockup" />
+          <Link to="/" className="auth__brand-link" aria-label={t('العودة للرئيسية')}>
+            <Brand variant="lockup" />
+          </Link>
         </div>
         <motion.form
           className="auth-card"
@@ -374,147 +450,8 @@ export default function Login() {
             </p>
           </div>
 
-          <div className="auth-tabs" role="tablist" aria-label={t('الدخول أو إنشاء حساب')}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              className={`auth-tab ${mode === 'login' ? 'auth-tab--active' : ''}`}
-              onClick={() => {
-                setMode('login');
-                setError(null);
-              }}
-            >
-              {t('تسجيل الدخول')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              className={`auth-tab ${mode === 'register' ? 'auth-tab--active' : ''}`}
-              onClick={() => {
-                setMode('register');
-                setError(null);
-                setNotice(null);
-              }}
-            >
-              {t('إنشاء حساب')}
-            </button>
-          </div>
-
-          {mode === 'register' && (
-            <>
-              <div className="field">
-                <span className="field__label">{t('نوع الحساب')}</span>
-                <RolePicker value={accountRole} onChange={setAccountRole} />
-              </div>
-
-              <label className="field">
-                <span className="field__label">{t('الاسم بالكامل')}</span>
-                <input
-                  className="input"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t('معتز محمد')}
-                  autoComplete="name"
-                  required
-                />
-              </label>
-
-              <label className="field">
-                <span className="field__label">{t('اسم المستخدم (handle)')}</span>
-                <input
-                  className="input"
-                  type="text"
-                  value={handle}
-                  onChange={(e) => setHandle(e.target.value.toLowerCase())}
-                  placeholder="moataz"
-                  pattern="[a-z0-9_]{3,32}"
-                  title={t('حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف)')}
-                />
-              </label>
-
-              <label className="field">
-                <span className="field__label">{t('الجامعة / الكلية')}</span>
-                <input
-                  className="input"
-                  type="text"
-                  value={university}
-                  onChange={(e) => setUniversity(e.target.value)}
-                  placeholder={t('جامعة عين شمس — حاسبات ومعلومات')}
-                />
-              </label>
-            </>
-          )}
-
-          <label className="field">
-            <span className="field__label">{t('البريد الإلكتروني')}</span>
-            <input
-              className="input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@university.edu.eg"
-              autoComplete="email"
-              required
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'auth-form-error' : undefined}
-            />
-          </label>
-
-          <label className="field">
-            <span className="field__label">{t('كلمة المرور')}</span>
-            <span className="field__pass">
-              <input
-                className="input"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                minLength={mode === 'register' ? 10 : 1}
-                required
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'auth-form-error' : undefined}
-              />
-              <button
-                type="button"
-                className="field__pass-btn"
-                aria-label={t(showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور')}
-                aria-pressed={showPassword}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setShowPassword((v) => !v);
-                }}
-              >
-                <IconEye width={17} height={17} />
-              </button>
-            </span>
-          </label>
-
-          <div className="auth-row">
-            <label className="check">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span>{t('افتكرني على الجهاز ده')}</span>
-            </label>
-            {mode === 'login' && (
-              <Link to="/forgot-password" className="auth-row__link">
-                {t('نسيت كلمة المرور؟')}
-              </Link>
-            )}
-          </div>
-
-          <Magnetic className="auth-submit" strength={0.14} max={5}>
-            <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
-              {busy ? t('لحظة…') : mode === 'login' ? t('تسجيل الدخول') : t('إنشاء الحساب')}
-              <IconCheck width={16} height={16} />
-            </button>
-          </Magnetic>
-
           {(oauthProviders.google || oauthProviders.github) && (
             <>
-              <div className="auth-divider">{t('أو')}</div>
               <div className="auth-oauth">
                 {oauthProviders.google && (
                   <a
@@ -543,19 +480,315 @@ export default function Login() {
                   </a>
                 )}
               </div>
+              <div className="auth-divider">{t('أو')}</div>
             </>
           )}
 
+          <div className="auth-tabs" role="tablist" aria-label={t('الدخول أو إنشاء حساب')}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              className={`auth-tab ${mode === 'login' ? 'auth-tab--active' : ''}`}
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+            >
+              {mode === 'login' &&
+                (reduceMotion ? (
+                  <span className="auth-tab__pill" />
+                ) : (
+                  <motion.span
+                    className="auth-tab__pill"
+                    layoutId="authTabPill"
+                    initial={false}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                ))}
+              {t('تسجيل الدخول')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              className={`auth-tab ${mode === 'register' ? 'auth-tab--active' : ''}`}
+              onClick={() => {
+                setMode('register');
+                setError(null);
+                setNotice(null);
+              }}
+            >
+              {mode === 'register' &&
+                (reduceMotion ? (
+                  <span className="auth-tab__pill" />
+                ) : (
+                  <motion.span
+                    className="auth-tab__pill"
+                    layoutId="authTabPill"
+                    initial={false}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                ))}
+              {t('إنشاء حساب')}
+            </button>
+          </div>
+
+          {mode === 'register' && (
+            <>
+              <div className="field">
+                <span className="field__label">{t('نوع الحساب')}</span>
+                <RolePicker value={accountRole} onChange={setAccountRole} />
+              </div>
+
+              <label className="field">
+                <span className="field__label">{t('الاسم بالكامل')}</span>
+                <span className="field__control">
+                  <span className="field__icon" aria-hidden="true">
+                    <IconUser width={17} height={17} />
+                  </span>
+                  <input
+                    className="input"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('معتز محمد')}
+                    autoComplete="name"
+                    required
+                  />
+                </span>
+              </label>
+
+              <label className="field">
+                <span className="field__label">
+                  {t('اسم المستخدم (handle)')} · {t('اختياري')}
+                </span>
+                <span className="field__control">
+                  <span className="field__icon" aria-hidden="true">
+                    <AtIcon />
+                  </span>
+                  <input
+                    className="input"
+                    type="text"
+                    value={handle}
+                    onChange={(e) => setHandle(e.target.value.toLowerCase())}
+                    placeholder="moataz"
+                    pattern="[a-z0-9_]{3,32}"
+                    title={t('حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف)')}
+                  />
+                </span>
+                <span className="field__hinttext">{t('لو سبتها فاضية، هنولّدلك اسم مستخدم تلقائيًا.')}</span>
+              </label>
+
+              <div className="field">
+                <span className="field__label" id="uni-label">
+                  {t('الجامعة / الكلية')} · {t('اختياري')}
+                </span>
+                <div
+                  className="uni-combo"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setUniOpen(false);
+                  }}
+                >
+                  <span className="field__control">
+                    <span className="field__icon" aria-hidden="true">
+                      <IconGraduationCap width={17} height={17} />
+                    </span>
+                    <input
+                      className="input"
+                      type="text"
+                      value={university}
+                      onChange={(e) => {
+                        setUniversity(e.target.value);
+                        setUniOpen(true);
+                        setUniHi(0);
+                      }}
+                      onFocus={() => {
+                        setUniOpen(true);
+                        const idx = uniFiltered.findIndex((u) => u.value === university);
+                        setUniHi(idx >= 0 ? idx : 0);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          if (!uniOpen) {
+                            setUniOpen(true);
+                            return;
+                          }
+                          setUniHi((h) => (h + 1) % Math.max(1, uniFiltered.length));
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          if (!uniOpen) {
+                            setUniOpen(true);
+                            return;
+                          }
+                          setUniHi(
+                            (h) =>
+                              (h - 1 + Math.max(1, uniFiltered.length)) %
+                              Math.max(1, uniFiltered.length),
+                          );
+                        } else if (e.key === 'Enter' && uniOpen && uniFiltered[uniHi]) {
+                          e.preventDefault();
+                          selectUni(uniFiltered[uniHi].value);
+                        } else if (e.key === 'Escape') {
+                          setUniOpen(false);
+                        }
+                      }}
+                      placeholder={t('جامعة عين شمس — حاسبات ومعلومات')}
+                      role="combobox"
+                      aria-haspopup="listbox"
+                      aria-expanded={uniOpen}
+                      aria-controls="uni-listbox"
+                      aria-activedescendant={
+                        uniOpen && uniFiltered[uniHi] ? `uni-opt-${uniHi}` : undefined
+                      }
+                      aria-labelledby="uni-label"
+                      autoComplete="off"
+                    />
+                  </span>
+                  {uniOpen && (
+                    <div className="uni-combo__menu" role="listbox" id="uni-listbox">
+                      {uniFiltered.length ? (
+                        uniFiltered.map((u, i) => (
+                          <button
+                            type="button"
+                            role="option"
+                            id={`uni-opt-${i}`}
+                            aria-selected={i === uniHi}
+                            key={u.value}
+                            className={`uni-combo__opt${i === uniHi ? ' uni-combo__opt--active' : ''}`}
+                            onMouseEnter={() => setUniHi(i)}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              selectUni(u.value);
+                            }}
+                          >
+                            <span>{u.value}</span>
+                            <span className="uni-combo__en">{u.label}</span>
+                            {university === u.value && (
+                              <span className="uni-combo__check">
+                                <IconCheck width={15} height={15} />
+                              </span>
+                            )}
+                          </button>
+                        ))
+                      ) : (
+                        <div className="uni-combo__empty">{t('هيتحفظ زي ما كتبته')}</div>
+                      )}
+                      <div className="uni-combo__foot">{t('↑↓ تنقّل · Enter اختيار · Esc إغلاق')}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          <label className="field">
+            <span className="field__label">{t('البريد الإلكتروني')}</span>
+            <span className="field__control">
+              <span className="field__icon" aria-hidden="true">
+                <MailIcon />
+              </span>
+              <input
+                className="input"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@university.edu.eg"
+                autoComplete="email"
+                autoFocus
+                required
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'auth-form-error' : undefined}
+              />
+            </span>
+          </label>
+
+          <label className="field">
+            <span className="field__label">{t('كلمة المرور')}</span>
+            <span className="field__pass">
+              <span className="field__icon" aria-hidden="true">
+                <IconLock width={17} height={17} />
+              </span>
+              <input
+                className="input"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => setCapsLock(e.getModifierState?.('CapsLock') ?? false)}
+                onKeyUp={(e) => setCapsLock(e.getModifierState?.('CapsLock') ?? false)}
+                onBlur={() => setCapsLock(false)}
+                placeholder="••••••••"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                minLength={mode === 'register' ? 10 : 1}
+                required
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'auth-form-error' : undefined}
+              />
+              <button
+                type="button"
+                className="field__pass-btn"
+                aria-label={t(showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور')}
+                aria-pressed={showPassword}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowPassword((v) => !v);
+                }}
+              >
+                <IconEye width={17} height={17} />
+              </button>
+            </span>
+          </label>
+
+          {capsLock && <p className="field__hint">{t('Caps Lock مفعّل — تأكد إن كلمة المرور مكتوبة صح')}</p>}
+
+          {mode === 'register' && password && (
+            <div className="pass-meter" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className={`pass-meter__seg${i < strength ? ` pass-meter__seg--${strength}` : ''}`}
+                />
+              ))}
+              <span className="pass-meter__label">
+                {t('قوة كلمة المرور')}: {t(STRENGTH_LABELS[strength - 1])}
+              </span>
+            </div>
+          )}
+
+          <div className="auth-row">
+            <label className="check">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <span>{t('افتكرني على الجهاز ده')}</span>
+            </label>
+            {mode === 'login' && (
+              <Link to="/forgot-password" className="auth-row__link">
+                {t('نسيت كلمة المرور؟')}
+              </Link>
+            )}
+          </div>
+
+          <Magnetic className="auth-submit" strength={0.14} max={5}>
+            <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
+              {busy ? t('لحظة…') : mode === 'login' ? t('تسجيل الدخول') : t('إنشاء الحساب')}
+              <IconArrow className="auth-submit__arrow" width={17} height={17} />
+            </button>
+          </Magnetic>
+
           {notice && (
-            <div className="auth-note" role="status">
-              <span style={{ color: 'var(--accent)' }}>●</span>
+            <div className="auth-note auth-note--ok" role="status">
+              <span className="auth-note__icon">
+                <IconCheck width={16} height={16} />
+              </span>
               <span>{t(notice)}</span>
             </div>
           )}
 
           {error && (
-            <div className="auth-note" role="alert" id="auth-form-error">
-              <span style={{ color: 'var(--hard)' }}>●</span>
+            <div className="auth-note auth-note--error" role="alert" id="auth-form-error">
+              <span className="auth-note__icon">
+                <IconAlert width={16} height={16} />
+              </span>
               <span>
                 {t(error)}
               </span>
@@ -563,8 +796,10 @@ export default function Login() {
           )}
 
           {needsConfirm && (
-            <div className="auth-note">
-              <span style={{ color: 'var(--accent)' }}>●</span>
+            <div className="auth-note auth-note--ok">
+              <span className="auth-note__icon">
+                <IconCheck width={16} height={16} />
+              </span>
               <span>
                 {resendNote ? t(resendNote) : t('لسه مستلمتش الرسالة؟')}{' '}
                 {!resendNote && (
