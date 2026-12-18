@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   verdictKey,
+  activityGridFrom,
   problemFromApiDetail,
   problemListFromApi,
   statsFrom,
@@ -658,4 +659,35 @@ test('statsFrom: النقاط مش بتتحسب مرتين لو نفس المس�
   // لو الترتيب محمّل، رقمه هو المرجع (بيتحسب على السيرفر من مسائل مختلفة).
   const withBoard = statsFrom(mine, { me: { rank: 3, points: 120 } }, [], 3);
   assert.equal(withBoard.points, 120);
+});
+
+// شبكة النشاط بتتجمّع بأيام القاهرة زي السلسلة، مش بأيام جهاز الطالب.
+test('activityGridFrom: التسليم بعد نص الليل بالقاهرة يقع في يوم القاهرة', () => {
+  // now = ١٢:٠٠ بالقاهرة يوم ١٨ ديسمبر.
+  const now = new Date('2026-12-18T10:00:00Z');
+  // ٢٢:٣٠ UTC يوم ١٧ = ١٢:٣٠ بعد نص الليل يوم ١٨ بالقاهرة.
+  const grid = activityGridFrom([{ verdict: 'accepted', created_at: '2026-12-17T22:30:00Z' }], now);
+  assert.equal(grid.length, 20);
+  assert.equal(grid[19].length, 7);
+  assert.equal(grid[19][6], 1, 'النهاردة بالقاهرة');
+  assert.equal(grid[19][5], 0, 'إمبارح مش المفروض يتلوّن');
+});
+
+test('activityGridFrom: التسليمات المرفوضة والقيم الباظة مش بتتحسب', () => {
+  const now = new Date('2026-12-18T10:00:00Z');
+  const grid = activityGridFrom(
+    [
+      { verdict: 'wrong', created_at: '2026-12-18T09:00:00Z' },
+      { verdict: 'accepted', created_at: 'مش تاريخ' },
+      null,
+    ],
+    now,
+  );
+  assert.deepEqual(grid[19], [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('activityGridFrom: شبكة فاضية من غير تسليمات', () => {
+  const grid = activityGridFrom([], new Date('2026-12-18T10:00:00Z'));
+  assert.equal(grid.length, 20);
+  assert.equal(grid.flat().every((v) => v === 0), true);
 });
