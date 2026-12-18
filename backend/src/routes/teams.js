@@ -11,6 +11,7 @@
  */
 import { teamSummary } from '../lib/teamView.js';
 import { Router } from 'express';
+import { checkId } from '../lib/ids.js';
 import { db } from '../lib/db.js';
 import { createTeamSchema, joinTeamSchema, parse } from '../lib/validate.js';
 import { badRequest, forbidden, notFound, conflict } from '../lib/errors.js';
@@ -24,6 +25,10 @@ import { buildTeamDashboard } from '../lib/teamStats.js';
 import { teamLeaderboard } from '../lib/ranking.js';
 
 export const teamsRouter = Router();
+
+// كل مسار في الراوتر ده بياخد `:id` فريق. نص مش uuid كان بيوصل للداتابيز
+// ويرجع 500 (أو 403 مضلّلة من canViewTeam اللي بيبلع الخطأ)، فبيتفحص هنا.
+const teamIdParam = (req) => checkId(req.params.id, 'معرّف الفريق');
 
 /** سطر في audit_log لكل مسح فريق. الفشل هنا مايوقفش العملية. */
 async function audit(req, action, target, meta) {
@@ -183,14 +188,15 @@ teamsRouter.get('/mine', requireAuth, async (req, res, next) => {
  */
 teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
   try {
-    if (!(await canViewTeam(req.user, req.params.id))) throw forbidden('مش عضو في الفريق ده');
-    const contestId = String(req.query.contest ?? '').trim();
-    if (!contestId) throw badRequest('محتاج رقم المسابقة');
+    if (!(await canViewTeam(req.user, teamIdParam(req)))) throw forbidden('مش عضو في الفريق ده');
+    const rawContestId = String(req.query.contest ?? '').trim();
+    if (!rawContestId) throw badRequest('محتاج رقم المسابقة');
+    const contestId = checkId(rawContestId, 'معرّف المسابقة');
 
     const { data: memberRows, error: membersError } = await db
       .from('team_members')
       .select('user_id, users (id, name)')
-      .eq('team_id', req.params.id);
+      .eq('team_id', teamIdParam(req));
     if (membersError) throw membersError;
 
     const ids = (memberRows ?? []).map((m) => m.user_id);
@@ -216,12 +222,12 @@ teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
 
 teamsRouter.get('/:id', requireAuth, async (req, res, next) => {
   try {
-    if (!(await canViewTeam(req.user, req.params.id))) throw forbidden('مش عضو في الفريق ده');
+    if (!(await canViewTeam(req.user, teamIdParam(req)))) throw forbidden('مش عضو في الفريق ده');
 
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, university, coach_id, created_at')
-      .eq('id', req.params.id)
+      .eq('id', teamIdParam(req))
       .maybeSingle();
     if (error) throw error;
     if (!team) throw notFound('الفريق مش موجود');
@@ -329,7 +335,7 @@ teamsRouter.delete('/:id', requireAuth, teamActionLimiter, async (req, res, next
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, coach_id')
-      .eq('id', req.params.id)
+      .eq('id', teamIdParam(req))
       .maybeSingle();
     if (error) throw error;
     if (!team) throw notFound('الفريق مش موجود');
