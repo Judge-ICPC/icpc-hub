@@ -129,6 +129,7 @@ export default function LiveContest() {
   if (!contest) {
     return (
       <AppShell title={t('المحاكاة الحية')} crumb="المحاكاة الحية">
+        <h1 className="sr-only">{t('المحاكاة الحية')}</h1>
         <div className="card empty">
           {emptyView.kind === 'loading' ? (
             t('جاري تحميل المحاكاة…')

@@ -215,7 +215,7 @@ export default function ProblemBank() {
           </button>
           <select
             className="select"
-            style={{ width: 178, height: 33, fontSize: 12.5 }}
+            style={{ width: 178, height: 33 }}
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label={t('ترتيب المسائل')}

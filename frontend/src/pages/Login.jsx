@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Brand from '../components/Brand';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import RolePicker from '../components/RolePicker';
@@ -161,6 +161,14 @@ export default function Login() {
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const emailRef = useRef(null);
+
+  // تركيز تلقائي على الديسكتوب بس — في الموبايل بيفتح الكيبورد ويغطي الفورم
+  useEffect(() => {
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      emailRef.current?.focus({ preventScroll: true });
+    }
+  }, []);
   // مفيش أي بيانات دخول مكتوبة في الكود: كل اللي بيوصل للمتصفح بيتشاف.
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -696,7 +704,7 @@ export default function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@university.edu.eg"
                 autoComplete="email"
-                autoFocus
+                ref={emailRef}
                 required
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? 'auth-form-error' : undefined}

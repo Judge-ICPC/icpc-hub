@@ -712,7 +712,7 @@ html[data-vt='lang']::view-transition-new(root) {
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
-  transition: all 0.14s ease;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .chip:hover {
@@ -2578,7 +2578,7 @@ html[data-vt='lang']::view-transition-new(root) {
   border: 1px solid var(--border);
   background: rgba(var(--tint), 0.02);
   text-align: start;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .role-option--active {
@@ -5078,6 +5078,27 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   }
 
   .cmdk__input-row input {
+    font-size: 16px;
+  }
+
+  /* لينكات نصية وأزرار أيقونة كان ارتفاعها أقل من هدف اللمس */
+  .lp-section__tools-link,
+  .auth__brand-link,
+  .auth-row__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .problem-save {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* سلكت الترقيم كان بيكبّر سفاري لخطه الصغير رغم قاعدة اللمس العامة */
+  body .pager__size .select,
+  body .page-head__actions .select,
+  body .search .input {
     font-size: 16px;
   }
 }
