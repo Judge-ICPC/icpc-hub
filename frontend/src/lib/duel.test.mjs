@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 import {
   DUEL_DURATIONS,
+  duelShareUrl,
   duelTone,
   duelVerdict,
   formatClock,
@@ -87,4 +88,14 @@ test('مدد التحدي المعروضة كلها جوه حدود السيرف
   for (const seconds of DUEL_DURATIONS) {
     assert.ok(seconds >= 180 && seconds <= 3600, `المدة ${seconds} بره الحدود`);
   }
+});
+
+test('لينك التحدي: مطلق مع origin، نسبي من غيره، والفاضي بيرجع null', () => {
+  assert.equal(duelShareUrl('d-123', 'https://icpchub.app'), 'https://icpchub.app/duel/d-123');
+  assert.equal(duelShareUrl('d-123', 'https://icpchub.app/'), 'https://icpchub.app/duel/d-123');
+  assert.equal(duelShareUrl('d-123'), '/duel/d-123');
+  assert.equal(duelShareUrl(' a b ', ''), '/duel/a%20b');
+  assert.equal(duelShareUrl('', 'https://x.dev'), null);
+  assert.equal(duelShareUrl(null, 'https://x.dev'), null);
+  assert.equal(duelShareUrl(undefined), null);
 });

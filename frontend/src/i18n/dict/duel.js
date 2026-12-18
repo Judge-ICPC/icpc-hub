@@ -1,5 +1,8 @@
 // التحدي المباشر (Live Duel)
 export default {
+  'ابعت اللينك لصاحبك — أول ما يدخل، التايمر بيبدأ للاتنين.': 'Send the link to a friend — the timer starts for both of you once they join.',
+  'انسخ لينك التحدي': 'Copy duel link',
+  'اتنسخ ✓': 'Copied ✓',
   'مش قادر أجيب لوحة المتصدرين دلوقتي — جرّب تحديث الصفحة.':
     "Can't load the leaderboard right now — try refreshing.",
 
