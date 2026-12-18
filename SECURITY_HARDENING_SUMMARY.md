@@ -199,6 +199,21 @@ Permissions are read-only; runs cancel superseded builds per ref.
   creates are deleted afterwards. Run:
   `TEST_DATABASE_URL=postgres://… ALLOW_DESTRUCTIVE_PG_TEST=1 npm --prefix backend test -- tests/level3-pg-security.test.mjs`
 
+**Status: Level 3 (Real PostgreSQL verified) — executed 2026-12-18.**
+The production project (`ep-blue-meadow-*`) belongs to a different Neon
+account than the CLI auth available in this environment, so the suite was
+run against a throwaway Neon project created for this verification (all 12
+migrations applied fresh, in order), then deleted (verified absent).
+Results: **3/3 pass** — concurrent `oauth_exchange` and `confirm_email`
+consumption each yielded exactly one winner under real row locks, and
+duplicate `(provider, provider_user_id)` inserts failed with `23505`.
+The least-privilege script was likewise executed there first: role flags
+all false (`rolsuper`/`rolcreatedb`/`rolcreaterole`), table DML granted,
+schema `CREATE` and `CREATE ROLE` denied (`42501`), app-role INSERT works.
+Re-running on a branch of the production project remains an owner step
+once account access is available; semantics verified here are the same
+PostgreSQL/Neon engine and schema.
+
 ## Remaining / deployment-time items
 
 1. **CI scanners:** `.github/workflows/security-ci.yml` now runs gitleaks (respecting
