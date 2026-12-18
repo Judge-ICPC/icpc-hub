@@ -7,6 +7,7 @@ import RolePicker from '../components/RolePicker';
 import DifficultyBadge from '../components/DifficultyBadge';
 import DeleteAccount from '../components/DeleteAccount';
 import { verdictStyle } from '../lib/uiMaps.js';
+import { publicProfileUrl } from '../lib/profileShare.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
 import { compressAvatarFile } from '../lib/avatar.js';
 import {
@@ -75,6 +76,11 @@ async function loadProfile() {
 export default function Profile() {
   const t = useT();
   const { data, loading, error, reload } = useResource(loadProfile);
+  // لينك البروفايل العام: الصفحة موجودة على /u/<handle> بس مكانش فيه أي
+  // مكان في الملف الشخصي بيطلّعه أو ينسخه. الحالة هنا مع باقي الـhooks
+  // (قبل أي return مبكر) والاشتقاق بعد ما user يبقى متاح.
+  const [copiedProfile, setCopiedProfile] = useState(false);
+
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saveState, setSaveState] = useState({ busy: false, note: '', error: '' });
@@ -202,6 +208,20 @@ export default function Profile() {
     announcements = [],
     contests = [],
   } = data;
+  const shareProfile = publicProfileUrl(
+    user.handle,
+    typeof window !== 'undefined' ? window.location.origin : '',
+  );
+  const onCopyProfile = async () => {
+    if (!shareProfile) return;
+    try {
+      await navigator.clipboard.writeText(shareProfile);
+      setCopiedProfile(true);
+    } catch {
+      setCopiedProfile(false);
+    }
+  };
+
   // الاسم ممكن يكون فاضي (حساب لسه ماكتبش اسمه) — النص البديل بيتحوّل مع اللغة.
   const displayName = user.name || t('مستخدم');
   const totalActive = activityGrid.flat().filter((v) => v > 0).length;
@@ -228,6 +248,19 @@ export default function Profile() {
               {editing ? t('إغلاق') : t('تعديل البيانات')}
             </button>
           </div>
+          {shareProfile && (
+            <div className="profile-share">
+              <code className="profile-share__link" dir="ltr">
+                {shareProfile}
+              </code>
+              <button className="btn btn--ghost btn--sm" type="button" onClick={onCopyProfile}>
+                {copiedProfile ? t('اتنسخ ✓') : t('انسخ لينك بروفايلك')}
+              </button>
+              <Link className="btn btn--ghost btn--sm" to={`/u/${encodeURIComponent(String(user.handle ?? '').replace(/^@+/, ''))}`}>
+                {t('افتح بروفايلك العام')}
+              </Link>
+            </div>
+          )}
           <div className="profile-head__meta">
             <span>{t(user.university)}</span>
             {user.faculty && (

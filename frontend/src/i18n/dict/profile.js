@@ -1,5 +1,7 @@
 // الملف الشخصي
 export default {
+  'انسخ لينك بروفايلك': 'Copy your profile link',
+  'افتح بروفايلك العام': 'Open your public profile',
   'جاري تحميل الملف الشخصي…': 'Loading profile…',
   'مش قادر أجيب بيانات الحساب': "Couldn't load account data",
   'انضم': 'Joined',
