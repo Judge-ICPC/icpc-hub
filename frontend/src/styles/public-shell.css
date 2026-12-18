@@ -412,6 +412,18 @@ html[lang='en'] .ps-footer__col h3 {
 
   .ps-nav__inner {
     padding-inline: 12px 6px;
+    gap: 8px;
+  }
+
+  .ps-nav__actions .theme-switch > span:not(.theme-switch__icon) {
+    display: none;
+  }
+
+  .ps-nav__actions .theme-switch {
+    width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+    flex: none;
   }
 }
 

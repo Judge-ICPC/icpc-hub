@@ -460,6 +460,19 @@ html[dir='rtl'] .lp-progress {
 
   .lp-nav__inner {
     padding-inline: 12px 6px;
+    gap: 8px;
+  }
+
+  /* على الموبايل: زرار الثيم أيقونة بس بعرض ثابت (كان بيظهر كبسولة فارغة واسعة) */
+  .lp-nav__actions .theme-switch > span:not(.theme-switch__icon) {
+    display: none;
+  }
+
+  .lp-nav__actions .theme-switch {
+    width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+    flex: none;
   }
 }
 
