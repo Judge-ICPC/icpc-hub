@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attemptedProblemIds, withAttemptedFlag } from './attemptedProblems.js';
+import { attemptedProblemIds, filterAttemptedUnsolved, withAttemptedFlag } from './attemptedProblems.js';
 
 test('معرّفات المسائل اللي اتحاولت من التسليمات', () => {
   const ids = attemptedProblemIds([
@@ -28,4 +28,16 @@ test('المؤشر على المسائل اللي اتحاولت ولسه محل
   // مفيش تغيير في الكائن الأصلي
   assert.equal(items[0].attempted, undefined);
   assert.deepEqual(withAttemptedFlag([], new Set(['a'])), []);
+});
+
+test('فلتر «رجّع لمحاولاتي» بيرجّع اللي اتحاول ولسه محلوش بس', () => {
+  const items = [
+    { id: 'a', attempted: true },
+    { id: 'b', attempted: true, solved: true },
+    { id: 'c' },
+    null,
+  ];
+  assert.deepEqual(filterAttemptedUnsolved(items).map((i) => i.id), ['a']);
+  assert.deepEqual(filterAttemptedUnsolved([]), []);
+  assert.deepEqual(filterAttemptedUnsolved(null), []);
 });

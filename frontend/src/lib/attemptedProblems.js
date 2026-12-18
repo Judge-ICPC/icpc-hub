@@ -26,3 +26,11 @@ export function withAttemptedFlag(items = [], ids = new Set()) {
     attempted: Boolean(item) && !item.solved && ids.has(item.id),
   }));
 }
+
+/**
+ * فلتر «رجّع لمحاولاتي»: المسائل اللي اتحاولت ولسه محلهاش، الأصعب الأول.
+ * الطالب بيستخدمه لما يكون عايز يقفل اللي مسك فيه قبل ما يبدأ جديد.
+ */
+export function filterAttemptedUnsolved(items = []) {
+  return (items ?? []).filter((item) => Boolean(item) && item.attempted && !item.solved);
+}
