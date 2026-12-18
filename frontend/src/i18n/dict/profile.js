@@ -1,5 +1,6 @@
 // الملف الشخصي
 export default {
+  'مقدرتش أنسخ — اللينك جنبه، انسخه بإيدك.': "Couldn't copy — the link is next to it, copy it by hand.",
   'انسخ لينك بروفايلك': 'Copy your profile link',
   'افتح بروفايلك العام': 'Open your public profile',
   'جاري تحميل الملف الشخصي…': 'Loading profile…',

@@ -2183,6 +2183,12 @@ html[data-vt='lang']::view-transition-new(root) {
   margin: 8px 0 6px;
 }
 
+.profile-share .profile-share__failed {
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: var(--hard, #f2645a);
+}
+
 .profile-share__link {
   padding: 6px 10px;
   border: 1px dashed var(--border-strong);
