@@ -22,6 +22,7 @@ import {
   IconWrench,
 } from './Icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { paletteEmptyMessage, paletteEmptyState } from '../lib/paletteEmpty.js';
 
 export const OPEN_PALETTE_EVENT = 'icpc:open-palette';
 
@@ -71,6 +72,8 @@ export default function CommandPalette() {
   const [category, setCategory] = useState('all');
   const [active, setActive] = useState(0);
   const [problems, setProblems] = useState(null);
+  // فشل تحميل المسائل ≠ إن مفيش مسائل: بنفصلهم عشان الرسالة تقول الحقيقة.
+  const [problemsFailed, setProblemsFailed] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const returnFocus = useRef(null);
@@ -115,7 +118,11 @@ export default function CommandPalette() {
     if (!problems) {
       listAllProblems()
         .then((res) => alive && setProblems(res?.items ?? []))
-        .catch(() => alive && setProblems([]));
+        .catch(() => {
+          if (!alive) return;
+          setProblems([]);
+          setProblemsFailed(true);
+        });
     }
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -322,7 +329,30 @@ export default function CommandPalette() {
             <div className="cmdk__list" id="cmdk-list" role="listbox" ref={listRef}>
               {items.length === 0 && (
                 <div className="cmdk__empty">
-                  {problems === null && (query || category === 'problem') ? t('بيحمّل المسائل…') : t('مفيش نتايج')}
+                  {(() => {
+                    const state = paletteEmptyState({
+                      loading: problems === null,
+                      failed: problemsFailed,
+                      searching: Boolean(query) || category === 'problem',
+                    });
+                    return (
+                      <>
+                        {t(paletteEmptyMessage(state))}
+                        {state === 'failed' && (
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={() => {
+                              setProblemsFailed(false);
+                              setProblems(null);
+                            }}
+                          >
+                            {t('جرّب تاني')}
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               )}
               {items.map((item, index) => {

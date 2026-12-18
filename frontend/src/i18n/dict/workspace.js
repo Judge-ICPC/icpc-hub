@@ -42,6 +42,8 @@ export default {
   'مسائل': 'Problems',
   'إجراءات': 'Actions',
   'مفيش نتايج': 'No results',
+  'مش قادر أحمّل المسائل — جرّب تاني.': 'Could not load the problems — try again.',
+  'جرّب تاني': 'Try again',
   'بيحمّل المسائل…': 'Loading problems…',
   'مسألة عشوائية': 'Random problem',
   'تبديل الثيم (فاتح / داكن)': 'Toggle theme (light / dark)',
