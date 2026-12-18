@@ -399,3 +399,15 @@ export function practiceTopicHref(topic) {
   if (!clean || clean === 'all') return '/practice';
   return `/practice?topic=${encodeURIComponent(clean)}`;
 }
+
+/**
+ * مصدر مسائل الجولة: البنك كله ولا المسائل المحفوظة بس.
+ *
+ * الطالب بيجمّع مسائل في قائمته وبعدها عايز جولة عليها بالظبط — من غير ما
+ * يدوّر عليها تاني. الباراميتر في الرابط (`?source=saved`).
+ */
+export function practiceSource(search) {
+  const text = String(search ?? '');
+  const value = new URLSearchParams(text).get('source');
+  return value === 'saved' ? 'saved' : 'all';
+}

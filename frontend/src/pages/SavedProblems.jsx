@@ -48,9 +48,14 @@ export default function SavedProblems() {
             {t('بنك المسائل')}
           </Link>
           {summary.count > 0 && (
-            <button type="button" className="btn btn--ghost btn--sm" onClick={clearAll}>
-              {t('امسح القائمة')}
-            </button>
+            <>
+              <Link to="/practice?source=saved" className="btn btn--primary btn--sm">
+                {t('ابدأ جولة على المحفوظة')}
+              </Link>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={clearAll}>
+                {t('امسح القائمة')}
+              </button>
+            </>
           )}
         </div>
       </div>

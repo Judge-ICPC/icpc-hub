@@ -12,6 +12,7 @@ import {
   pickPracticeProblems,
   practiceTopicHref,
   practiceScoreState,
+  practiceSource,
   problemCode,
   readPracticeSession,
   remainingSeconds,
@@ -280,4 +281,12 @@ test('لينك جولة على موضوع: بيفلتر على الموضوع و
   assert.equal(practiceTopicHref('all'), '/practice');
   assert.equal(practiceTopicHref(''), '/practice');
   assert.equal(practiceTopicHref(null), '/practice');
+});
+
+test('مصدر الجولة: saved من الرابط وغير كده البنك كله', () => {
+  assert.equal(practiceSource('source=saved'), 'saved');
+  assert.equal(practiceSource('topic=DP&source=saved'), 'saved');
+  assert.equal(practiceSource('source=bank'), 'all');
+  assert.equal(practiceSource(''), 'all');
+  assert.equal(practiceSource(null), 'all');
 });

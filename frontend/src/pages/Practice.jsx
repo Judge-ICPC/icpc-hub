@@ -15,6 +15,7 @@ import {
   formatClock,
   pickPracticeProblems,
   pickRehearsalProblems,
+  practiceSource,
   practiceBreakdown,
   practiceScoreState,
   readPracticeSession,
@@ -24,6 +25,7 @@ import {
 } from '../lib/practice.js';
 import { formatRoundDate, historySeries, historySummary, readHistory, recordRound, writeHistory } from '../lib/practiceHistory.js';
 import Sparkline from '../components/Sparkline';
+import { filterSavedProblems, readSaved } from '../lib/savedProblems.js';
 import { IconBolt, IconClock, IconRepeat, IconTarget, IconTrophy } from '../components/Icons';
 import { useT } from '../i18n/index.js';
 import '../styles/practice.css';
@@ -53,6 +55,8 @@ export default function Practice() {
     mix: 'mixed',
     topic: params.get('topic') || 'all',
   });
+  // ?source=saved — جولة على المسائل المحفوظة بس.
+  const source = practiceSource(params.toString());
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState(null);
   const [stored, setStored] = useState(true);
@@ -150,14 +154,26 @@ export default function Practice() {
     setStartError(null);
     try {
       const bank = await listAllProblems();
-      const problems = pickPracticeProblems(bank?.items ?? [], {
+      // الجولة على المحفوظة: البنك بيتفلتر على قائمة الطالب قبل الاختيار،
+      // فالاختيار ما بيطلعش برّه القائمة.
+      const pool =
+        source === 'saved' ? filterSavedProblems(bank?.items ?? [], readSaved(STORAGE)) : bank?.items ?? [];
+      if (source === 'saved' && !pool.length) {
+        setStartError(t('قائمتك المحفوظة فاضية (أو المسائل مش في البنك). احفظ مسائل من البنك الأول.'));
+        return;
+      }
+      const problems = pickPracticeProblems(pool, {
         difficulty: setup.mix,
         topic: setup.topic,
         count: setup.count,
         seed: Date.now(),
       });
       if (!problems.length) {
-        setStartError(t('مفيش مسائل كافية في البنك للمستوى ده.'));
+        setStartError(
+          source === 'saved'
+            ? t('مفيش مسائل في قائمتك المحفوظة تناسب الفلاتر دي.')
+            : t('مفيش مسائل كافية في البنك للمستوى ده.'),
+        );
         return;
       }
       const created = createPracticeSession({
@@ -256,6 +272,12 @@ export default function Practice() {
             <IconTarget width={17} height={17} />
             {t('ظبط الجولة')}
           </h2>
+          {source === 'saved' && (
+            <p className="pr-note">
+              {t('الجولة دي من مسائلك المحفوظة بس — مش من البنك كله.')}{' '}
+              <Link to="/saved">{t('شوف القائمة')}</Link>
+            </p>
+          )}
 
           <div className="pr-field">
             <span className="pr-field__label">{t('اختار المدة')}</span>

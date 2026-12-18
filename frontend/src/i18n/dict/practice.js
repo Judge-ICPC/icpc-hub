@@ -17,6 +17,12 @@ export default {
   'جاري تجهيز المسائل…': 'Preparing the problems…',
   'مفيش مسائل كافية في البنك للمستوى ده.': 'Not enough problems in the bank for this level.',
   'البنك مش متاح دلوقتي. جرّب تاني.': 'The problem bank is not available right now. Try again.',
+  'قائمتك المحفوظة فاضية (أو المسائل مش في البنك). احفظ مسائل من البنك الأول.':
+    'Your saved list is empty (or those problems are not in the bank). Save some problems from the bank first.',
+  'مفيش مسائل في قائمتك المحفوظة تناسب الفلاتر دي.': 'No saved problems match these filters.',
+  'الجولة دي من مسائلك المحفوظة بس — مش من البنك كله.': 'This round uses only your saved problems, not the whole bank.',
+  'شوف القائمة': 'See the list',
+  'ابدأ جولة على المحفوظة': 'Practice my saved problems',
   'جولاتك السابقة': 'Your past rounds',
   'المحلول في كل جولة — الأقدم شمال.': 'Solved per round — oldest on the left.',
   'التاريخ': 'Date',
