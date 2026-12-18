@@ -23,6 +23,7 @@ import {
 } from './Icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { paletteEmptyMessage, paletteEmptyState } from '../lib/paletteEmpty.js';
+import { readRecent } from '../lib/recentProblems.js';
 
 export const OPEN_PALETTE_EVENT = 'icpc:open-palette';
 
@@ -72,6 +73,8 @@ export default function CommandPalette() {
   const [category, setCategory] = useState('all');
   const [active, setActive] = useState(0);
   const [problems, setProblems] = useState(null);
+  // آخر المسائل اللي فتحتها — بتتقرا وقت الفتح عشان تبقى محدّثة.
+  const [recent, setRecent] = useState([]);
   // فشل تحميل المسائل ≠ إن مفيش مسائل: بنفصلهم عشان الرسالة تقول الحقيقة.
   const [problemsFailed, setProblemsFailed] = useState(false);
   const inputRef = useRef(null);
@@ -114,6 +117,7 @@ export default function CommandPalette() {
   useEffect(() => {
     if (!open) return undefined;
     inputRef.current?.focus();
+    setRecent(readRecent(typeof window === 'undefined' ? null : window.localStorage));
     let alive = true;
     if (!problems) {
       listAllProblems()
@@ -165,6 +169,20 @@ export default function CommandPalette() {
       run: () => navigate(p.to),
     }));
     const actionItems = actions.map((a) => ({ ...a, kind: 'action', haystack: norm(`${a.label} ${a.hint}`) }));
+    // «آخر ما فتحت» بتظهر بس لما مفيش بحث — هي اختصار للرجوع، مش نتيجة بحث.
+    const recentItems = words.length
+      ? []
+      : recent.slice(0, 5).map((item) => ({
+          id: `recent:${item.slug}`,
+          kind: 'recent',
+          group: 'آخر ما فتحت',
+          icon: IconClock,
+          label: (lang === 'en' && item.title_en) || item.title || item.slug,
+          difficulty: item.difficulty ?? null,
+          meta: [item.topic].filter(Boolean).join(' · '),
+          run: () => navigate(`/problem/${item.slug}`),
+        }));
+
     const matchedPages = pageItems.filter((x) => matches(x.haystack, words));
     const matchedActions = actionItems.filter((x) => matches(x.haystack, words));
 
@@ -195,7 +213,7 @@ export default function CommandPalette() {
     }
 
     const nav = [...matchedPages, ...matchedActions];
-    const allItems = [...nav, ...found];
+    const allItems = [...recentItems, ...nav, ...found];
     const filtered = category === 'all' ? allItems : allItems.filter((item) => item.kind === category);
 
     return {
@@ -207,7 +225,7 @@ export default function CommandPalette() {
         action: matchedActions.length,
       },
     };
-  }, [query, category, problems, actions, navigate, t, lang]);
+  }, [query, category, problems, actions, navigate, t, lang, recent]);
 
   useEffect(() => {
     setActive(0);
