@@ -11,11 +11,28 @@
 
 export const CSV_HEADER = ['created_at', 'problem', 'verdict', 'language', 'runtime_ms', 'points', 'submission_id'];
 
-/** خلية CSV: أي فاصلة أو اقتباس أو سطر جديد بتلفّها علامات اقتباس مزدوجة. */
+// إكسل وSheets بيعتبروا أي خلية تبدأ بواحد من دول «صيغة» وينفّذوها. العنوان
+// هنا جاي من محتوى البنك، فخلية زي =HYPERLINK(...) كانت هتتنفّذ على جهاز
+// الطالب اللي فتح الملف. الفتحة ' بتخليها نص عادي.
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+/** خلية CSV: تأمين ضد الصيغ + لفّ أي فاصلة أو اقتباس أو سطر جديد. */
 export function csvCell(value) {
-  const text = value === null || value === undefined ? '' : String(value);
+  const raw = value === null || value === undefined ? '' : String(value);
+  const text = FORMULA_START.test(raw) ? `'${raw}` : raw;
   if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
+}
+
+/**
+ * اسم الملف بيقول العدد الحقيقي: لو اللي معانا أقل من إجمالي السجل، الاسم
+ * بيوضّح ده (icpc-submissions-100-of-234.csv) بدل ما الطالب يفتكره سجله كله.
+ */
+export function csvFileName({ count = 0, total = null } = {}) {
+  const shown = Math.max(0, Math.floor(Number(count) || 0));
+  const all = Number(total);
+  if (Number.isFinite(all) && all > shown) return `icpc-submissions-${shown}-of-${Math.floor(all)}.csv`;
+  return `icpc-submissions-${shown}.csv`;
 }
 
 export function submissionsToCsv(rows = []) {
