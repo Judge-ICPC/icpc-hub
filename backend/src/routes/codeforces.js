@@ -411,6 +411,7 @@ export function createCodeforcesOfficialRouter({
       const collected = [];
       let from = 1;
       let reachedKnown = false;
+      let scannedWindow = false;
       while (collected.length < CF_SYNC_CAP) {
         let page;
         try {
@@ -418,7 +419,10 @@ export function createCodeforcesOfficialRouter({
         } catch (err) {
           rethrowCf(err);
         }
-        if (!page?.length) break;
+        if (!page?.length) {
+          scannedWindow = true;
+          break;
+        }
         for (const s of page) {
           if (Number(s?.id) <= knownId) {
             reachedKnown = true;
@@ -427,8 +431,20 @@ export function createCodeforcesOfficialRouter({
           collected.push(s);
           if (collected.length >= CF_SYNC_CAP) break;
         }
-        if (reachedKnown || page.length < 200) break;
+        if (reachedKnown || page.length < 200) {
+          scannedWindow = true;
+          break;
+        }
         from += page.length;
+      }
+
+      if (!scannedWindow && collected.length >= CF_SYNC_CAP) {
+        try {
+          const nextPage = await client.getUserStatus(account.handle, { from, count: 1 });
+          scannedWindow = !nextPage?.length || Number(nextPage[0]?.id) <= knownId;
+        } catch (err) {
+          rethrowCf(err);
+        }
       }
 
       // A pending submission must be fetched again after Codeforces assigns a verdict.
@@ -464,10 +480,10 @@ export function createCodeforcesOfficialRouter({
         if (upErr) throw upErr;
       }
 
-      const maxId = rows.reduce(
+      const maxId = scannedWindow ? rows.reduce(
         (m, r) => r.cf_submission_id < pendingId ? Math.max(m, r.cf_submission_id) : m,
         knownId,
-      );
+      ) : knownId;
       const updates = { last_synced_at: new Date().toISOString(), last_submission_id: maxId };
       if (info) {
         updates.rating = numOrNull(info.rating);
@@ -482,7 +498,8 @@ export function createCodeforcesOfficialRouter({
         .eq('user_id', req.user.id);
       if (updErr) throw updErr;
 
-      res.json({ synced: rows.length, lastSubmissionId: maxId, lastSyncedAt: updates.last_synced_at });
+      res.json({ synced: rows.length, lastSubmissionId: maxId, lastSyncedAt: updates.last_synced_at,
+        truncated: !scannedWindow });
     } catch (error) {
       next(error);
     }

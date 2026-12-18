@@ -78,7 +78,12 @@ export default function CodeforcesConnect() {
 
   const onSync = async () => {
     const data = await run(() => syncCodeforces());
-    if (data) await load();
+    if (data) {
+      await load();
+      if (data.truncated) {
+        setError('وصلت المزامنة لحد ٢٠٠٠ تسليم. لم يتقدم المؤشر لأن هناك تسليمات أقدم لم تُفحص بعد.');
+      }
+    }
   };
 
   const onUnlink = async () => {

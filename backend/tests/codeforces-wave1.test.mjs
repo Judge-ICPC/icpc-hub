@@ -536,6 +536,18 @@ test('route: sync retries missing and TESTING verdicts before advancing its curs
   assert.equal(tables.cf_submissions.find((s) => s.cf_submission_id === 105).verdict, 'OK');
 });
 
+test('route: a truncated sync window cannot advance past unseen pending submissions', async () => {
+  tables.cf_accounts.push({ user_id: ID_A, handle: 'Tourist', last_submission_id: 100 });
+  statusList = Array.from({ length: 2000 }, (_, i) => cfSub(2101 - i));
+  statusList.push(cfSub(101, { verdict: 'TESTING' }));
+  const result = await req('/api/codeforces/sync', { method: 'POST', token: tokenFor(userA), body: {} });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.truncated, true);
+  assert.equal(result.json.lastSubmissionId, 100);
+  assert.equal(tables.cf_accounts[0].last_submission_id, 100);
+  assert.equal(tables.cf_submissions.length, 2000);
+});
+
 test('route: sync with unknown body fields is rejected 400 (strict)', async () => {
   const res = await req('/api/codeforces/sync', {
     method: 'POST',

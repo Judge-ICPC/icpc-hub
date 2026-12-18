@@ -1,5 +1,7 @@
 // الملف الشخصي
 export default {
+  'وصلت المزامنة لحد ٢٠٠٠ تسليم. لم يتقدم المؤشر لأن هناك تسليمات أقدم لم تُفحص بعد.':
+    'Sync reached the 2,000-submission limit. The cursor stayed put because older submissions remain unchecked.',
   'انسخ لينك بروفايلك': 'Copy your profile link',
   'افتح بروفايلك العام': 'Open your public profile',
   'جاري تحميل الملف الشخصي…': 'Loading profile…',
