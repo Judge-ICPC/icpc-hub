@@ -48,6 +48,8 @@ export default {
   'معتز محمد': 'Moataz Mohamed',
   'اسم المستخدم (handle)': 'Username (handle)',
   'حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف)': 'Lowercase English letters, digits and _ (3–32 characters)',
+  'حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف) — لو سبتها فاضية هنولّدلك واحد تلقائيًا.':
+    'Lowercase letters, digits and _ only (3–32). Leave it empty and we generate one for you.',
   'الجامعة / الكلية': 'University / Faculty',
   'جامعة عين شمس — حاسبات ومعلومات': 'Ain Shams University — Computing & Information',
   'البريد الإلكتروني': 'Email',
