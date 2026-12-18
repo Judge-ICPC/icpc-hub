@@ -128,15 +128,15 @@ liveTest('المهلة: نوم طويل بيتقتل في ميعاده ويرج�
 
 liveTest('شجرة العمليات: الحفيد بيتقتل مع أبوه عند المهلة (killpg)', async () => {
   const sentinel = join(JUDGE_TMP_ROOT, 'grandchild-sentinel.txt');
-  // ذاكرة 256MB: الـfork بتاع الحفيد كان بيختنق تحت حد 64MB ويموّت الابن
-  // قبل المهلة (runtime_error بدل time_limit) — رُصد في CI الحقيقي.
-  // مهلة 800ms: الابن بيولّد الحفيد في ~0.4s، والحفيد كان هيكتب بعد 2.5s،
-  // والقتل الكلي بيحصل عند 1.1s (800+300 grace) — هامش مريح للجهتين.
+  // الحفيد بيناري خفيف (/bin/sh + sleep): الـfork بتاع بايثون تاني تحت
+  // RLIMIT_AS كان بيختنق ويموّت الابن قبل المهلة (runtime_error بدل
+  // time_limit) — رُصد في CI الحقيقي مرتين. مهلة 800ms: الابن بيولّد
+  // الحفيد في ~0.4s، والحفيد كان هيكتب بعد 2.5s، والقتل الكلي عند 1.1s.
   const code =
-    'import subprocess, sys, time\n' +
-    `subprocess.Popen([sys.executable, '-c', "import time; time.sleep(2.5); open(r'${sentinel}', 'w').write('x')"])\n` +
+    'import subprocess, time\n' +
+    `subprocess.Popen(['/bin/sh', '-c', 'sleep 2.5; : > ${sentinel}'])\n` +
     'time.sleep(30)\n';
-  const { verdict } = runLive(code, { timeLimitMs: 800, memMb: 256 });
+  const { verdict } = runLive(code, { timeLimitMs: 800, memMb: 512 });
   assert.equal(verdict.ok, true);
   assert.equal(verdict.result.tests[0].status, 'time_limit');
   await new Promise((r) => setTimeout(r, 2000));
