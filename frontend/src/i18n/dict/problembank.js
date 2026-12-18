@@ -2,6 +2,9 @@
 export default {
   'مش قادر أجيب المسائل دلوقتي — جرّب تحاول تاني.': 'Cannot load the problems right now — try again.',
 
+  'متابعة': 'Follow-up',
+  'رجّع لمحاولاتي': 'Back to my attempts',
+  'مفيش محاولات مطابقة للفلتر ده. جرّب تشيل الفلتر.': 'No attempts match this filter. Try clearing it.',
   'افتح القائمة': 'Open list',
   'المحفوظة': 'Saved',
   '{n} مسألة في {m} موضوع — محفوظة على الجهاز ده.': '{n} problems across {m} topics — saved on this device.',
