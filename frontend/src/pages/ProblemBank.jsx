@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import ProblemCard from '../components/ProblemCard';
 import Stat from '../components/Stat';
@@ -400,6 +400,9 @@ export default function ProblemBank() {
                 <IconStar width={13} height={13} />
                 {t('المحفوظة')} <span className="chip__count">{savedList.length}</span>
               </button>
+              <Link to="/saved" className="chip">
+                {t('افتح القائمة')}
+              </Link>
             </div>
           </div>
         )}

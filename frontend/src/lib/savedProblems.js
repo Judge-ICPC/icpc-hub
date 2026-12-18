@@ -102,3 +102,10 @@ export function filterSavedProblems(problems, list) {
   if (!keys.size) return [];
   return (problems ?? []).filter((problem) => keys.has(problemKey(problem)));
 }
+
+/** ملخّص للعنوان: كام مسألة وكام موضوع مختلف — بيتعرض في رأس صفحة المحفوظة. */
+export function savedListSummary(list) {
+  const items = normalizeSaved(list);
+  const topics = new Set(items.map((item) => item.topic).filter(Boolean));
+  return { count: items.length, topics: topics.size };
+}

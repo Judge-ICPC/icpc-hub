@@ -17,6 +17,7 @@ import NotFoundPage from './pages/NotFoundPage';
 // الصفحة الرئيسية وتسجيل الدخول بيتحمّلوا مع أول تحميل، والباقي عند فتح صفحته
 // بس، عشان الحزمة الأولى تفضل صغيرة على الموبايل.
 const ProblemBank = route('ProblemBank', () => import('./pages/ProblemBank'));
+const SavedProblems = route('SavedProblems', () => import('./pages/SavedProblems'));
 const ProblemSolve = route('ProblemSolve', () => import('./pages/ProblemSolve'));
 const CoachDashboard = lazyWithRetry(() => import('./pages/CoachDashboard'));
 const LiveContest = route('LiveContest', () => import('./pages/LiveContest'));
@@ -132,6 +133,7 @@ export default function App() {
       <Route path="/start" element={<Start />} />
       <Route path="/path" element={<RequireAuth><LearningPath /></RequireAuth>} />
       <Route path="/problems" element={<ProblemBank />} />
+      <Route path="/saved" element={<SavedProblems />} />
       <Route path="/problem/:id" element={<ProblemSolve />} />
       <Route path="/coach" element={<RequireAuth><CoachDashboard /></RequireAuth>} />
       <Route path="/contest" element={<LiveContest />} />

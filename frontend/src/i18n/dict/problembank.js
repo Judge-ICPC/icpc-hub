@@ -2,6 +2,20 @@
 export default {
   'مش قادر أجيب المسائل دلوقتي — جرّب تحاول تاني.': 'Cannot load the problems right now — try again.',
 
+  'افتح القائمة': 'Open list',
+  'المحفوظة': 'Saved',
+  '{n} مسألة في {m} موضوع — محفوظة على الجهاز ده.': '{n} problems across {m} topics — saved on this device.',
+  'مسائل بتحفظها بنجمة من البنك أو من صفحة المسألة عشان ترجع لها بعدين.':
+    'Problems you save with the star in the bank or on a problem page, to come back to later.',
+  'امسح القائمة': 'Clear list',
+  'هتشيل كل المسائل من قائمتك؟ ده مش بيمسح تسليماتك.': 'Remove every problem from your list? This does not delete your submissions.',
+  'لسه مفيش مسائل محفوظة. دوس النجمة على أي مسألة في البنك وارجع لها من هنا.':
+    'No saved problems yet. Tap the star on any problem in the bank and come back here.',
+  'روح للبنك': 'Go to the bank',
+  'شيل {title} من المحفوظة': 'Remove {title} from saved',
+  'شيل': 'Remove',
+  'القائمة محفوظة على الجهاز ده بس — مش على حسابك، فمش هتلاقيها من جهاز تاني.':
+    'This list lives on this device only, not on your account, so it will not follow you to another device.',
   'حاولت': 'Attempted',
   'جرّبتها ولسه محلهاش': 'You tried it and have not solved it yet',
   'حفظ المسألة': 'Save problem',

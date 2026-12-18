@@ -4597,3 +4597,55 @@ html[data-vt='lang']::view-transition-new(root) {
     display: none;
   }
 }
+
+/* صفحة المسائل المحفوظة */
+.saved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.saved-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: rgba(var(--tint), 0.02);
+}
+
+.saved-row__star {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+}
+
+.saved-row__star svg {
+  fill: currentColor;
+}
+
+.saved-row__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.saved-row__title {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.saved-row__title:hover,
+.saved-row__title:focus-visible {
+  color: var(--accent);
+}
+
+.saved-row__meta {
+  color: var(--muted);
+  font-size: 12.5px;
+}

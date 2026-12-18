@@ -10,6 +10,7 @@ import {
   problemKey,
   readSaved,
   savedKeys,
+  savedListSummary,
   toggleSaved,
   writeSaved,
 } from './savedProblems.js';
@@ -81,4 +82,15 @@ test('الفلترة بترجع المحفوظ بس بنفس ترتيب البن
   assert.deepEqual(filterSavedProblems(bank, list).map((p) => p.slug), ['sum', 'grid']);
   assert.deepEqual([...savedKeys(list)], ['grid', 'sum']);
   assert.deepEqual(filterSavedProblems(bank, []), []);
+});
+
+test('ملخّص القائمة: العدد والمواضيع المختلفة', () => {
+  assert.deepEqual(savedListSummary([]), { count: 0, topics: 0 });
+  const list = [
+    { key: 'a', topic: 'Math' },
+    { key: 'b', topic: 'Math' },
+    { key: 'c', topic: 'DP' },
+    { key: 'd' },
+  ];
+  assert.deepEqual(savedListSummary(list), { count: 4, topics: 2 });
 });
