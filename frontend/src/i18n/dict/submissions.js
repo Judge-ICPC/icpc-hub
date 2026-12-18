@@ -1,5 +1,7 @@
 // سجل التسليمات
 export default {
+  'نزّل CSV': 'Download CSV',
+  'نزّل اللي على الشاشة كملف CSV': 'Download what is on screen as a CSV file',
   'دوّر باسم المسألة أو الحكم…': 'Search by problem or verdict…',
   'بحث في سجل التسليمات': 'Search submission history',
   'امسح البحث': 'Clear search',
