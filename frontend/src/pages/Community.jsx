@@ -10,6 +10,7 @@ import {
   deletePost,
 } from '../lib/endpoints.js';
 import { canAnnounce, canManagePost, sortNewest, timeAgo, roleLabel } from '../lib/community.js';
+import { discussionHref } from '../lib/communityLink.js';
 import { getSession } from '../lib/session.js';
 import { feedState } from '../lib/feedState.js';
 import { useLanguage, useT } from '../i18n/index.js';
@@ -349,7 +350,7 @@ export default function Community() {
                       <BidiText text={excerpt(post.body)} />
                     </p>
                     {post.problem?.slug && (
-                      <Link to={`/problem/${post.problem.slug}`} className="cm-recent__link">
+                      <Link to={discussionHref(post.problem.slug, post.id)} className="cm-recent__link">
                         {t('في مسألة: {name}', { name: post.problem.title ?? post.problem.slug })}
                       </Link>
                     )}
