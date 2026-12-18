@@ -40,6 +40,7 @@ export default {
   'فلتر نتايج البحث': 'Filter search results',
   'صفحات': 'Pages',
   'مسائل': 'Problems',
+  'آخر ما فتحت': 'Recently opened',
   'إجراءات': 'Actions',
   'مفيش نتايج': 'No results',
   'مش قادر أحمّل المسائل — جرّب تاني.': 'Could not load the problems — try again.',

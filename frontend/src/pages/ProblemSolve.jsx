@@ -20,6 +20,7 @@ import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/
 import { solveShortcut } from '../lib/solveShortcuts.js';
 import { problemShareUrl } from '../lib/shareLink.js';
 import { attemptSummary } from '../lib/attemptSummary.js';
+import { recordRecent } from '../lib/recentProblems.js';
 import { readNotifyPref, shouldNotify, writeNotifyPref } from '../lib/judgeNotify.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
 import { timeAgo } from '../lib/community.js';
@@ -238,6 +239,18 @@ export default function ProblemSolve() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [focusMode]);
+
+  // آخر المسائل اللي اتحلت/اتفتحت — للوحة البحث السريع.
+  useEffect(() => {
+    if (!problem?.slug) return;
+    recordRecent(typeof window === 'undefined' ? null : window.localStorage, {
+      slug: problem.slug,
+      title: problem.title,
+      title_en: problem.title_en,
+      topic: problem.topic,
+      difficulty: problem.difficulty,
+    });
+  }, [problem?.slug]);
 
   // مزامنة التلميحات مع المسألة اللي اتحملت (المفتوح بس في وضع الـ API)
   useEffect(() => {
