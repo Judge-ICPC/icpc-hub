@@ -4900,7 +4900,9 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
 
 /* في شريط الصفحات العامة الأماكن ضيّقة: المؤقت بيظهر بالوقت بس، والتسمية
    بتظهر لو الشاشة واسعة. */
-@media (max-width: 1320px) {
+/* نص المؤقّت الكامل («left in the contest») بيبان من 1601px بس: قبله
+   الوقت وحده، وإلا الزرار الأبيض بيطلع برّه الكبسولة عند 1400-1600px */
+@media (max-width: 1600px) {
   .ps-nav__actions .topbar__ticker-label {
     display: none;
   }
