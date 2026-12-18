@@ -1,5 +1,13 @@
 /** قاموس وضع الفريق — المفتاح هو النص العربي زي ما هو في الكود. */
 export default {
+  'عندك كود دعوة من المدرب؟': 'Have an invite code from your coach?',
+  'كود الدعوة': 'Invite code',
+  'انضم للفريق': 'Join the team',
+  'بنضمّك…': 'Joining…',
+  'اكتب كود الدعوة (٤ حروف على الأقل).': 'Type the invite code (at least 4 characters).',
+  'الكود مش صح أو الفريق مش موجود — راجع الكود مع المدرب.': 'The code is wrong or the team no longer exists — check it with your coach.',
+  'الجلسة خلصت — سجّل الدخول تاني وبعدها جرّب الكود.': 'Your session expired — sign in again, then try the code.',
+  'مش قادرين نضمّك دلوقتي. جرّب تاني بعد لحظة.': 'Could not join right now. Try again in a moment.',
   'مسابقة داخلية بين أعضاء فريقك: المدرب بيختار المسائل، والترتيب يفضل جوّه الفريق، ومقارنة المواضيع بتوري مين قوي في إيه.':
     'An internal contest between your team members: the coach picks the problems, the board stays inside the team, and the topic comparison shows who is strong where.',
   'مسابقات الفريق': 'Team contests',

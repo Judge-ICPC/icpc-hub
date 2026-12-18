@@ -71,6 +71,38 @@
   margin-top: 12px;
 }
 
+/* الانضمام بكود الدعوة من صفحة وضع الفريق */
+.tm-join {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.tm-join__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.tm-join__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tm-join__row .input {
+  min-width: 180px;
+  max-width: 260px;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+}
+
+.tm-join .tm-note--error {
+  color: var(--hard, #f2645a);
+}
+
 /* ---------- شريط الفريق ---------- */
 
 .tm-team {

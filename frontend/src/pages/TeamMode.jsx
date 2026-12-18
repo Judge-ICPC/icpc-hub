@@ -18,9 +18,11 @@ import {
   cancelTeamContest,
   createTeamContest,
   getTeamContest,
+  joinTeam,
   listProblems,
   myTeamContests,
 } from '../lib/endpoints.js';
+import { inviteCodeError, joinTeamErrorMessage, normaliseInviteCode } from '../lib/teams.js';
 import { verdictKey } from '../lib/adapters.js';
 import { shouldPollNow } from '../lib/polling.js';
 import { difficultyAr, verdictStyle } from '../lib/uiMaps.js';
@@ -77,6 +79,12 @@ export default function TeamMode() {
   const [formError, setFormError] = useState(null);
   const [creating, setCreating] = useState(false);
   const [cancelError, setCancelError] = useState(null);
+  // الانضمام بكود الدعوة من نفس الصفحة: الطالب اللي مش في فريق بيوصله الكود
+  // من المدرب، وكان لازم يروح لوحة المدرب عشان يكتبه — ده مسار مش واضح.
+  const [invite, setInvite] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState(null);
+
 
   const loadList = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setList((prev) => ({ ...prev, loading: true }));
@@ -101,6 +109,28 @@ export default function TeamMode() {
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  const onJoin = useCallback(
+    async (event) => {
+      event.preventDefault();
+      setJoinError(null);
+      if (inviteCodeError(invite)) {
+        setJoinError(t('اكتب كود الدعوة (٤ حروف على الأقل).'));
+        return;
+      }
+      setJoining(true);
+      try {
+        await joinTeam(normaliseInviteCode(invite));
+        setInvite('');
+        await loadList();
+      } catch (err) {
+        setJoinError(t(joinTeamErrorMessage(err?.status)));
+      } finally {
+        setJoining(false);
+      }
+    },
+    [invite, loadList, t],
+  );
 
   // المسابقة الشغالة: الترتيب بيتحدث لوحده كل ٣٠ ثانية. مش polling سريع،
   // ومفيش أي طلب وهو على غير المسابقة.
@@ -242,6 +272,31 @@ export default function TeamMode() {
             <p>
               {t('وضع الفريق بيفتح لما تكون في فريق: المدرب بيعمل الفريق وأنت بتنضم بكود الدعوة.')}
             </p>
+            <form className="tm-join" onSubmit={onJoin}>
+              <label className="tm-join__label" htmlFor="tm-invite">
+                {t('عندك كود دعوة من المدرب؟')}
+              </label>
+              <div className="tm-join__row">
+                <input
+                  id="tm-invite"
+                  className="input"
+                  value={invite}
+                  onChange={(event) => setInvite(event.target.value)}
+                  placeholder={t('كود الدعوة')}
+                  autoComplete="off"
+                  dir="ltr"
+                  disabled={joining}
+                />
+                <button className="btn btn--primary btn--sm" type="submit" disabled={joining}>
+                  {joining ? t('بنضمّك…') : t('انضم للفريق')}
+                </button>
+              </div>
+              {joinError && (
+                <p className="tm-note tm-note--error" role="alert">
+                  {joinError}
+                </p>
+              )}
+            </form>
             <div className="tm-empty__actions">
               <Link to="/team" className="btn btn--secondary btn--sm">
                 {t('تدريب الفريق')}

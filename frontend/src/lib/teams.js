@@ -54,3 +54,16 @@ export function deleteTeamConfirmError(confirm, teamName) {
 export function canDeleteTeamFromUi(viewerRole) {
   return viewerRole === 'coach';
 }
+
+/**
+ * رسالة فشل الانضمام للفريق حسب سبب الرفض.
+ *
+ * الوكيل بيرجّع 404 لكود غلط، و400 لكود ناقص، و401 لجلسة منتهية. من غير
+ * التمييز ده الطالب بيشوف رسالة عامة ومش عارف يعمل إيه. النص عربي زي باقي
+ * القاموس، والترجمة بتحصل في t() وقت العرض.
+ */
+export function joinTeamErrorMessage(status) {
+  if (status === 401) return 'الجلسة خلصت — سجّل الدخول تاني وبعدها جرّب الكود.';
+  if (status === 400 || status === 404 || status === 422) return 'الكود مش صح أو الفريق مش موجود — راجع الكود مع المدرب.';
+  return 'مش قادرين نضمّك دلوقتي. جرّب تاني بعد لحظة.';
+}
