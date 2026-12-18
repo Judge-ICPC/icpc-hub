@@ -80,13 +80,13 @@ export default function Profile() {
   // مكان في الملف الشخصي بيطلّعه أو ينسخه. الحالة هنا مع باقي الـhooks
   // (قبل أي return مبكر) والاشتقاق بعد ما user يبقى متاح.
   const [copiedProfile, setCopiedProfile] = useState(false);
-  // طلب دور مدرب: `POST /api/auth/coach-request` بقى الطريق الوحيد لطلب
-  // الترقية، بعد ما قفلنا تغيير الدور من الملف الشخصي.
-  const [coachState, setCoachState] = useState({ busy: false, done: false, note: '', error: '' });
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saveState, setSaveState] = useState({ busy: false, note: '', error: '' });
+  // طلب دور مدرب: `POST /api/auth/coach-request` بقى الطريق الوحيد لطلب
+  // الترقية، بعد ما قفلنا تغيير الدور من الملف الشخصي.
+  const [coachState, setCoachState] = useState({ busy: false, done: false, note: '', error: '' });
   const fileRef = useRef(null);
   // حالة تأكيد الإيميل: الحساب شغال عادي، والتأكيد بيظهر كبادج بس.
   const [emailState, setEmailState] = useState({ busy: false, note: '', error: '', cooldown: 0 });
