@@ -9,6 +9,8 @@ import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
 import { boardLegendSamples } from '../lib/teamMode.js';
+import { contestBoardHref } from '../lib/contestContext.js';
+import { absoluteUrl } from '../lib/shareLink.js';
 import { emptyContestView } from '../lib/contestEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
@@ -78,6 +80,8 @@ export default function LiveContest() {
   const reduceMotion = useReducedMotion();
   // المسابقة اللي في اللينك (?contest=<slug>) هي اللي تتفتح — اللينك اللي
   // الطالب بيبعته لازم يوصل لنفس المسابقة، مش للجارية.
+  // لينك المسابقة المطلق — يتنسخ ويتشيّر (اللينك بيفتح نفس المسابقة بعد #136).
+  const [copiedContest, setCopiedContest] = useState(false);
   const [params, setParams] = useSearchParams();
   const urlSlug = contestSlugFromSearch(params);
   const [chosenSlug, setChosenSlug] = useState(urlSlug);
@@ -383,6 +387,26 @@ export default function LiveContest() {
                 ? t('يتجمّد عند {time}', { time: t(freezeAt) })
                 : t('من غير تجميد')}
           </span>
+          {contest.slug && (
+            <button
+              className="btn btn--ghost btn--sm"
+              type="button"
+              onClick={async () => {
+                const url = absoluteUrl(
+                  contestBoardHref(contest.slug),
+                  typeof window !== 'undefined' ? window.location.origin : '',
+                );
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setCopiedContest(true);
+                } catch {
+                  setCopiedContest(false);
+                }
+              }}
+            >
+              {copiedContest ? t('اتنسخ ✓') : t('انسخ لينك المسابقة')}
+            </button>
+          )}
         </div>
         {(() => {
           const mine = myRowSummary(contest.rows ?? []);
