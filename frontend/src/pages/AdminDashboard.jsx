@@ -259,10 +259,10 @@ export default function AdminDashboard() {
       )}
 
       <div className="stat-row">
-        <Stat label={t('كل المسائل')} value={String(totals.problems ?? problems.items.length)} hint={<span>{t('منها مسودات')}</span>} icon={<IconShield width={14} height={14} />} />
-        <Stat label={t('منشورة')} value={String(totals.published ?? 0)} hint={<span>{t('ظاهرة للطلاب')}</span>} icon={<IconCheck width={14} height={14} />} />
-        <Stat label={t('مسودات')} value={String(totals.drafts ?? 0)} hint={<span>{t('مخفية لحد النشر')}</span>} icon={<IconEye width={14} height={14} />} />
-        <Stat label={t('تستات')} value={String(totals.tests ?? 0)} hint={<span>{t('في كل المسائل')}</span>} icon={<IconPlus width={14} height={14} />} />
+        <Stat label={t('كل المسائل')} value={loading ? '—' : String(totals.problems ?? problems.items.length)} hint={<span>{t('منها مسودات')}</span>} icon={<IconShield width={14} height={14} />} />
+        <Stat label={t('منشورة')} value={loading ? '—' : String(totals.published ?? 0)} hint={<span>{t('ظاهرة للطلاب')}</span>} icon={<IconCheck width={14} height={14} />} />
+        <Stat label={t('مسودات')} value={loading ? '—' : String(totals.drafts ?? 0)} hint={<span>{t('مخفية لحد النشر')}</span>} icon={<IconEye width={14} height={14} />} />
+        <Stat label={t('تستات')} value={loading ? '—' : String(totals.tests ?? 0)} hint={<span>{t('في كل المسائل')}</span>} icon={<IconPlus width={14} height={14} />} />
       </div>
 
       <div className="admin-tabs" role="tablist" aria-label={t('أقسام لوحة الإدارة')}>
