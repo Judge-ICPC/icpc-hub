@@ -75,3 +75,18 @@ export function playerStateKey(player, view) {
   if (view?.status === 'finished') return 'مسلّمش حل صح';
   return 'مستني البداية';
 }
+
+/**
+ * لينك التحدي اللي الطالب يبعته لصاحبه.
+ *
+ * في حالة الانتظار مكانش فيه أي طريقة تدعو حد غير إنه يدوّر عليك في قايمة
+ * التحديات المفتوحة. اللينك المطلق (`origin + /duel/<id>`) بيتنسخ ويتشاف في
+ * واتساب/تليجرام؛ من غير origin بيرجع مسار نسبي عشان الاختبار يشتغل من غير
+ * متصفح.
+ */
+export function duelShareUrl(id, origin = '') {
+  const value = String(id ?? '').trim();
+  if (!value) return null;
+  const base = String(origin ?? '').trim().replace(/\/+$/, '');
+  return `${base}/duel/${encodeURIComponent(value)}`;
+}

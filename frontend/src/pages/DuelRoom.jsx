@@ -6,7 +6,7 @@ import { cancelDuel, forfeitDuel, getDuel, joinDuel } from '../lib/endpoints.js'
 import { verdictKey } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useResource } from '../lib/hooks.js';
-import { duelVerdict, formatClock, orderedPlayers, playerStateKey, progressPct } from '../lib/duel.js';
+import { duelShareUrl, duelVerdict, formatClock, orderedPlayers, playerStateKey, progressPct } from '../lib/duel.js';
 import { useT } from '../i18n/index.js';
 import '../styles/duel.css';
 
@@ -108,6 +108,20 @@ export default function DuelRoom() {
   const { data, loading, error, reload } = useResource(load, { deps: [id], pollMs });
 
   const duel = data?.duel ?? null;
+
+  // دعوة الخصم: لينك التحدي بيتنسخ ويتشيّر (واتساب/تليجرام) بدل ما صاحبك
+  // يدوّر عليك في قايمة التحديات المفتوحة.
+  const [copied, setCopied] = useState(false);
+  const shareLink = duelShareUrl(duel?.id, typeof window !== 'undefined' ? window.location.origin : '');
+  const onCopyLink = useCallback(async () => {
+    if (!shareLink) return;
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }, [shareLink]);
 
   // تايمر محلي مربوط بآخر قياس من السيرفر
   const [anchor, setAnchor] = useState(null);
@@ -218,6 +232,18 @@ export default function DuelRoom() {
       <div className="duel-progress" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
       </div>
+
+      {duel.status === 'waiting' && shareLink && (
+        <div className="duel-share">
+          <p className="duel-share__hint">{t('ابعت اللينك لصاحبك — أول ما يدخل، التايمر بيبدأ للاتنين.')}</p>
+          <div className="duel-share__row">
+            <code className="duel-share__link" dir="ltr">{shareLink}</code>
+            <button className="btn btn--secondary btn--sm" type="button" onClick={onCopyLink}>
+              {copied ? t('اتنسخ ✓') : t('انسخ لينك التحدي')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {actionError && (
         <div className="alert alert--danger" role="alert">
