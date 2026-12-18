@@ -42,6 +42,21 @@ export function hintPenaltyPct(hints, level) {
   return applyHintPenalty(100, hints, level).penaltyPct;
 }
 
+/**
+ * خصم التلميح الجاي (اللي لسه مقفول) — بيتعرض للطالب قبل ما يفتحه.
+ *
+ * الصفحة كانت بتقول «الخصم بيتطبق على النقاط» من غير رقم، والطالب يفتح ويشوف
+ * النقاط نقصت. الرقم هنا نسبة مئوية بس — مش نص التلميح، فمافيش أي تسريب.
+ * بيرجع null لو مفيش تلميح جاي (كل التلميحات مفتوحة).
+ */
+export function nextHintPenaltyPct(hints, openedLevel = 0) {
+  const level = nextHintLevel({ hints, openedLevel });
+  if (level === null) return null;
+  const target = (hints ?? []).find((hint) => Number(hint?.level) === level);
+  const pct = Number(target?.penalty_pct);
+  return Number.isFinite(pct) ? pct : null;
+}
+
 /** التلميحات المفتوحة بس — اللي ليها الحق تظهر للطالب. */
 export function openedHints(hints, level) {
   return (hints ?? []).filter((hint) => Number(hint.level) <= Number(level));

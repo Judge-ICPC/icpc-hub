@@ -20,6 +20,7 @@ import {
   hintPenaltyPct,
   loadOpenedLevel,
   nextHintLevel,
+  nextHintPenaltyPct,
   openedHints,
 } from '../lib/hintAccess.js';
 
@@ -276,6 +277,8 @@ problemsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
       hints_total: (hints ?? []).length,
       hints_opened_level: openedLevel,
       hints_penalty_pct: hintPenaltyPct(hints ?? [], openedLevel),
+      // خصم التلميح الجاي (رقم بس) عشان الصفحة تقوله قبل ما الطالب يفتحه.
+      next_hint_penalty_pct: nextHintPenaltyPct(hints ?? [], openedLevel),
       // الشرح مايظهرش أثناء مسابقة جارية: الفكرة والحل خطوة بخطوة = تسريب
       // للمتسابقين (نفس منطق قفل المسألة قبل البداية، والتلميحات بمستوى مفتوح).
       editorial: editorial && !runningIds.has(problem.id)
@@ -393,6 +396,8 @@ problemsRouter.post('/:slug/hints', requireAuth, submissionLimiter, async (req, 
       opened_level: level,
       hints_total: (hints ?? []).length,
       penalty_total_pct: hintPenaltyPct(hints ?? [], level),
+      // خصم التلميح اللي بعده — الصفحة تحدّث بيه الرقم المعروض بعد الفتح.
+      next_penalty_pct: nextHintPenaltyPct(hints ?? [], level),
     });
   } catch (err) {
     next(err);
