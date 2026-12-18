@@ -344,3 +344,39 @@ test('IDOR 3x3: GET /api/teams/:id + /live', async () => {
   const bLive = await req(`/api/teams/${teamA.id}/live?contest=${'55555555-5555-4555-8555-555555555555'}`, { token: tb });
   assert.ok([403, 404].includes(bLive.status), `B on A team live: ${bLive.status}`);
 });
+
+test('Forged verdicts: no unauthenticated or client-supplied verdict path exists', async () => {
+  const ta = tokenFor(A);
+  const problemId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+
+  // 1) مفيش تسليم من غير دخول — الحكم بييجي من الـjudge بس
+  const anon = await req('/api/submissions', {
+    method: 'POST',
+    body: { problem_id: problemId, language: 'cpp', code: 'int main(){}' },
+  });
+  assert.equal(anon.status, 401);
+
+  // 2) العميل ما يقدرش يحقن verdict/points/is_admin في جسم التسليم (strict)
+  const forged = await req('/api/submissions', {
+    method: 'POST',
+    token: ta,
+    body: { problem_id: problemId, language: 'cpp', code: 'int main(){}', verdict: 'accepted', points: 9999, is_admin: true },
+  });
+  assert.equal(forged.status, 400);
+
+  // 3) مفيش راوت PATCH لتعديل نتيجة تسليم أصلًا
+  const patch = await req('/api/submissions/11111111-1111-4111-8111-111111111111', {
+    method: 'PATCH',
+    token: ta,
+    body: { verdict: 'accepted' },
+  });
+  assert.equal(patch.status, 404);
+
+  // 4) PATCH sharing بـverdict زيادة مرفوض (strict: shared بس)
+  const sharing = await req('/api/submissions/11111111-1111-4111-8111-111111111111/sharing', {
+    method: 'PATCH',
+    token: ta,
+    body: { shared: true, verdict: 'accepted' },
+  });
+  assert.equal(sharing.status, 400);
+});
