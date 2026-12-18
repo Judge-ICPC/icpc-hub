@@ -87,3 +87,18 @@ test('سلسلة الرسم من الأقدم للأحدث والقيم البا
   assert.deepEqual(historySeries([]), []);
   assert.deepEqual(historySeries([{ id: 'x', solved: 'oops' }]), [0]);
 });
+
+// تاريخ الجولة بيتعرض بتوقيت القاهرة زي باقي المنصة، مش بتوقيت جهاز الطالب.
+test('formatRoundDate: يوم القاهرة مش يوم الجهاز', () => {
+  // ٢٢:٣٠ UTC = ١٢:٣٠ بعد نص الليل بتوقيت القاهرة (UTC+2)، فالليلة دي يوم ١٨.
+  assert.equal(formatRoundDate(Date.parse('2026-12-17T22:30:00Z')), '18/12 00:30');
+  // وقت النهار: ٠٩:٠٥ UTC = ١١:٠٥ بالقاهرة.
+  assert.equal(formatRoundDate(Date.parse('2026-12-18T09:05:00Z')), '18/12 11:05');
+});
+
+test('formatRoundDate: قيم باظة بترجع شرطة', () => {
+  assert.equal(formatRoundDate(0), '—');
+  assert.equal(formatRoundDate(-5), '—');
+  assert.equal(formatRoundDate('مش رقم'), '—');
+  assert.equal(formatRoundDate(undefined), '—');
+});
