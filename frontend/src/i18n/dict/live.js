@@ -1,5 +1,8 @@
 // المحاكاة الحية
 export default {
+  '= اتحلت في الوقت ده': '= solved at this time',
+  '= محاولات غلط من غير حل': '= wrong attempts, not solved',
+  '· الخلية الفاضية = لسه مااتحلتش': '· empty cell = not solved yet',
   'مفيش محاكاة شغالة دلوقتي. آخر واحدة خلصت:': 'No contest is running right now. Last one finished:',
   'شوف لوحة نتايجها': 'See its scoreboard',
   'أو ابدأ محاكاة تدريبية دلوقتي': 'Or start a practice round now',

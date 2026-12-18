@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { toDateTimeLocal } from './adminAdapters.js';
 import {
   boardCellText,
+  boardLegendSamples,
   clockText,
   countdownParts,
   dayText,
@@ -97,4 +98,11 @@ test('البداية المقترحة بعد 10 دقايق على أقرب 5 د�
   const value = suggestedStart(new Date('2026-12-15T12:03:20.000Z'));
   assert.match(value, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
   assert.equal(new Date(value).getMinutes() % 5, 0);
+});
+
+test('شرح اللوحة بيتولّد من نفس دالة رسم الخلية', () => {
+  const legend = boardLegendSamples();
+  assert.equal(legend.solved, '01:23');
+  assert.equal(legend.tried, '−2');
+  assert.equal(legend.empty, '');
 });

@@ -8,6 +8,7 @@ import { freshnessLabel } from '../lib/freshness.js';
 import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
+import { boardLegendSamples } from '../lib/teamMode.js';
 import { emptyContestView } from '../lib/contestEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
@@ -192,6 +193,7 @@ export default function LiveContest() {
   const s = left % 60;
 
   const freezeMinutes = Math.max(0, Math.round(contest.durationMinutes - contest.freezeAfterMinutes));
+  const legend = boardLegendSamples();
   // ساعة الحيط اللي التجميد بيبدأ عندها (مش المدة من بداية المسابقة).
   const freezeAt = freezeClock({ endAt: contest.endAt, freezeMinutes });
   // حالة الـfeed: «لحظي» وقت المسابقة، «مجمّد» أثناء التجميد (السيرفر بيخفي
@@ -356,6 +358,13 @@ export default function LiveContest() {
               {freezeMinutes > 0
                 ? t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · الـ scoreboard بيتجمّد في آخر {n} دقيقة', { n: freezeMinutes })
                 : t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · مفيش تجميد في المسابقة دي')}
+            </div>
+            <div className="card__hint board-legend">
+              <span className="num" dir="ltr">{legend.solved}</span>
+              <span>{t('= اتحلت في الوقت ده')}</span>
+              <span className="num" dir="ltr">{legend.tried}</span>
+              <span>{t('= محاولات غلط من غير حل')}</span>
+              <span>{t('· الخلية الفاضية = لسه مااتحلتش')}</span>
             </div>
           </div>
           {(() => {
