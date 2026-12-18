@@ -384,13 +384,16 @@ html[lang='en'] .ps-footer__col h3 {
 }
 
 /* ---------- استجابة المقاسات ---------- */
-@media (max-width: 959px) {
+@media (max-width: 1179px) {
   .ps-nav .ps-nav__menu {
     display: inline-flex;
   }
 }
 
-@media (min-width: 960px) {
+/* الشكل الكامل (لينكات + بحث + مؤقّت في global.css) من 1180px بس:
+   تحتها المجموع كان بيفِيض برّه الكبسولة (اتقاس عند 1000-1100px)،
+   فاللينكات بتروح لدرج القائمة والهيدر بيبقى براند + مبدّلات + دخول. */
+@media (min-width: 1180px) {
   .ps-nav__links {
     display: flex;
   }

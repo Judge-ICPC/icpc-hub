@@ -4915,6 +4915,17 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   }
 }
 
+@media (max-width: 1180px) {
+  /* في شريطي الهيدر (الرئيسية والعامة): بين 960 و1180px العناصر كلها معروضة
+     مرة واحدة (لينكات + مؤقّت + بحث + ثيم + لغة + دخول + CTA) فالمجموع
+     بيفِيض برّه الكبسولة وبيقص مبدّل اللغة عند الحافة — المؤقّت بيختفي
+     في النطاق ده (موجود في صفحة المسابقات والدرج) ويرجع من 1181px. */
+  .ps-nav__actions .topbar__ticker,
+  .lp-nav__actions .topbar__ticker {
+    display: none;
+  }
+}
+
 /* صفحة المسائل المحفوظة */
 .saved-list {
   list-style: none;
