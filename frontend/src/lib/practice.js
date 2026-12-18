@@ -103,8 +103,19 @@ export function pickPracticeProblems(
 
   if (picks.length < wanted) {
     const taken = new Set(picks.map((p) => p.id ?? p.slug));
-    const rest = pool.filter((p) => !taken.has(p.id ?? p.slug));
-    picks.push(...shuffle(rest, rng).slice(0, wanted - picks.length));
+    // لو الموضوع المختار مفيهوش كفاية على المستوى المطلوب، بنكمّل من **نفس
+    // الموضوع** بمستويات تانية قبل ما نخلط مواضيع. الطالب اللي دخل «جولة على
+    // DP» مايتفاجئش بمسألة Graphs في وسطها.
+    if (topic && topic !== 'all') {
+      const sameTopicRest = sameTopic.filter((p) => !taken.has(p.id ?? p.slug));
+      const extra = shuffle(sameTopicRest, rng).slice(0, wanted - picks.length);
+      picks.push(...extra);
+      for (const p of extra) taken.add(p.id ?? p.slug);
+    }
+    if (picks.length < wanted) {
+      const rest = pool.filter((p) => !taken.has(p.id ?? p.slug));
+      picks.push(...shuffle(rest, rng).slice(0, wanted - picks.length));
+    }
   }
 
   return picks.map((problem, index) => ({ ...slimProblem(problem), code: problemCode(index) }));

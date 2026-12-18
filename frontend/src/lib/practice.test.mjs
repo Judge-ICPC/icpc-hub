@@ -249,6 +249,30 @@ test('نتيجة المحاكاة ما تقولش «حليت ٠» لما طلب 
   assert.equal(practiceScoreState({ signedIn: true, session: null, error: new Error('x') }).warn, false);
 });
 
+test('جولة على موضوع: التكميل من نفس الموضوع قبل أي موضوع تاني', () => {
+  // DP فيه مسألة Hard واحدة بس، ومستويات تانية كتير — الجولة تفضل DP.
+  const small = [
+    { id: 1, slug: 'dp-hard', title: 'د١', difficulty: 'Hard', topic: 'DP' },
+    { id: 2, slug: 'dp-easy', title: 'د٢', difficulty: 'Easy', topic: 'DP' },
+    { id: 3, slug: 'dp-med', title: 'د٣', difficulty: 'Medium', topic: 'DP' },
+    { id: 4, slug: 'gr-easy', title: 'ج١', difficulty: 'Easy', topic: 'Graphs' },
+    { id: 5, slug: 'gr-med', title: 'ج٢', difficulty: 'Medium', topic: 'Graphs' },
+  ];
+  const picks = pickPracticeProblems(small, { topic: 'DP', difficulty: 'Hard', count: 3, seed: 11 });
+  assert.equal(picks.length, 3);
+  assert.ok(picks.every((p) => p.topic === 'DP'), 'كل المسائل من DP');
+  assert.equal(picks[0].difficulty, 'Hard', 'المستوى المطلوب بيجي الأول');
+});
+
+test('لو الموضوع نفسه مفيهوش كفاية، بنكمّل من بره مع إن ده مش مثالي', () => {
+  const small = [
+    { id: 1, slug: 'dp-1', title: 'د١', difficulty: 'Easy', topic: 'DP' },
+    { id: 2, slug: 'gr-1', title: 'ج١', difficulty: 'Easy', topic: 'Graphs' },
+  ];
+  const picks = pickPracticeProblems(small, { topic: 'DP', difficulty: 'Easy', count: 2, seed: 3 });
+  assert.equal(picks.length, 2, 'الجولة بتكمل للعدد المطلوب');
+});
+
 test('لينك جولة على موضوع: بيفلتر على الموضوع ويرجع للمحاكاة لو مفيش موضوع', () => {
   assert.equal(practiceTopicHref('DP'), '/practice?topic=DP');
   assert.equal(practiceTopicHref('Data Structures'), '/practice?topic=Data%20Structures');
