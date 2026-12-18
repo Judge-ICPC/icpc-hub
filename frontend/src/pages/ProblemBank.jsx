@@ -9,6 +9,7 @@ import { ApiUnavailable } from '../lib/api.js';
 
 import { problemListFromApi } from '../lib/adapters.js';
 import { attemptedProblemIds, filterAttemptedUnsolved, withAttemptedFlag } from '../lib/attemptedProblems.js';
+import { weakTopics } from '../lib/topicProgress.js';
 import { useResource } from '../lib/hooks.js';
 import {
   activeFilterCount,
@@ -160,6 +161,9 @@ export default function ProblemBank() {
 
   const stats = data?.stats ?? { solved: 0, total: 0, acceptance: 0, attempts: 0, streak: 0, rank: null };
 
+  // المواضيع اللي الطالب مسك فيها — من نفس صفوف البنك، من غير طلب زيادة.
+  const weak = useMemo(() => weakTopics(items), [items]);
+
   const summary = matchSummary({ count: filtered.length, total: items.length });
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -276,6 +280,35 @@ export default function ProblemBank() {
           icon={<IconTrophy width={14} height={14} />}
         />
       </div>
+      )}
+
+      {weak.length > 0 && (
+        <section className="card bank-weak" aria-labelledby="bank-weak-title">
+          <h2 className="bank-weak__title" id="bank-weak-title">
+            {t('مواضيع محتاجة شغل')}
+          </h2>
+          <p className="bank-weak__sub">
+            {t('مسائل جرّبتها ومسكت فيها. اضغط على الموضوع عشان تبدأ منه.')}
+          </p>
+          <div className="chips">
+            {weak.map((entry) => (
+              // زرار مش Link: إحنا على نفس صفحة البنك، والفلاتر بتتقرا من الرابط
+              // مرة واحدة عند الفتح — فلينك لنفس المسار هيغيّر الـURL والقايمة
+              // ما تتغيّرش. الزرار بيحدّث الحالة والـeffect بيكتب الرابط.
+              <button
+                key={entry.topic}
+                type="button"
+                className="chip"
+                onClick={() => setFilters((f) => ({ ...f, topic: entry.topic, status: 'unsolved' }))}
+              >
+                {entry.topic}
+                <span className="chip__count">
+                  {t('{s} من {n}', { s: entry.solved, n: entry.total })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="filters">
