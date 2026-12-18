@@ -10,6 +10,7 @@ import {
   formatClock,
   isPracticeFinished,
   pickPracticeProblems,
+  practiceTopicHref,
   practiceScoreState,
   problemCode,
   readPracticeSession,
@@ -270,4 +271,13 @@ test('لو الموضوع نفسه مفيهوش كفاية، بنكمّل من �
   ];
   const picks = pickPracticeProblems(small, { topic: 'DP', difficulty: 'Easy', count: 2, seed: 3 });
   assert.equal(picks.length, 2, 'الجولة بتكمل للعدد المطلوب');
+});
+
+test('لينك جولة على موضوع: بيفلتر على الموضوع ويرجع للمحاكاة لو مفيش موضوع', () => {
+  assert.equal(practiceTopicHref('DP'), '/practice?topic=DP');
+  assert.equal(practiceTopicHref('Data Structures'), '/practice?topic=Data%20Structures');
+  assert.equal(practiceTopicHref('  Graphs '), '/practice?topic=Graphs');
+  assert.equal(practiceTopicHref('all'), '/practice');
+  assert.equal(practiceTopicHref(''), '/practice');
+  assert.equal(practiceTopicHref(null), '/practice');
 });

@@ -1,5 +1,12 @@
 // حل المسألة
 export default {
+  'حليتها قبل كده': 'Solved before',
+  'جرّبتها ولسه محلها': 'Tried, not solved yet',
+  'محاولات: {n}': 'attempts: {n}',
+  'آخر حكم: {v}': 'Last verdict: {v}',
+  'آخر محاولة قبل {when}': 'Last attempt {when} ago',
+  'شوف محاولاتي': 'See my attempts',
+  'جولة على الموضوع ده': 'Practice this topic',
   'انسخ لينك المسألة': 'Copy problem link',
   'اتنسخ ✓': 'Link copied ✓',
   'نبّهني بالنتيجة': 'Notify me',

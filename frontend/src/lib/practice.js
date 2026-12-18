@@ -387,3 +387,15 @@ export function practiceBreakdown(rows = []) {
     unsolved: rows.filter((row) => row.status !== 'solved'),
   };
 }
+
+/**
+ * لينك جولة على موضوع واحد: من صفحة مسألة لصفحة المحاكاة وموضوعها متحدّد.
+ *
+ * الطالب اللي بيلاقي نفسه ضعيف في موضوع معيّن (DP مثلًا) عايز جولة كلها من
+ * نفس الموضوع — بدل ما يفتح المحاكاة ويختار الفلاتر بإيده.
+ */
+export function practiceTopicHref(topic) {
+  const clean = String(topic ?? '').trim();
+  if (!clean || clean === 'all') return '/practice';
+  return `/practice?topic=${encodeURIComponent(clean)}`;
+}

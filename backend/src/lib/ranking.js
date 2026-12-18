@@ -247,7 +247,9 @@ export function viewerRow(rows = [], userId = null) {
   if (!row) return null;
   return {
     rank: row.rank ?? null,
-    points: row.points ?? 0,
+    // صفوف الجدول بتشيل النقاط في `score` مش `points`، فقراءة `points` لوحدها
+    // كانت بترجّع صفر لكل المستخدمين في سطر «مركزك» تحت الجدول.
+    points: row.points ?? row.score ?? 0,
     solved: row.solved ?? 0,
     handle: row.handle ?? null,
     name: row.name ?? null,

@@ -1,5 +1,9 @@
 // سجل التسليمات
 export default {
+  'نزّل CSV ({n})': 'Download CSV ({n})',
+  'الملف بيشمل اللي محمّل على الشاشة بس ({n} من {total}). نزّل الأقدم الأول لو عايز السجل كله.':
+    'The file covers what is loaded on screen only ({n} of {total}). Load the older rows first if you want the whole history.',
+  'نزّل اللي على الشاشة كملف CSV': 'Download what is on screen as a CSV file',
   'دوّر باسم المسألة أو الحكم…': 'Search by problem or verdict…',
   'بحث في سجل التسليمات': 'Search submission history',
   'امسح البحث': 'Clear search',

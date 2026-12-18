@@ -8,7 +8,7 @@ import { listAllProblems, mySubmissions, publicLeaderboard } from '../lib/endpoi
 import { ApiUnavailable } from '../lib/api.js';
 
 import { problemListFromApi } from '../lib/adapters.js';
-import { attemptedProblemIds, withAttemptedFlag } from '../lib/attemptedProblems.js';
+import { attemptedProblemIds, filterAttemptedUnsolved, withAttemptedFlag } from '../lib/attemptedProblems.js';
 import { useResource } from '../lib/hooks.js';
 import {
   activeFilterCount,
@@ -111,6 +111,8 @@ export default function ProblemBank() {
   const storage = typeof window === 'undefined' ? null : window.localStorage;
   const [savedList, setSavedList] = useState(() => readSaved(storage));
   const [savedOnly, setSavedOnly] = useState(false);
+  // «رجّع لمحاولاتي»: المسائل اللي جرّبتها ومسكت فيها — عشان يقفلها قبل الجديد.
+  const [retryOnly, setRetryOnly] = useState(false);
 
   function toggleSave(problem) {
     setSavedList((prev) => {
@@ -136,18 +138,21 @@ export default function ProblemBank() {
   const [page, setPage] = useState(1);
   useEffect(() => {
     setPage(1);
-  }, [topic, diff, status, query, sort, savedOnly]);
+  }, [topic, diff, status, query, sort, savedOnly, retryOnly]);
 
   const items = data?.items ?? [];
   const topics = useMemo(() => [...new Set(items.map((p) => p.topic))], [items]);
   const difficulties = ['Easy', 'Medium', 'Hard'];
 
+  const retryItems = useMemo(() => filterAttemptedUnsolved(items), [items]);
+
   const filtered = useMemo(() => {
     const matched = filterProblems(items, filters);
+    if (retryOnly) return filterAttemptedUnsolved(matched);
     if (!savedOnly) return matched;
     const keys = new Set(savedList.map((item) => item.key));
     return matched.filter((problem) => keys.has(problemKey(problem)));
-  }, [items, filters, savedOnly, savedList]);
+  }, [items, filters, savedOnly, savedList, retryOnly]);
   const diffCounts = useMemo(() => countsBy(items, 'difficulty'), [items]);
   const statusCounts = useMemo(() => countStatuses(items), [items]);
   const activeCount = activeFilterCount(filters);
@@ -387,6 +392,22 @@ export default function ProblemBank() {
           </div>
         )}
 
+        {retryItems.length > 0 && (
+          <div className="filters__row">
+            <span className="filters__label">{t('متابعة')}</span>
+            <div className="chips">
+              <button
+                type="button"
+                className={`chip ${retryOnly ? 'chip--active' : ''}`}
+                aria-pressed={retryOnly}
+                onClick={() => setRetryOnly((v) => !v)}
+              >
+                {t('رجّع لمحاولاتي')} <span className="chip__count">{retryItems.length}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {savedList.length > 0 && (
           <div className="filters__row">
             <span className="filters__label">{t('قائمتي')}</span>
@@ -444,9 +465,11 @@ export default function ProblemBank() {
 
       {filtered.length === 0 && items.length > 0 ? (
         <div className="card empty">
-          {savedOnly
-            ? t('مفيش مسائل محفوظة مطابقة للفلتر ده. دوس النجمة على أي مسألة عشان ترجع لها بعدين.')
-            : t('مفيش مسائل مطابقة للفلتر ده. جرّب تشيل فلتر أو تغيّر كلمة البحث.')}
+          {retryOnly
+            ? t('مفيش محاولات مطابقة للفلتر ده. جرّب تشيل الفلتر.')
+            : savedOnly
+              ? t('مفيش مسائل محفوظة مطابقة للفلتر ده. دوس النجمة على أي مسألة عشان ترجع لها بعدين.')
+              : t('مفيش مسائل مطابقة للفلتر ده. جرّب تشيل فلتر أو تغيّر كلمة البحث.')}
         </div>
       ) : (
         <div className="problem-grid">
