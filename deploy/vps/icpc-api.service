@@ -1,0 +1,32 @@
+# خدمة الـ API على الـ VPS.
+# الملف ده بيتحط في /etc/systemd/system/icpc-api.service
+#
+# ليه Docker مش node مباشرة؟ عشان نفس الصورة اللي بتبني في CI هي اللي
+# بتشتغل هنا، فمفيش فرق بين «شغال عندي» و«شغال على السيرفر».
+[Unit]
+Description=ICPC Hub API
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=3
+EnvironmentFile=/etc/icpc-hub/api.env
+# الحاوية بتسمع على 127.0.0.1 بس — nginx هو اللي بيفتح للعالم.
+ExecStartPre=-/usr/bin/docker rm -f icpc-api
+ExecStart=/usr/bin/docker run --rm --name icpc-api \
+  --network host \
+  --env-file /etc/icpc-hub/api.env \
+  icpc-hub-api:local
+ExecStop=/usr/bin/docker stop icpc-api
+# الحاوية مالهاش صلاحية على Docker socket، ولا على ملفات النظام.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/icpc-hub
+
+[Install]
+WantedBy=multi-user.target
