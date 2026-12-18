@@ -60,8 +60,9 @@ function param(value) {
 }
 
 class QueryBuilder {
-  constructor(table) {
+  constructor(table, queryable = pool) {
     this.table = table;
+    this.queryable = queryable;
     this.op = 'select';
     this.columns = '*';
     this.countExact = false;
@@ -314,11 +315,11 @@ class QueryBuilder {
         if (this.headOnly) this.#selectList();
         const joinSql = this.joins.length ? ` ${this.joins.join(' ')}` : '';
         const countSql = `SELECT count(*)::int AS n FROM ${ident(this.table)}${joinSql}${this.#whereClause()}`;
-        const counted = await pool.query(countSql, this.params);
+        const counted = await this.queryable.query(countSql, this.params);
         count = counted.rows[0]?.n ?? 0;
       }
       if (this.headOnly) return { data: null, error: null, count };
-      const result = await pool.query(sql, this.params);
+      const result = await this.queryable.query(sql, this.params);
       const rows = result.rows ?? [];
       if (this.singleMode === 'single') {
         if (rows.length !== 1) {
@@ -362,6 +363,33 @@ export const db = {
   },
   async query(sql, params = []) {
     return pool.query(sql, params);
+  },
+  /** نفّذ مجموعة استعلامات في معاملة واحدة على اتصال Postgres مخصص. */
+  async transaction(callback) {
+    const client = await pool.connect();
+    let began = false;
+    try {
+      await client.query('BEGIN');
+      began = true;
+      const tx = {
+        from(table) {
+          return new QueryBuilder(table, client);
+        },
+        query(sql, params = []) {
+          return client.query(sql, params);
+        },
+      };
+      const result = await callback(tx);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      if (began) {
+        await client.query('ROLLBACK').catch(() => {});
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
   },
 };
 

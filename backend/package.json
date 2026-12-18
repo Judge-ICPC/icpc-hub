@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --env-file=test/env.test --test test/*.test.mjs",
+    "test": "node --env-file=test/env.test --test test/*.test.mjs tests/*.test.mjs",
     "similarity:report": "node scripts/similarity-report.mjs",
     "import:problems": "node scripts/import-problem-bank.mjs",
     "content:merge": "node scripts/merge-problem-bank.mjs",

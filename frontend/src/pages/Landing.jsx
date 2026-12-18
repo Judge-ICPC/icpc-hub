@@ -876,12 +876,11 @@ export default function Landing() {
               </h2>
               <p className="lp-section__note">
                 {t('من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.')}
-                {' '}
-                <Link to="/tools" className="lp-feature__cta" style={{ marginTop: 8 }}>
-                  {t('كل الأدوات')}
-                  <IconArrow width={14} height={14} className="lp-icon-arrow" />
-                </Link>
               </p>
+              <Link to="/tools" className="lp-section__tools-link">
+                {t('كل الأدوات')}
+                <IconArrow width={14} height={14} className="lp-icon-arrow" />
+              </Link>
             </div>
 
             <motion.div

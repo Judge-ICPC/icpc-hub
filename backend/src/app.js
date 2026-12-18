@@ -43,6 +43,26 @@ import { codeforcesRouter } from './routes/codeforces.js';
  */
 export const CORS_METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'];
 
+/**
+ * أقصى حجم لجسم الطلب. 100kb: أكبر من حد الكود (64KB) بهوامش آمنة، وأصغر
+ * من أي جسم مشروع تاني — أي جسم أكبر من كده هجوم تخزين/إنهاك مش طلب حقيقي.
+ */
+export const JSON_BODY_LIMIT = '100kb';
+
+/**
+ * هيدرز التمرير اللي لازم تتشال لما مفيش proxy موثوق (TRUST_PROXY=false).
+ * القايمة مقصودة: كل ميدان بيعتمد على `X-Forwarded-For`/`X-Forwarded-Proto`
+ * أو `Forwarded` بيتلوّث لو العميل كتبهم بنفسه.
+ */
+export const FORWARDED_HEADERS = [
+  'x-forwarded-for',
+  'x-forwarded-proto',
+  'x-forwarded-host',
+  'x-forwarded-port',
+  'x-forwarded-prefix',
+  'forwarded',
+];
+
 export function createApp({ verifyCredentials, issueSession } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -92,17 +112,37 @@ export function createApp({ verifyCredentials, issueSession } = {}) {
   );
 
   // ---------------------------------------------------------------------------
-  // 2) HTTPS إجباري في الإنتاج (المنصة بتنهي TLS، إحنا بنرفض أي طلب غير مشفّر)
+  // 2) هيدرز التمرير (X-Forwarded-*) — قاعدة الثقة الوحيدة.
+  //
+  // لو TRUST_PROXY=false، مفيش proxy موثوق: أي قيمة في الهيدرز دي كتبها
+  // العميل، فبتتشال من الطلب قبل أي كود بيقراها. من غير كده:
+  //   • بوّابة HTTPS تحت كانت بتقبل X-Forwarded-Proto: https من عميل مباشر
+  //     على HTTP، يعني شرط «HTTPS إجباري» بيتخطّى بهيدر.
+  //   • اللوج وسجل التحقيق كانوا بيتلوّثوا بعناوين من عند العميل.
+  // لما TRUST_PROXY متظبط، Express نفسه بيتولى الهيدرز دي (req.ip / req.secure)
+  // وبيتأكد إن الـ peer ضمن الـ proxy الموثوق قبل ما يقراها.
+  // ---------------------------------------------------------------------------
+  if (config.TRUST_PROXY === false) {
+    app.use((req, _res, next) => {
+      for (const header of FORWARDED_HEADERS) delete req.headers[header];
+      next();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3) HTTPS إجباري في الإنتاج (المنصة بتنهي TLS، إحنا بنرفض أي طلب غير مشفّر)
+  // req.secure بيعتمد على trust proxy: لو مفيش proxy موثوق، الهيدر اتشال
+  // فوق فالقيمة دي بتبقى مبنية على اتصال فعلي مش على هيدر.
   // ---------------------------------------------------------------------------
   if (isProd) {
     app.use((req, res, next) => {
-      if (req.secure || req.get('x-forwarded-proto') === 'https') return next();
+      if (req.secure) return next();
       res.status(400).json({ error: { code: 'https_required', message: 'الطلبات لازم تكون على HTTPS' } });
     });
   }
 
   // ---------------------------------------------------------------------------
-  // 3) CORS: الدومين بتاع الواجهة بس. مفيش * ولا credentials.
+  // 4) CORS: الدومين بتاع الواجهة بس. مفيش * ولا credentials.
   // ---------------------------------------------------------------------------
   app.use(
     cors({
@@ -120,7 +160,12 @@ export function createApp({ verifyCredentials, issueSession } = {}) {
   );
 
   // ---------------------------------------------------------------------------
-  // 4) جسم الطلب: حد صريح (96KB) — أكبر من حد الكود (64KB) بشوية.
+  // 5) جسم الطلب: حد صريح (100KB) — أكبر من حد الكود (64KB) بهوامش، وأصغر
+  //    من أي جسم مشروع تاني.
+  //
+  //    مفيش express.urlencoded ومفيش multipart: الـ API بياخد JSON بس،
+  //    فتحليل فورم/مولتي بارت كان هيدخّل مساحات إدخال مش مستخدمة (باراميتر
+  //    pollution، أجسام أكبر، وبارسرات زيادة) من غير أي فايدة.
   //    أي content-type غير JSON بيترفض قبل ما يوصل لأي route.
   // ---------------------------------------------------------------------------
   app.use((req, res, next) => {
@@ -134,10 +179,10 @@ export function createApp({ verifyCredentials, issueSession } = {}) {
     }
     next();
   });
-  app.use(express.json({ limit: '96kb', strict: true }));
+  app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
 
   // ---------------------------------------------------------------------------
-  // 5) access log (من غير أي كود أو توكن) — الـ request id اتحدد في 0)
+  // 6) access log (من غير أي كود أو توكن) — الـ request id اتحدد في 0)
   // ---------------------------------------------------------------------------
   app.use((req, res, next) => {
     const started = Date.now();
@@ -157,10 +202,16 @@ export function createApp({ verifyCredentials, issueSession } = {}) {
   });
 
   // ---------------------------------------------------------------------------
-  // 6) حد عام لكل IP قبل أي شغل
+  // 7) حد عام لكل IP على /api بس
   // (بيتركّب قبل optionalAuth، فالمفتاح هنا IP بس، مش المستخدم)
+  //
+  // ليه /api بس مش كل الطلبات؟ قبل كده كان على الـ app كله، فـ /healthz
+  // كان بيتحسب من نفس خانة الـ IP — فحص صحة بيتكرر كل ثانية من المراقبة
+  // كان بيستهلك حصة المستخدم الحقيقي اللي على نفس الـ NAT، وأي رد 429 على
+  // /healthz بيتقرأ كأن السيرفر واقع. الفحص الصحي مش مسار عام، ومالوش لازمة
+  // يشارك حصة المستخدمين.
   // ---------------------------------------------------------------------------
-  app.use(globalLimiter);
+  app.use('/api', globalLimiter);
 
   // هوية اختيارية: لو فيه توكن بنعرفه (عشان الـ log والـ solved flags)،
   // ولو مفيش بنكمل كزائر. المسارات اللي بتحتاج دخول بتستخدم requireAuth.
@@ -176,7 +227,7 @@ export function createApp({ verifyCredentials, issueSession } = {}) {
   });
 
   // ---------------------------------------------------------------------------
-  // 7) المسارات
+  // 8) المسارات
   // ---------------------------------------------------------------------------
   app.use(metricsMiddleware);
   app.use('/healthz', healthRouter);

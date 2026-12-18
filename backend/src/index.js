@@ -9,7 +9,24 @@ import { log } from './lib/logger.js';
 
 const app = createApp();
 
-const server = app.listen(config.PORT, () => {
+/**
+ * F-02: TRUST_PROXY بالرقم معناه «أثق في كلام آخر N هوبات عن IP العميل».
+ * ده آمن بس لو فعلاً فيه proxy بيمسح X-Forwarded-For ويكتب قيمته. لو الـ
+ * listener مكشوف مباشرة، العميل بيكتب الهيدر بنفسه وكل حدود المعدل بتتلغى.
+ * مش بنمنع التشغيل (قرار النشر مش هنا)، لكن بنرفع تحذير واضح في اللوج عشان
+ * الإعداد الغلط يبان بدل ما يفضل صامت.
+ */
+function trustProxyWarning() {
+  if (config.TRUST_PROXY === false) return null;
+  return typeof config.TRUST_PROXY === 'number'
+    ? `TRUST_PROXY=${config.TRUST_PROXY} بيثق في X-Forwarded-For — لازم proxy بيمسحه ويكتبه، والـ listener مايكونش مكشوف.`
+    : `TRUST_PROXY=${config.TRUST_PROXY.join(',')} — تأكد إن العناوين دي هي proxies فعلية فقط.`;
+}
+
+const listenArgs = [config.PORT];
+if (config.HOST) listenArgs.push(config.HOST);
+
+const server = app.listen(...listenArgs, () => {
   log.info('server.started', {
     port: config.PORT,
     env: config.NODE_ENV,
@@ -20,8 +37,11 @@ const server = app.listen(config.PORT, () => {
     rate_limit_submissions: `${config.SUBMISSION_RATE_LIMIT}/${config.SUBMISSION_RATE_WINDOW_MS}ms`,
     login_attempts: config.LOGIN_MAX_ATTEMPTS,
   });
+  const proxyWarning = trustProxyWarning();
+  if (proxyWarning) log.warn('config.trust_proxy_used', { detail: proxyWarning });
   if (!isProd) {
-    console.log(`\n  ICPC Hub API → http://localhost:${config.PORT}\n  health → http://localhost:${config.PORT}/healthz\n`);
+    const host = config.HOST || 'localhost';
+    console.log(`\n  ICPC Hub API → http://${host}:${config.PORT}\n  health → http://${host}:${config.PORT}/healthz\n`);
   }
 });
 

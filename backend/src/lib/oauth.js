@@ -1,13 +1,38 @@
 /**
  * مساعدات تسجيل الدخول عبر OAuth 2.0 (Google و GitHub) — بدون مكتبات إضافية.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 import { db } from './db.js';
+import { revokeAllSessions } from './authService.js';
 import { cleanText } from './sanitize.js';
 
 export const OAUTH_COOKIE_NAME = 'icpc_oauth_nonce';
+export const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 const OAUTH_TIMEOUT_MS = 10_000;
+const IDENTITY_UNIQUE_CONSTRAINT = 'user_identities_provider_uid_key';
+
+const hashOAuthNonce = (nonce) => createHash('sha256').update(String(nonce)).digest('hex');
+
+export async function persistOAuthState(provider, nonce) {
+  await db.query('DELETE FROM public.oauth_states WHERE expires_at <= now()');
+  await db.query(
+    `INSERT INTO public.oauth_states (provider, nonce_hash, expires_at)
+     VALUES ($1, $2, $3)`,
+    [provider, hashOAuthNonce(nonce), new Date(Date.now() + OAUTH_STATE_TTL_SECONDS * 1000).toISOString()],
+  );
+}
+
+/** Atomically consume a matching, unexpired OAuth nonce; only one callback wins. */
+export async function consumeOAuthState(provider, nonce) {
+  const { rows } = await db.query(
+    `DELETE FROM public.oauth_states
+     WHERE provider = $1 AND nonce_hash = $2 AND expires_at > now()
+     RETURNING id`,
+    [provider, hashOAuthNonce(nonce)],
+  );
+  return rows.length === 1;
+}
 
 export function configuredOAuthProviders(cfg = config) {
   return {
@@ -33,7 +58,7 @@ export function parseCookie(header, name) {
   return null;
 }
 
-export function signOAuthState({ provider, nonce, ttlSeconds = 600 }, secret = config.JWT_SECRET) {
+export function signOAuthState({ provider, nonce, ttlSeconds = OAUTH_STATE_TTL_SECONDS }, secret = config.JWT_SECRET) {
   const payload = Buffer.from(
     JSON.stringify({
       p: provider,
@@ -78,8 +103,23 @@ export function apiOriginFromReq(req) {
 
 export function callbackUrlFor(req, provider, cfg = config) {
   const explicit = String(cfg?.OAUTH_CALLBACK_BASE_URL ?? '').trim().replace(/\/+$/, '');
-  const origin = explicit || apiOriginFromReq(req);
-  return `${origin}/api/auth/oauth/${provider}/callback`;
+  if (explicit) return `${explicit}/api/auth/oauth/${provider}/callback`;
+
+  // F-03: عمرنا ما بنبني redirect_uri من Host هيدر الطلب في الإنتاج. الهيدر ده
+  // بيتحكم فيه العميل، فلو مزوّد OAuth قبله (أو allowlist واسعة) الكود بيتوجّه
+  // لدومين المهاجم. البديل الوحيد الآمن: رفض العملية.
+  if (String(cfg?.NODE_ENV ?? '') === 'production') {
+    throw oauthCallbackBaseMissingError();
+  }
+  return `${apiOriginFromReq(req)}/api/auth/oauth/${provider}/callback`;
+}
+
+/** خطأ تشغيلي واضح: إعداد ناقص، مش عيب في الطلب. */
+export function oauthCallbackBaseMissingError() {
+  const error = new Error('OAUTH_CALLBACK_BASE_URL is required in production');
+  error.code = 'oauth_callback_base_missing';
+  error.status = 500;
+  return error;
 }
 
 export function buildAuthorizeUrl(provider, { redirectUri, state, cfg = config }) {
@@ -226,58 +266,188 @@ export function safeAvatarUrl(url) {
   return trimmed;
 }
 
-async function linkIdentity({ userId, provider, providerUserId, email }) {
-  const { error } = await db.from('user_identities').insert({
+function identityUniqueViolation(error) {
+  return error?.code === '23505' && error?.constraint === IDENTITY_UNIQUE_CONSTRAINT;
+}
+
+function accountLinkRequiredError() {
+  const error = new Error('Confirm the existing account before linking an OAuth identity');
+  error.code = 'oauth_account_link_required';
+  return error;
+}
+
+async function findIdentity({ provider, providerUserId }, executor = db) {
+  const { data, error } = await executor.from('user_identities')
+    .select('user_id')
+    .eq('provider', provider)
+    .eq('provider_user_id', providerUserId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function findUserById(id, executor = db) {
+  const { data, error } = await executor.from('users')
+    .select('id, email, role')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function findUserByEmail(email) {
+  const result = await db.query(
+    `SELECT id, email, role, email_confirmed_at, password_hash
+     FROM public.users WHERE lower(email) = lower($1) LIMIT 1`,
+    [email],
+  );
+  return result.rows?.[0] ?? null;
+}
+
+async function linkIdentity({ userId, provider, providerUserId, email }, executor = db) {
+  const { error } = await executor.from('user_identities').insert({
     user_id: userId,
     provider,
     provider_user_id: providerUserId,
     email,
   });
-  if (error && error.code !== '23505') throw error;
+  if (!error) return userId;
+
+  // A uniqueness race is only success after confirming who owns the provider ID.
+  // Inside a transaction the statement has aborted it, so let the outer caller
+  // roll back and re-fetch using the healthy, non-transactional connection.
+  if (identityUniqueViolation(error) && executor === db) {
+    const bound = await findIdentity({ provider, providerUserId });
+    if (bound?.user_id) return bound.user_id;
+  }
+  throw error;
 }
 
-export async function resolveOAuthUser(profile) {
-  const { data: identity, error: identityError } = await db
-    .from('user_identities')
-    .select('user_id')
-    .eq('provider', profile.provider)
-    .eq('provider_user_id', profile.providerUserId)
-    .maybeSingle();
-  if (identityError) throw identityError;
+async function secureUnconfirmedAccountAndLink(matched, profile, email) {
+  return db.transaction(async (tx) => {
+    const { rows } = await tx.query(
+      `UPDATE public.users
+       SET password_hash = NULL, email_confirmed_at = now()
+       WHERE id = $1 AND email_confirmed_at IS NULL
+       RETURNING id`,
+      [matched.id],
+    );
+    if (!rows.length) return null;
 
-  if (identity?.user_id) {
-    const { data: existingUser, error: userError } = await db
-      .from('users')
-      .select('id, email, role')
-      .eq('id', identity.user_id)
-      .maybeSingle();
-    if (userError) throw userError;
-    if (existingUser) return existingUser;
-  }
+    await revokeAllSessions(matched.id, tx);
+    const { error: tokenError } = await tx.from('auth_tokens')
+      .delete()
+      .eq('user_id', matched.id)
+      .is('used_at', null);
+    if (tokenError) throw tokenError;
 
-  const email = String(profile.email).trim().toLowerCase();
-  const byEmailRes = await db.query(
-    'select id, email, role, email_confirmed_at from public.users where lower(email) = lower($1) limit 1',
-    [email],
-  );
-  const matched = byEmailRes.rows?.[0] ?? null;
-
-  if (matched) {
-    await linkIdentity({
+    return linkIdentity({
       userId: matched.id,
       provider: profile.provider,
       providerUserId: profile.providerUserId,
       email,
-    });
-    if (!matched.email_confirmed_at) {
-      const { error: confirmError } = await db
-        .from('users')
-        .update({ email_confirmed_at: new Date().toISOString() })
-        .eq('id', matched.id);
-      if (confirmError) throw confirmError;
+    }, tx);
+  });
+}
+
+async function secureAlreadyBoundUnconfirmedAccount(userId, profile) {
+  await db.transaction(async (tx) => {
+    const bound = await findIdentity(profile, tx);
+    if (bound?.user_id !== userId) return;
+
+    const { rows } = await tx.query(
+      `UPDATE public.users
+       SET password_hash = NULL, email_confirmed_at = now()
+       WHERE id = $1 AND email_confirmed_at IS NULL
+       RETURNING id`,
+      [userId],
+    );
+    if (!rows.length) return;
+
+    await revokeAllSessions(userId, tx);
+    const { error } = await tx.from('auth_tokens')
+      .delete()
+      .eq('user_id', userId)
+      .is('used_at', null);
+    if (error) throw error;
+  });
+}
+
+async function userForIdentityConflict(error, matchedId, profile) {
+  if (!identityUniqueViolation(error)) throw error;
+  const bound = await findIdentity(profile);
+  if (!bound?.user_id) throw error;
+
+  if (bound.user_id === matchedId) {
+    const current = await findUserById(matchedId);
+    if (current?.email_confirmed_at === null) {
+      await secureAlreadyBoundUnconfirmedAccount(matchedId, profile);
     }
-    return { id: matched.id, email: matched.email, role: matched.role };
   }
+
+  const user = await findUserById(bound.user_id);
+  if (!user) throw error;
+  return user;
+}
+
+async function linkMatchedAccount(matched, profile, email, retry = 0) {
+  if (matched.email_confirmed_at === null) {
+    try {
+      const linkedUserId = await secureUnconfirmedAccountAndLink(matched, profile, email);
+      if (linkedUserId) {
+        const linkedUser = await findUserById(linkedUserId);
+        if (linkedUser) return linkedUser;
+      }
+    } catch (error) {
+      return userForIdentityConflict(error, matched.id, profile);
+    }
+
+    const racedIdentity = await findIdentity(profile);
+    if (racedIdentity?.user_id) {
+      return userForIdentityConflict(
+        { code: '23505', constraint: IDENTITY_UNIQUE_CONSTRAINT },
+        matched.id,
+        profile,
+      );
+    }
+    const latest = await findUserByEmail(email);
+    if (latest && retry < 1) return linkMatchedAccount(latest, profile, email, retry + 1);
+    throw new Error('OAuth account changed while linking; retry the sign-in');
+  }
+
+  if (matched.email_confirmed_at !== null && matched.password_hash !== null) {
+    // A concurrent callback might have linked this exact identity after the
+    // initial lookup. Honor that binding; otherwise require explicit proof.
+    const racedIdentity = await findIdentity(profile);
+    if (racedIdentity?.user_id) {
+      const boundUser = await findUserById(racedIdentity.user_id);
+      if (boundUser) return boundUser;
+    }
+    throw accountLinkRequiredError();
+  }
+
+  const linkedUserId = await linkIdentity({
+    userId: matched.id,
+    provider: profile.provider,
+    providerUserId: profile.providerUserId,
+    email,
+  });
+  const linkedUser = await findUserById(linkedUserId);
+  return linkedUser ?? { id: matched.id, email: matched.email, role: matched.role };
+}
+
+export async function resolveOAuthUser(profile) {
+  const email = String(profile.email).trim().toLowerCase();
+  const normalizedProfile = { ...profile, email };
+
+  const identity = await findIdentity(normalizedProfile);
+  if (identity?.user_id) {
+    const existingUser = await findUserById(identity.user_id);
+    if (existingUser) return existingUser;
+  }
+
+  const matched = await findUserByEmail(email);
+  if (matched) return linkMatchedAccount(matched, normalizedProfile, email);
 
   const baseHandle = sanitizeHandle(profile.handleHint || email.split('@')[0]);
   const displayName = cleanText(profile.name || baseHandle, { max: 80, multiline: false }) || baseHandle;
@@ -303,32 +473,34 @@ export async function resolveOAuthUser(profile) {
       .single();
 
     if (!insertError && created) {
-      await linkIdentity({
-        userId: created.id,
-        provider: profile.provider,
-        providerUserId: profile.providerUserId,
-        email,
-      });
-      return created;
+      try {
+        const linkedUserId = await linkIdentity({
+          userId: created.id,
+          provider: profile.provider,
+          providerUserId: profile.providerUserId,
+          email,
+        });
+        if (linkedUserId === created.id) return created;
+
+        await db.from('users').delete().eq('id', created.id);
+        const boundUser = await findUserById(linkedUserId);
+        if (boundUser) return boundUser;
+        throw new Error('OAuth provider identity is bound to a missing account');
+      } catch (error) {
+        if (identityUniqueViolation(error)) return userForIdentityConflict(error, created.id, normalizedProfile);
+        throw error;
+      }
     }
 
     if (insertError?.code === '23505') {
-      const constraint = String(insertError?.constraint ?? '');
-      if (constraint.includes('email')) {
-        const retryEmail = await db.query(
-          'select id, email, role from public.users where lower(email) = lower($1) limit 1',
-          [email],
-        );
-        const raced = retryEmail.rows?.[0];
-        if (raced) {
-          await linkIdentity({
-            userId: raced.id,
-            provider: profile.provider,
-            providerUserId: profile.providerUserId,
-            email,
-          });
-          return raced;
+      if (String(insertError?.constraint ?? '').includes('email')) {
+        const racedIdentity = await findIdentity(normalizedProfile);
+        if (racedIdentity?.user_id) {
+          const boundUser = await findUserById(racedIdentity.user_id);
+          if (boundUser) return boundUser;
         }
+        const racedUser = await findUserByEmail(email);
+        if (racedUser) return linkMatchedAccount(racedUser, normalizedProfile, email);
       }
       continue;
     }

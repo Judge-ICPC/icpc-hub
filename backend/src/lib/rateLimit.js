@@ -133,6 +133,141 @@ export const loginIpLimiter = rateLimit({
   handler: handlerFactory('login-ip'),
 });
 
+/**
+ * مفتاح الحد على البريد نفسه: `lower(trim(email))`.
+ *
+ * ليه؟ حد الـ IP بيمسك مهاجم من عنوان واحد. اللي بيوزّع المحاولات على IPs
+ * (proxies/botnet) كان بياخد حصة جديدة من كل IP، وحد الـ IP ماكانش بيشوفه.
+ * المفتاح هنا هو الحساب المستهدف نفسه، فهو ثابت مهما بدّل الـ IP.
+ *
+ * التطبيع إلزامي: A@X و a@x و " a@x " نفس الحساب في القاعدة
+ * (users_email_key على lower(email))، فلازم يبقوا نفس الخانة هنا كمان،
+ * وإلا المهاجم بيلف على أشكال كتابة الإيميل وياخد حصة جديدة كل مرة.
+ *
+ * لو الطلب من غير إيميل (أو مش نص)، بنرجع لمفتاح الـ IP بدل مفتاح فاضي —
+ * مفتاح فاضي معناه كل الطلبات المشوهة تتشارك خانة واحدة وتقفل بعضها.
+ */
+export function emailKey(req, prefix) {
+  const raw = req?.body?.email;
+  const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!email || !email.includes('@')) return `${prefix}:ip:${clientIp(req)}`;
+  return `${prefix}:email:${email}`;
+}
+
+/**
+ * مصنع حد مرتبط بالبريد (express-rate-limit). الاختبارات بتبني نسخة منه
+ * بـ skip مفتوح عشان تتحقق من الربط الفعلي؛ النسخ اللي تحت بتستخدم skip
+ * المشترك (مقفول في NODE_ENV=test) زي باقي الحدود.
+ */
+export function emailLimiter({
+  bucket,
+  name,
+  windowMs,
+  limit,
+  prefix,
+  skip,
+}) {
+  return rateLimit({
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: skip ?? shared.skip,
+    windowMs,
+    limit,
+    store: storeFor(bucket),
+    keyGenerator: (req) => emailKey(req, prefix),
+    handler: handlerFactory(name),
+  });
+}
+
+/**
+ * عدّاد محاولات الدخول الفاشلة على مستوى الحساب نفسه (F-02).
+ *
+ * ليه مش express-rate-limit زي الباقي؟ لأن العدّاد ده لازم يعدّ **الفشل بس**
+ * على المخزنين بنفس السلوك. express-rate-limit بينفّذ skipSuccessfulRequests
+ * عن طريق store.decrement، و DbStore.decrement (المخزن الإنتاجي) مش منفّذ:
+ * فلو اعتمدنا عليه، كل دخول ناجح في الإنتاج كان هيفضل محسوب على الحساب،
+ * وصاحب الحساب يتقفل من كتر استخدامه الصح. العدّاد هنا بيتزوّد في مكان
+ * واحد صريح (بعد فشل التحقق) فمفيش اعتماد على decrement خالص.
+ *
+ * الحد على الحساب مش على الـ IP: مهما بدّل المهاجم عنوانه، الحساب المستهدف
+ * له سقف واحد. من غير كده، مهاجم بـ IPs متغيّرة بياخد حصة جديدة كل محاولة.
+ */
+export class LoginAccountLimiter {
+  constructor({
+    limit = config.LOGIN_EMAIL_RATE_LIMIT,
+    windowMs = config.LOGIN_EMAIL_RATE_WINDOW_MS,
+    now = () => Date.now(),
+  } = {}) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+    this.now = now;
+    this.entries = new Map();
+    this.durable = durable.durableLimitsEnabled();
+  }
+
+  key(email) {
+    return `account:${String(email ?? '').trim().toLowerCase()}`;
+  }
+
+  /** {limited, retryAfterMs} — من غير ما يزوّد العدّاد. */
+  async check(email) {
+    const key = this.key(email);
+    if (this.durable) {
+      const hits = await durable.peek('login-account', key, this.windowMs);
+      if (hits !== null) return { limited: hits >= this.limit, retryAfterMs: this.windowMs, hits };
+    }
+    const t = this.now();
+    const attempts = (this.entries.get(key) ?? []).filter((ts) => t - ts < this.windowMs);
+    this.entries.set(key, attempts);
+    return { limited: attempts.length >= this.limit, retryAfterMs: this.windowMs, hits: attempts.length };
+  }
+
+  /** يتنادى بعد محاولة فاشلة بس. بيرجّع الحالة بعد الزيادة. */
+  async fail(email) {
+    const key = this.key(email);
+    if (this.durable) {
+      const result = await durable.hit('login-account', key, this.windowMs);
+      if (result) {
+        return { limited: result.hits >= this.limit, retryAfterMs: this.windowMs, hits: result.hits };
+      }
+    }
+    const t = this.now();
+    const attempts = (this.entries.get(key) ?? []).filter((ts) => t - ts < this.windowMs);
+    attempts.push(t);
+    this.entries.set(key, attempts);
+    return { limited: attempts.length >= this.limit, retryAfterMs: this.windowMs, hits: attempts.length };
+  }
+
+  /** الدخول الناجح بيصفّر العدّاد. */
+  async reset(email) {
+    const key = this.key(email);
+    this.entries.delete(key);
+    if (this.durable) await durable.clear('login-account', key);
+  }
+
+  sweep() {
+    const t = this.now();
+    for (const [k, attempts] of this.entries) {
+      if (attempts.every((ts) => t - ts > this.windowMs)) this.entries.delete(k);
+    }
+  }
+}
+
+export const loginAccountLimiter = new LoginAccountLimiter();
+
+/**
+ * حد على البريد في /api/auth/forgot-password. كل ردود المسار 202، فمفيش
+ * «نجاح» يتخطى — كل طلب بيتحسب. الحد هنا ضد إغراق بريد الضحية برسائل
+ * استعادة (وتكلفة الإرسال) لاكتشاف الحسابات أو إزعاجها.
+ */
+export const forgotEmailLimiter = emailLimiter({
+  bucket: 'forgot-email',
+  name: 'forgot-email',
+  windowMs: config.FORGOT_EMAIL_RATE_WINDOW_MS,
+  limit: config.FORGOT_EMAIL_RATE_LIMIT,
+  prefix: 'forgot',
+});
+
 /** حد التسجيل — لكل IP. من غير حد، أي حد يعمل حسابات بالجملة. */
 export const registerLimiter = rateLimit({
   ...shared,
@@ -410,6 +545,7 @@ export const loginEmailThrottle = useDurableThrottles ? new DbEmailThrottle() : 
 const sweepTimer = setInterval(() => {
   loginThrottle.sweep();
   loginEmailThrottle.sweep();
+  loginAccountLimiter.sweep();
 }, 10 * 60 * 1000);
 sweepTimer.unref?.();
 

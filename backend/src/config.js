@@ -21,6 +21,17 @@ const csv = (def) =>
  * trust proxy بتاع Express — بيحدد مين الـ proxy الموثوق اللي كلامه عن IP
  * العميل بيتقبل. false = مفيش proxy (req.ip = عنوان الـ peer).
  * رقم = عدد الهوبات، أو قايمة CIDR/أسماء.
+ *
+ * ⚠️ الأمان هنا مش شكلي. رقم هوبات أكبر من الحقيقة معناه إن العميل يقدر
+ * يكتب X-Forwarded-For بنفسه وكل حدود المعدل وقفل الدخول يتلغوا (تقرير
+ * الاختراق F-02). عشان كده:
+ *   • الافتراضي false دايمًا — مفيش أي ثقة ضمنية.
+ *   • القايمة CIDR (مثال: 10.0.0.0/8,127.0.0.1) هي الشكل المفضّل، لأنها
+ *     بتربط الثقة بعنوان الـ peer نفسه مش بعدد الهيدرز.
+ *   • الرقم مسموح لحد 8 هوبات بس (أي رقم أكبر غالبًا غلط في الإعداد).
+ * ولو TRUST_PROXY مفعّل، لازم الـ proxy اللي قدامنا يمسح أي هيدر
+ * X-Forwarded-* جاي من العميل ويكتب هو قيمته (تفاصيل في .env.example)،
+ * ولازم الـ Node listener مايكونش مكشوف للإنترنت مباشرة.
  */
 const trustProxy = z
   .string()
@@ -28,15 +39,67 @@ const trustProxy = z
   .transform((v) => {
     const raw = String(v ?? '').trim();
     if (!raw || ['0', 'false', 'no', 'off'].includes(raw.toLowerCase())) return false;
-    if (/^\d+$/.test(raw)) return Number(raw);
+    // الرقم = عدد الهوبات الموثوقة. صفر اتغطى فوق. أي رقم فوق 8 أو سالب
+    // إعداد غلط بيفتح تزوير الهيدر، فبنرفضه هنا بدل ما نعدّيه.
+    if (/^-?\d+$/.test(raw)) {
+      const hops = Number(raw);
+      if (!Number.isInteger(hops) || hops < 1 || hops > 8) {
+        throw new Error('TRUST_PROXY كرقم لازم يكون بين 1 و 8 هوبات، أو قايمة CIDR للـ proxy الموثوق');
+      }
+      return hops;
+    }
     const list = raw.split(',').map((s) => s.trim()).filter(Boolean);
     return list.length ? list : false;
   });
+
+/** هل أي مزوّد OAuth متظبط بالكامل (client id + secret)؟ */
+function anyOAuthProviderEnabled(cfg) {
+  return Boolean(
+    (cfg.GOOGLE_CLIENT_ID && cfg.GOOGLE_CLIENT_SECRET) ||
+      (cfg.GITHUB_CLIENT_ID && cfg.GITHUB_CLIENT_SECRET),
+  );
+}
+
+/**
+ * قواعد OAUTH_CALLBACK_BASE_URL: في الإنتاج، لو أي مزوّد OAuth مفعّل، لازم
+ * تكون أصل ثابت https من غير مسار/كويري/هاش. بدونها راوت الـ OAuth بيرجع
+ * لـ Host هيدر بتاع الطلب — وهيدر ده أي عميل بيتحكم فيه (F-03).
+ */
+function oauthCallbackBaseIssue(cfg) {
+  if (cfg.NODE_ENV !== 'production' || !anyOAuthProviderEnabled(cfg)) return null;
+  const raw = String(cfg.OAUTH_CALLBACK_BASE_URL ?? '').trim();
+  if (!raw) {
+    return 'OAUTH_CALLBACK_BASE_URL مطلوب في الإنتاج لما أي مزوّد OAuth مفعّل (https، مثال: https://api.example.com). ممنوع الارجاع لهوست الطلب.';
+  }
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return 'OAUTH_CALLBACK_BASE_URL لازم يكون رابط صحيح';
+  }
+  if (parsed.protocol !== 'https:') {
+    return 'OAUTH_CALLBACK_BASE_URL لازم يكون https في الإنتاج';
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash || (parsed.pathname && parsed.pathname !== '/')) {
+    return 'OAUTH_CALLBACK_BASE_URL لازم يكون أصل بس (origin) من غير مسار أو كويري أو بيانات دخول';
+  }
+  return null;
+}
+
+const HOSTNAME = /^[a-zA-Z0-9.:[\]-]{1,255}$/;
 
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+    // عنوان الاستماع. فاضي = كل الواجهات (سلوك express القديم). في الإنتاج
+    // ورا proxy محلي، حط 127.0.0.1 عشان الـ Node listener مايتوصّلش له مباشرة
+    // ويتخطّى الـ proxy (وده اللي بيخلي تزوير X-Forwarded-For ممكن).
+    HOST: z
+      .string()
+      .optional()
+      .transform((v) => String(v ?? '').trim())
+      .refine((v) => v === '' || HOSTNAME.test(v), 'HOST لازم يكون عنوان صالح زي 127.0.0.1'),
     TRUST_PROXY: trustProxy,
 
     DATABASE_URL: z.string().min(10, 'DATABASE_URL لازم يكون رابط Postgres صحيح'),
@@ -140,6 +203,14 @@ const schema = z
     // بعد LOGIN_EMAIL_SOFT_LIMIT فشل، التأخير بيزيد لحد LOGIN_EMAIL_MAX_DELAY_MS (من غير قفل).
     LOGIN_EMAIL_SOFT_LIMIT: z.coerce.number().int().min(1).max(100).default(5),
     LOGIN_EMAIL_MAX_DELAY_MS: z.coerce.number().int().min(0).max(30000).default(5000),
+    // حد تاني على البريد نفسه (بغض النظر عن الـ IP). الـ IP limit بيمسك
+    // مهاجم من عنوان واحد، والتأخير التدريجي ببطّأ التوزيع على IPs — الحد
+    // ده بيقفل السقف الإجمالي لمحاولات الحساب الواحد. الناجح مايتحسبش
+    // (skipSuccessfulRequests) عشان صاحب الحساب مايتقفلش من كتر استخدامه.
+    LOGIN_EMAIL_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(20),
+    LOGIN_EMAIL_RATE_WINDOW_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
+    FORGOT_EMAIL_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(5),
+    FORGOT_EMAIL_RATE_WINDOW_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
     // فين بيتخزن عدّاد حدود الاستخدام: db = جدول في قاعدة البيانات (الافتراضي
     // عشان يبقى عدّاد واحد على كل النسخ)، memory = ذاكرة العملية (للتطوير).
     RATE_LIMIT_STORE: z.enum(['db', 'memory']).default('db'),
@@ -225,11 +296,15 @@ const schema = z
     if (cfg.JUDGE_BACKEND === 'docker' && !cfg.JUDGE_SERVICE_TOKEN) {
       ctx.addIssue({ code: 'custom', message: 'JUDGE_BACKEND=docker محتاج JUDGE_SERVICE_TOKEN' });
     }
-    if (cfg.NODE_ENV === 'production' && cfg.TRUST_PROXY === false) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'في الإنتاج لازم TRUST_PROXY يتحدد (عدد هوبات الـ proxy) وإلا req.ip بيبقى عنوان الـ proxy لكل الناس',
-      });
+    // رقم الهوبات بيتحقق منه في trustProxy transform فوق (1..8 أو CIDR).
+    // ملاحظة مقصودة: TRUST_PROXY=false في الإنتاج مش خطأ. لو الـ Node
+    // listener مكشوف مباشرة (مفيش proxy)، req.ip هو عنوان الـ peer الحقيقي
+    // وده الوضع الآمن. الخطر الحقيقي هو TRUST_PROXY>0 من غير proxy بيمسح
+    // الهيدرز — وده مينفعش يتأكد من الـ config لوحده، فبيتعالج في
+    // index.js (تحذير بدء التشغيل) وفي .env.example (متطلبات الـ proxy).
+    const oauthIssue = oauthCallbackBaseIssue(cfg);
+    if (oauthIssue) {
+      ctx.addIssue({ code: 'custom', path: ['OAUTH_CALLBACK_BASE_URL'], message: oauthIssue });
     }
     if (cfg.NODE_ENV === 'production' && cfg.JUDGE_FALLBACK_TO_PISTON && !cfg.PISTON_ALLOW_HIDDEN_TESTS) {
       ctx.addIssue({

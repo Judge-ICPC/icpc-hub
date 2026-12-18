@@ -108,10 +108,11 @@ export async function revokeRefreshToken(refreshToken) {
     .eq('token_hash', sha256(refreshToken));
 }
 
-export async function revokeAllSessions(userId) {
-  await db.from('refresh_tokens')
+export async function revokeAllSessions(userId, executor = db) {
+  const { error } = await executor.from('refresh_tokens')
     .update({ revoked_at: new Date().toISOString() })
     .eq('user_id', userId);
+  if (error) throw error;
 }
 
 /** توكن مرة واحدة (تأكيد إيميل / استعادة كلمة مرور). بيرجّع النص الخام للإيميل. */
@@ -127,18 +128,28 @@ export async function createAuthToken(userId, purpose, ttlMs) {
   return raw;
 }
 
-/** استهلاك توكن مرة واحدة: يرجّع user_id أو null. */
+/**
+ * استهلاك توكن مرة واحدة: يرجّع user_id أو null.
+ *
+ * استعلام واحد شرطي بدل «اقرأ ثم حدّث»: قبل كده كان فيه سباق بين قراءة
+ * الصف (used_at فاضي) وبين تحديثه بالـ id، فطلبين متزامنين بنفس الكود
+ * (oauth_exchange خاصة) كانوا بيقروا الصف قبل أي تحديث، وكل واحد فيهم
+ * بيعمل جلسة — يعني كود الاستبدال بيتستهلك مرتين والتوكن بيبقى مش
+ * مرة واحدة فعليًا.
+ *
+ * UPDATE ... WHERE used_at IS NULL ... RETURNING بتحسم السباق في القاعدة
+ * نفسها: صف واحد بس بيعدي الشرط، والتاني بيرجع صفر صفوف. أي نتيجة غير
+ * «صف واحد بالظبط» = توكن مش صالح (منتهي / مستخدم / غلط / غرض مختلف).
+ */
 export async function consumeAuthToken(rawToken, purpose) {
-  const { data: row, error } = await db
-    .from('auth_tokens')
-    .select('id, user_id, expires_at, used_at')
-    .eq('token_hash', sha256(rawToken))
-    .eq('purpose', purpose)
-    .maybeSingle();
-  if (error) throw error;
-  if (!row || row.used_at || new Date(row.expires_at) < new Date()) return null;
-  await db.from('auth_tokens')
-    .update({ used_at: new Date().toISOString() })
-    .eq('id', row.id);
-  return row.user_id;
+  if (!rawToken || !purpose) return null;
+  const { rows } = await db.query(
+    `UPDATE public.auth_tokens
+     SET used_at = NOW()
+     WHERE token_hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > NOW()
+     RETURNING id, user_id`,
+    [sha256(rawToken), purpose],
+  );
+  if (!Array.isArray(rows) || rows.length !== 1) return null;
+  return rows[0].user_id;
 }

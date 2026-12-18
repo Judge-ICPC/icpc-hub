@@ -142,3 +142,45 @@ test('تأخير ما قبل التحقق محدود، وحالة الفشل 429
   assert.equal(failureStatus({ wasLocked: true, nowLocked: true }), 429);
   assert.equal(failureStatus({ wasLocked: true, nowLocked: false }), 429);
 });
+
+// --- F-02: سقف الحساب عبر IPs مختلفة ---------------------------------------
+
+test('F-02: محاولات فاشلة لنفس الحساب من IPs مختلفة بتوصل لسقف الحساب (429)', async () => {
+  // الـ IP بيتغير في كل محاولة، فقفل (إيميل+IP) عمره ما بيشتغل. اللي لازم
+  // يوقف التخمين هو عدّاد الحساب نفسه.
+  const email = 'distributed.target@icpc.test';
+  await withServer(async (base) => {
+    const limit = config.LOGIN_EMAIL_RATE_LIMIT;
+    let firstBlockedAt = null;
+    for (let i = 1; i <= limit + 5; i += 1) {
+      const res = await login(base, `203.0.113.${100 + i}`, email, `wrong-${i}`);
+      if (res.status === 429) {
+        firstBlockedAt = i;
+        break;
+      }
+      assert.equal(res.status, 401, `المحاولة ${i} على ${limit}: المفروض 401 قبل السقف`);
+    }
+    assert.equal(firstBlockedAt, limit, 'التخمين لازم يقف عند سقف الحساب مهما بدّل الـ IP');
+  });
+});
+
+test('F-02: صاحب الحساب بيدخل بالباسورد الصح حتى لو الحساب وصل السقف', async () => {
+  // مهم: السقف مايخليش أي حد يعرف إيميل الضحية يقفلها (تعطيل حساب).
+  const email = 'reachable.owner@icpc.test';
+  await withServer(async (base) => {
+    const limit = config.LOGIN_EMAIL_RATE_LIMIT;
+    for (let i = 0; i < limit; i += 1) {
+      await login(base, `198.51.100.${10 + i}`, email, `wrong-${i}`);
+    }
+    const blocked = await login(base, '198.51.100.250', email, 'wrong-after-limit');
+    assert.equal(blocked.status, 429, 'الحساب وصل السقف');
+
+    const ok = await login(base, '198.51.100.251', email, RIGHT);
+    assert.equal(ok.status, 200, 'الباسورد الصح بيعدي دايمًا');
+    assert.ok(ok.body.session?.access_token, 'وبيطلع جلسة فعلية');
+
+    // الدخول الناجح صفّر العدّاد: الفشل اللي بعده 401 مش 429.
+    const after = await login(base, '198.51.100.252', email, 'wrong-after-reset');
+    assert.equal(after.status, 401, 'الدخول الناجح صفّر عدّاد الحساب');
+  });
+});

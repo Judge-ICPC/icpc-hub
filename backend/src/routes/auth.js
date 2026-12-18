@@ -8,10 +8,13 @@ import { randomBytes } from 'node:crypto';
 import { db } from '../lib/db.js';
 import {
   OAUTH_COOKIE_NAME,
+  OAUTH_STATE_TTL_SECONDS,
   buildAuthorizeUrl,
   callbackUrlFor,
   configuredOAuthProviders,
+  consumeOAuthState,
   fetchOAuthProfile,
+  persistOAuthState,
   parseCookie,
   resolveOAuthUser,
   signOAuthState,
@@ -29,7 +32,16 @@ import { cleanText, clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
 import { credentialsCheckFor, sessionIssuerFor } from '../lib/passwordCheck.js';
 import { failureStatus, LOCKED_MESSAGE, preCheckDelayMs } from '../lib/loginPolicy.js';
-import { loginEmailThrottle, loginIpLimiter, loginThrottle, refreshLimiter, registerLimiter, teamActionLimiter } from '../lib/rateLimit.js';
+import {
+  forgotEmailLimiter,
+  loginAccountLimiter,
+  loginEmailThrottle,
+  loginIpLimiter,
+  loginThrottle,
+  refreshLimiter,
+  registerLimiter,
+  teamActionLimiter,
+} from '../lib/rateLimit.js';
 import { registerResponseBody } from '../lib/registration.js';
 import { validateDeleteRequest, teamBlockMessage } from '../lib/accountDeletion.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
@@ -200,6 +212,15 @@ authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
     const ip = clientIp(req);
     const email = body.email.toLowerCase();
 
+    // F-02: عدّاد محاولات فاشلة على الحساب نفسه (مش الـ IP) — مهاجم بيوزّع
+    // محاولاته على IPs كتير ماياخدش حصة جديدة من كل عنوان.
+    //
+    // مقصود إنه **مايرفضش قبل التحقق من الباسورد**: لو رفضنا قبلها، أي حد
+    // يعرف إيميل الضحية يقفل حسابها بلا ما يحتاج باسورد (نفس السبب اللي
+    // خلّى قفل (إيميل+IP) ما يرفضش الباسورد الصح). التطبيق هنا:
+    //   • الباسورد الصح بيعدي دايمًا وبيصفّر العدادات.
+    //   • الفشل بعد السقف بيرد 429 فورًا — يعني التخمين بيقف عند السقف
+    //     مهما بدّل المهاجم عنوانه.
     const lock = await loginThrottle.check(email, ip);
 
     // عدّاد الإيميل لوحده: بيبطّئ المحاولات الموزّعة على IPs مختلفة (من غير قفل).
@@ -219,14 +240,23 @@ authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
     if (!passwordOk) {
       const state = await loginThrottle.fail(email, ip);
       await loginEmailThrottle.fail(email);
+      const accountState = await loginAccountLimiter.fail(email);
       await audit('auth.login_failed', { ip, meta: { email_domain: email.split('@')[1] } });
       log.warn('auth.login_failed', { ip, email_domain: email.split('@')[1] });
       // كان مقفول أصلًا أو القفل اشتغل دلوقتي: الرد 429 في الحالتين.
-      if (failureStatus({ wasLocked: lock.locked, nowLocked: state.locked }) === 429) {
+      // عدّاد الحساب كمان بيرد 429 فورًا لما يوصل سقفه.
+      const status = failureStatus({ wasLocked: lock.locked, nowLocked: state.locked });
+      if (status === 429 || accountState.limited) {
         await securityEvent(lock.locked ? 'auth.login_locked' : 'auth.bruteforce_suspected', {
-          email_domain: email.split('@')[1], ip, lockout_ms: state.retryAfterMs || lock.retryAfterMs,
+          email_domain: email.split('@')[1],
+          ip,
+          lockout_ms: state.retryAfterMs || lock.retryAfterMs,
+          account_limited: accountState.limited,
+          account_failures: accountState.hits,
         });
-        throw tooMany(LOCKED_MESSAGE, { retry_after_ms: state.retryAfterMs || lock.retryAfterMs });
+        throw tooMany(LOCKED_MESSAGE, {
+          retry_after_ms: state.retryAfterMs || lock.retryAfterMs || accountState.retryAfterMs,
+        });
       }
       throw unauthorized('الإيميل أو الباسورد غلط');
     }
@@ -251,6 +281,7 @@ authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
 
     await loginThrottle.reset(email, ip);
     await loginEmailThrottle.reset(email);
+    await loginAccountLimiter.reset(email);
     await audit('auth.login', { userId: user.id, ip });
     log.info('auth.login', { user_id: user.id, ip });
 
@@ -264,7 +295,7 @@ authRouter.post('/login', loginIpLimiter, async (req, res, next) => {
   }
 });
 
-authRouter.post('/forgot-password', loginIpLimiter, async (req, res, next) => {
+authRouter.post('/forgot-password', loginIpLimiter, forgotEmailLimiter, async (req, res, next) => {
   try {
     const body = parse(forgotPasswordSchema, req.body);
     const ip = clientIp(req);
@@ -540,7 +571,7 @@ authRouter.get('/oauth/providers', (_req, res) => {
   res.json(configuredOAuthProviders());
 });
 
-authRouter.get('/oauth/:provider', loginIpLimiter, (req, res, next) => {
+authRouter.get('/oauth/:provider', loginIpLimiter, async (req, res, next) => {
   try {
     const provider = String(req.params.provider || '').toLowerCase();
     const available = configuredOAuthProviders();
@@ -549,8 +580,12 @@ authRouter.get('/oauth/:provider', loginIpLimiter, (req, res, next) => {
     }
 
     const nonce = randomBytes(16).toString('base64url');
-    const state = signOAuthState({ provider, nonce });
+    const state = signOAuthState({ provider, nonce, ttlSeconds: OAUTH_STATE_TTL_SECONDS });
+    // F-03: نحسب الـ redirect_uri قبل أي كتابة/كوكي — لو الإعداد ناقص في
+    // الإنتاج، callbackUrlFor بيرمي، والطلب بيرفض بدل ما يبدأ تدفق OAuth
+    // بـ redirect_uri مبني على Host هيدر العميل.
     const redirectUri = callbackUrlFor(req, provider);
+    await persistOAuthState(provider, nonce);
     const secure = config.NODE_ENV === 'production' ? '; Secure' : '';
 
     res.setHeader(
@@ -576,18 +611,21 @@ authRouter.get('/oauth/:provider/callback', async (req, res) => {
       return failRedirect('unavailable');
     }
 
-    if (req.query.error) {
-      return failRedirect(String(req.query.error) === 'access_denied' ? 'cancelled' : 'failed');
-    }
-
     const code = String(req.query.code ?? '');
     const state = String(req.query.state ?? '');
     const cookieNonce = parseCookie(req.headers.cookie, OAUTH_COOKIE_NAME);
     res.setHeader('Set-Cookie', clearOAuthCookieHeader());
 
-    if (!code || !verifyOAuthState(state, { expectedProvider: provider, expectedNonce: cookieNonce })) {
+    if (!verifyOAuthState(state, { expectedProvider: provider, expectedNonce: cookieNonce })) {
       return failRedirect('invalid_state');
     }
+    if (!await consumeOAuthState(provider, cookieNonce)) {
+      return failRedirect('invalid_state');
+    }
+    if (req.query.error) {
+      return failRedirect(String(req.query.error) === 'access_denied' ? 'cancelled' : 'failed');
+    }
+    if (!code) return failRedirect('failed');
 
     const profile = await fetchOAuthProfile(provider, {
       code,
@@ -602,7 +640,7 @@ authRouter.get('/oauth/:provider/callback', async (req, res) => {
     return res.redirect(302, `${oauthSiteUrl()}/login?oauth_code=${encodeURIComponent(exchangeCode)}`);
   } catch (err) {
     log.warn('auth.oauth_callback_failed', { provider, error: String(err?.message ?? err) });
-    return failRedirect('failed');
+    return failRedirect(err?.code === 'oauth_account_link_required' ? 'account_exists_password' : 'failed');
   }
 });
 

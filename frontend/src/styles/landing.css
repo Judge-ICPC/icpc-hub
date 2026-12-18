@@ -1304,7 +1304,8 @@ html[dir='rtl'] .lp-section::before {
   display: grid;
   gap: 10px;
   margin-bottom: clamp(20px, 2.6vw, 30px);
-  max-width: 720px;
+  /* 800px: العنوان والوصف بالعربية بيحتاجوا 726/790px لسطر واحد (مقاسة في المتصفح) */
+  max-width: 800px;
 }
 
 .lp-section__title {
@@ -1331,6 +1332,28 @@ html[lang='en'] .lp-section__title {
   font-size: 14.5px;
   line-height: 1.85;
   color: var(--text-dim);
+  /* توزيع كلمات الوصف بالتساوي على الأسطر — من غير ذيل يتيم (كلمتين في سطر لوحدهم) */
+  text-wrap: balance;
+}
+
+/* رابط مستقل أسفل وصف الهيدر — منفصل عن تنسيقات كروت Bento ‏(.lp-feature__cta) */
+.lp-section__tools-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  width: fit-content;
+  padding-bottom: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  border-bottom: 1px solid var(--accent-line);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.lp-section__tools-link:hover {
+  color: var(--accent-strong);
+  border-color: var(--accent-strong);
 }
 
 /* ---------- شريط رعاة الهاكاثون المتحرك (داكن دايمًا لوضوح الشعارات) ---------- */
