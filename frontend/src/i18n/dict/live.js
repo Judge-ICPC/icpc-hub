@@ -1,5 +1,6 @@
 // المحاكاة الحية
 export default {
+  'انسخ لينك المسابقة': 'Copy contest link',
   '= اتحلت في الوقت ده': '= solved at this time',
   '= محاولات غلط من غير حل': '= wrong attempts, not solved',
   '· الخلية الفاضية = لسه مااتحلتش': '· empty cell = not solved yet',
