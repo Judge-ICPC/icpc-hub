@@ -181,6 +181,10 @@ packages, full backend suite, frontend tests + lint + production build,
 `npm audit --audit-level=moderate` in both packages, `gitleaks` (respecting
 `.gitleaks.toml`), and `semgrep scan --config=p/security-audit --metrics=off`.
 Permissions are read-only; runs cancel superseded builds per ref.
+First fully-green run: `50356615668` on `d9c35d2` (2026-12-18) — backend suite
+(including the POSIX judge/sandbox live tests), frontend tests/lint/build,
+`npm audit` (both, moderate), Gitleaks (binary + repo `.gitleaks.toml`), and
+Semgrep `p/security-audit` all pass with zero findings.
 
 ## Neon least-privilege role & Level 3 Postgres test
 

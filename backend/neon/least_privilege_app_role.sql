@@ -19,18 +19,16 @@
 -- بـ \du و \db+ وقلّلها لو البيئة فيها قواعد تانية.
 -- ==========================================================================
 
-do $$
-begin
-  if '<CHANGE_ME_STRONG_RANDOM_PASSWORD>' = '<CHANGE_ME_STRONG_RANDOM_PASSWORD>' then
-    raise exception 'استبدل CHANGE_ME_STRONG_RANDOM_PASSWORD بكلمة سر حقيقية أولًا — رفض التنفيذ بال placeholder';
-  end if;
-end $$;
+-- كلمة السر تيجي من متغير psql ‏app_pw‏ (ما تكتبش كلمة حقيقية هنا أبدًا):
+--   psql "$MIGRATOR_DATABASE_URL" -v app_pw='<strong-random-password>' \
+--     -f backend/neon/least_privilege_app_role.sql
+-- من غير المتغير psql بيوقف بخطأ قبل التنفيذ — مفيش تنفيذ بالplaceholder.
 
 -- الدور: LOGIN بس. من غير SUPERUSER ولا CREATEDB ولا CREATEROLE (الافتراضي
 -- false في CREATE ROLE — مكتوبين صراحة عشان أي مراجع يشوف القصد).
 create role icpc_app_user
   login
-  password '<CHANGE_ME_STRONG_RANDOM_PASSWORD>'
+  password :'app_pw'
   nosuperuser
   nocreatedb
   nocreaterole
