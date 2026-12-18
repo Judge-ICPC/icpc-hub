@@ -29,7 +29,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: 14px clamp(14px, 3vw, 32px) 0;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 32px) 0;
   pointer-events: none;
 }
 
@@ -304,6 +304,7 @@ html[dir='rtl'] .ps-nav a.ps-nav__user {
   border-top: 1px solid var(--border);
   background: var(--bg-soft);
   padding-block: 44px 28px;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
 }
 
 .ps-footer__top {
@@ -402,7 +403,7 @@ html[lang='en'] .ps-footer__col h3 {
 
 @media (max-width: 640px) {
   .ps-nav-wrap {
-    padding: 10px 10px 0;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 0;
   }
 
   .ps-nav__inner {
@@ -423,5 +424,51 @@ html[lang='en'] .ps-footer__col h3 {
   .ps-nav__links a,
   .ps-nav__signin {
     transition: none;
+  }
+}
+
+/* ---------- لمس الموبايل: الشريط والدرج والفوتر ---------- */
+@media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  .ps-nav__brand {
+    min-height: 44px;
+  }
+
+  .ps-nav .theme-switch--icon,
+  .ps-nav .ps-nav__menu {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .ps-nav a.ps-nav__cta,
+  .ps-nav a.ps-nav__user {
+    min-height: 44px;
+  }
+
+  .ps-nav__search {
+    height: 44px;
+  }
+
+  .ps-nav__panel {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .ps-nav__panel-inner a {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+
+  .ps-footer__col a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 380px) {
+  /* مساحة الهيدر ضيّقة: الأيقونة تكفي والاسم بياخد مكان المبدّلات */
+  .ps-nav__brand .brand__wordmark {
+    display: none;
   }
 }

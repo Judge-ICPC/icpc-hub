@@ -12,6 +12,7 @@
   --lp-section: clamp(40px, 5vw, 64px);
 
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -116,7 +117,8 @@ html[dir='rtl'] .lp-progress {
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: 14px var(--lp-pad) 0;
+  /* safe-area: الكبسولة العائمة بتنزل تحت النوتش في الوضع الأفقي */
+  padding: calc(14px + env(safe-area-inset-top, 0px)) var(--lp-pad) 0;
   pointer-events: none;
 }
 
@@ -451,7 +453,7 @@ html[dir='rtl'] .lp-progress {
 
 @media (max-width: 640px) {
   .lp-nav-wrap {
-    padding: 10px 10px 0;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 0;
   }
 
   .lp-nav__inner {
@@ -3331,5 +3333,33 @@ html[lang='en'] .lp-footer__col h3 {
 @media (prefers-reduced-motion: reduce) {
   .lp-arrow-swap svg {
     transition: none !important;
+  }
+}
+
+/* ---------- لمس الموبايل: شريط التنقّل والتبويبات ---------- */
+@media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  .lp-nav__brand {
+    min-height: 44px;
+  }
+
+  .lp-nav .theme-switch--icon {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .lp-nav a.lp-nav__cta {
+    min-height: 44px;
+  }
+
+  .lp-stage__tab {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* مساحة الهيدر ضيّقة: الأيقونة تكفي والاسم بياخد مكان المبدّلات */
+  .lp-nav__brand .brand__wordmark {
+    display: none;
   }
 }

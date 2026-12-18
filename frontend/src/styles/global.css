@@ -10,6 +10,12 @@
   box-sizing: border-box;
 }
 
+html {
+  /* iOS بيكبّر الخط تلقائيًا في الوضع الأفقي من غير ده */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
@@ -17,6 +23,9 @@ body,
 }
 
 body {
+  /* clip مش hidden: ما بيكسرش position:sticky زي overflow hidden */
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
   margin: 0;
   background-color: var(--bg);
   color: var(--text);
@@ -185,6 +194,7 @@ html[data-vt='lang']::view-transition-new(root) {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* رابط التخطي: أول حاجة بيوصلها كيبورد المستخدم، وبيظهر بس لما ياخد فوكس. */
@@ -214,6 +224,7 @@ html[data-vt='lang']::view-transition-new(root) {
   top: 0;
   align-self: start;
   height: 100vh;
+  height: 100dvh;
   /* السايدبار بيسكرول جوّاه: على شاشات قصيرة (1600×808) «ملفي الشخصي» و«تسجيل
      الخروج» كانوا بيقعوا تحت الشاشة ومش بيوصلهم. */
   overflow-y: auto;
@@ -2245,6 +2256,7 @@ html[data-vt='lang']::view-transition-new(root) {
    ============================================================ */
 .auth {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
 }
@@ -2632,7 +2644,8 @@ html[data-vt='lang']::view-transition-new(root) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 14px 20px;
+  /* safe-area: الدرج ثابت على الحافة — النوتش/الهوم إنديكيتور ما يغطوش المحتوى */
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(20px + env(safe-area-inset-bottom, 0px));
   background: var(--bg-soft);
   border-inline-end: 1px solid var(--border-strong);
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
@@ -2855,6 +2868,7 @@ html[data-vt='lang']::view-transition-new(root) {
   margin: 0 auto;
   padding: 0 24px;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -4282,7 +4296,8 @@ html[data-vt='lang']::view-transition-new(root) {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: min(11vh, 96px) 16px 24px;
+  /* dvh + safe-area: الكيبورد والنوتش على الموبايل */
+  padding: min(11vh, 96px) calc(16px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   background: rgba(6, 10, 14, 0.56);
   backdrop-filter: blur(8px);
 }
@@ -4290,6 +4305,7 @@ html[data-vt='lang']::view-transition-new(root) {
 .cmdk__panel {
   width: min(640px, 100%);
   max-height: min(560px, 78vh);
+  max-height: min(560px, 78dvh);
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -4665,4 +4681,89 @@ html[data-vt='lang']::view-transition-new(root) {
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+/* ============================================================
+   لمس الموبايل: أهداف لمس ≥44px + منع زوم iOS التلقائي
+   الشرط: جهاز لمس فعلي (hover:none + pointer:coarse) أو نافذة ضيّقة
+   ============================================================ */
+@media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  a,
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  .btn,
+  .btn--sm {
+    min-height: 44px;
+  }
+
+  .chip {
+    min-height: 40px;
+  }
+
+  /* خط الإنبوت أقل من 16px بيخلي iOS Safari يعمل زوم عند التركيز */
+  .input,
+  .select,
+  select,
+  textarea,
+  input:not([type='checkbox']):not([type='radio']) {
+    font-size: 16px;
+  }
+
+  .input,
+  .select {
+    min-height: 48px;
+  }
+
+  .field__pass-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .field__pass .input {
+    padding-inline-end: 56px;
+  }
+
+  .auth-tab,
+  .board-tab,
+  .tools-tab,
+  .nav-item {
+    min-height: 44px;
+  }
+
+  .tools-preset {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+
+  /* مبدّل اللغة: النص العربي كان بيتقص على الموبايل (28px للخيار) */
+  .lang-switch__opt {
+    min-width: 44px;
+    height: 40px;
+    padding: 0 12px;
+  }
+
+  .theme-switch--icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .editor-bar__lang {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .editor-host .cm-editor {
+    font-size: 16px;
+  }
+
+  .cmdk__input-row {
+    height: 60px;
+  }
+
+  .cmdk__input-row input {
+    font-size: 16px;
+  }
 }
