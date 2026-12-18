@@ -29,6 +29,7 @@ export const ROUTE_GROUPS = {
   Profile: ['reviews'],
   PublicProfile: ['people', 'submissions'],
   ResetPassword: ['reset'],
+  SavedProblems: ['practice'],
   SkillMap: ['postmortem', 'practice', 'skillmap'],
   Start: ['practice', 'reviews', 'start'],
   SubmissionReview: ['reviews', 'submissions'],
