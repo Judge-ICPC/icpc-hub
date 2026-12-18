@@ -27,12 +27,17 @@ export function latestSubmission(rows = []) {
  * ملخّص المحاولات. `accepted` بيقول إن فيه حل مقبول بالفعل (وقتها الرسالة
  * بتفرق: «حليتها» مش «جرّبتها»).
  */
-export function attemptSummary(rows = []) {
+export function attemptSummary(rows = [], total = null) {
   const list = (rows ?? []).filter(Boolean);
-  if (!list.length) return { count: 0, accepted: false, lastVerdict: null, lastAt: null };
+  // `rows` صفحة (٢٠ صف في النداء)، و`total` هو العدد الحقيقي من السيرفر.
+  // من غير كده الطالب اللي عنده ٥٠ محاولة بيشوف «٢٠».
+  const totalCount = Number.isFinite(Number(total)) && Number(total) > list.length ? Number(total) : list.length;
+  if (!list.length) {
+    return { count: totalCount, accepted: false, lastVerdict: null, lastAt: null };
+  }
   const last = latestSubmission(list);
   return {
-    count: list.length,
+    count: totalCount,
     accepted: list.some((row) => row.verdict === 'accepted'),
     lastVerdict: last?.verdict ?? null,
     lastAt: last?.created_at ?? null,

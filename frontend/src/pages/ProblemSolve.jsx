@@ -128,7 +128,8 @@ export default function ProblemSolve() {
         : Promise.resolve({ items: [] }),
     { deps: [signedInUser?.id, problem?.id], enabled: Boolean(signedInUser && problem?.id) },
   );
-  const attempts = useMemo(() => attemptSummary(myAttempts?.items), [myAttempts]);
+  // العدد الكلي من `total` اللي السيرفر بيرجّعه — `items` بتتقصّ عند ٢٠ صف.
+  const attempts = useMemo(() => attemptSummary(myAttempts?.items, myAttempts?.total), [myAttempts]);
   // السيرفر بيرفض مسألة مش ضمن المسابقة، فالعميل بيبعت contest_id للمسألة
   // اللي فعلاً في المسابقة دي بس.
   const { ready: contestReady, contest: contestCtx } = useMemo(
@@ -523,7 +524,9 @@ export default function ProblemSolve() {
               {attempts.accepted ? t('حليتها قبل كده') : t('جرّبتها ولسه محلها')}
               {` · ${t('محاولات: {n}', { n: attempts.count })}`}
               {attempts.lastVerdict ? ` · ${t('آخر حكم: {v}', { v: t(verdictKey(attempts.lastVerdict)) })}` : ''}
-              {attempts.lastAt ? ` · ${t('آخر محاولة قبل {when}', { when: timeAgo(attempts.lastAt) })}` : ''}
+              {attempts.lastAt
+                ? ` · ${t('آخر محاولة قبل {when}', { when: timeAgo(attempts.lastAt, Date.now(), { t, lang }) })}`
+                : ''}
               {' · '}
               <Link to={`/submissions?problem=${encodeURIComponent(problem.id)}`}>{t('شوف محاولاتي')}</Link>
             </p>

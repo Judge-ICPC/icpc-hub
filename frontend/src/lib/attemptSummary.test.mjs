@@ -31,3 +31,14 @@ test('من غير حل مقبول ولا تواريخ', () => {
   assert.equal(summary.lastVerdict, 'wrong_answer');
   assert.equal(summary.lastAt, null);
 });
+
+test('العدد الكلي بييجي من total مش من عدد الصفوف المحمّلة', () => {
+  const rows = [{ verdict: 'wrong_answer', created_at: '2026-12-17T10:00:00Z' }];
+  assert.equal(attemptSummary(rows, 47).count, 47);
+  assert.equal(attemptSummary(rows, '47').count, 47);
+  // total أقل من الصفوف أو مش رقم: بنمشي على الصفوف
+  assert.equal(attemptSummary(rows, 0).count, 1);
+  assert.equal(attemptSummary(rows, null).count, 1);
+  assert.equal(attemptSummary(rows, 'x').count, 1);
+  assert.equal(attemptSummary([], 12).count, 12);
+});
