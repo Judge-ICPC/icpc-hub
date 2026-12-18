@@ -4,6 +4,7 @@ import AppShell from '../components/AppShell';
 import { IconClock, IconCheck } from '../components/Icons';
 import { mySubmissions, listAllProblems, recheckSubmission } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
+import { csvFileName, submissionsToCsv } from '../lib/submissionsCsv.js';
 import {
   contestParamFromSearch,
   emptyHistoryHint,
@@ -116,6 +117,7 @@ export default function Submissions() {
           accepted: s.verdict === 'accepted',
           bucket: submissionBucket(s.verdict),
           verdict: VERDICT_AR[s.verdict] ?? verdictKey(s.verdict),
+          rawVerdict: s.verdict,
           verdictCode: s.verdict ?? null,
           title: problem?.title ?? t('مسألة'),
           slug: problem?.slug ?? null,
@@ -131,6 +133,22 @@ export default function Submissions() {
   }, [data, older, filter, t]);
 
   const visibleRows = useMemo(() => searchSubmissions(rows, query), [rows, query]);
+
+  // تصدير اللي على الشاشة (بعد الفلترة والبحث) — نفس اللي الطالب شايفه.
+  // اسم الملف بيقول العدد، والسطر تحت الزرار بيكمّل الصورة لو فيه أقدم مش محمّل.
+  function downloadCsv() {
+    if (!visibleRows.length) return;
+    // BOM عشان Excel يفتح العربي صح بدل ما يطلع رموز.
+    const blob = new Blob(['\ufeff' + submissionsToCsv(visibleRows)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = csvFileName({ count: visibleRows.length, total: data?.total });
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   const all = [...(data?.mine ?? []), ...older];
   const accepted = all.filter((s) => s.verdict === 'accepted').length;
@@ -199,6 +217,7 @@ export default function Submissions() {
         )}
 
         {signedIn && all.length > 0 && (
+          <>
           <div className="sb-search">
             <input
               type="search"
@@ -213,7 +232,25 @@ export default function Submissions() {
                 {t('امسح البحث')}
               </button>
             )}
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={downloadCsv}
+              disabled={!visibleRows.length}
+              title={t('نزّل اللي على الشاشة كملف CSV')}
+            >
+              {t('نزّل CSV ({n})', { n: visibleRows.length })}
+            </button>
           </div>
+          {history.hasMore && (
+            <p className="sb-note" role="status">
+              {t('الملف بيشمل اللي محمّل على الشاشة بس ({n} من {total}). نزّل الأقدم الأول لو عايز السجل كله.', {
+                n: all.length,
+                total: data?.total ?? all.length,
+              })}
+            </p>
+          )}
+          </>
         )}
 
         {signedIn && (
