@@ -11,8 +11,8 @@ export const SCENARIOS = [
 const SPOT_LABELS = {
   early_wa: 'أخطاء في الاختبارات المبكرة',
   late_wa: 'أخطاء في الاختبارات المتأخرة',
-  tle_hotspot: 'تجاوز الوقت',
-  mle_hotspot: 'تجاوز الذاكرة',
+  tle_hotspot: 'تجاوز الحد الزمني',
+  mle_hotspot: 'تجاوز حد الذاكرة',
   high_retry_tag: 'تكرار المحاولات',
 };
 
@@ -62,7 +62,7 @@ export function DnaPanel({ dna, t }) {
               <div className="cf-lab__row">
                 <strong>{t(SPOT_LABELS[spot.category] || spot.category)}</strong>
                 <span className="badge badge--muted">
-                  {t(spot.metricPercent >= 75 ? 'مرتفع' : 'متوسط')} · <span className="num">{spot.metricPercent}%</span>
+                  {t(spot.metricPercent >= 75 ? 'شدة مرتفعة' : 'شدة متوسطة')} · <span className="num">{spot.metricPercent}%</span>
                 </span>
               </div>
               <p dir="auto">{spot.tag} · {t('عدد الحالات')}: {spot.sampleCount}</p>
@@ -85,7 +85,7 @@ export function DnaPanel({ dna, t }) {
         <div className="cf-lab__table-wrap">
           <table className="cf-lab__table">
             <thead><tr>
-              <th>{t('الموضوع')}</th><th>{t('المحاولات الفاشلة')}</th>
+              <th>{t('موضوع المسألة')}</th><th>{t('المحاولات الفاشلة')}</th>
               <th>{t('قبل الحل في المتوسط')}</th><th>{t('دقائق التصحيح')}</th>
               <th>TLE / MLE</th>
             </tr></thead>
@@ -117,7 +117,7 @@ export function GraveyardPanel({ graveyard, t }) {
             <article className="cf-lab__item" key={p.contestId + ':' + p.problemIndex}>
               <div>
                 <strong dir="auto">{p.contestId}{p.problemIndex} · {p.problemName}</strong>
-                <p>{t('التقييم')}: {p.problemRating ?? '—'} · {t('المحاولات')}: {p.attemptCount} · {p.lastVerdict}</p>
+                <p>{t('تقييم المسألة')}: {p.problemRating ?? '—'} · {t('المحاولات')}: {p.attemptCount} · {p.lastVerdict}</p>
                 <p>{t('أيام منذ آخر محاولة')}: {p.daysAbandoned}</p>
               </div>
               <div className="cf-lab__readiness">
@@ -144,7 +144,7 @@ export function AutopsyPanel({ report, scenario, onScenario, t }) {
             <Metric label={t('جزاء ICPC الفعلي')} value={report.summary.actualPenalty} />
             <Metric label={t('التسليمات')} value={report.summary.totalSubmissions} />
           </div>
-          <h3>{t('الخط الزمني')}</h3>
+          <h3>{t('الخط الزمني للتسليمات')}</h3>
           <ol className="cf-lab__timeline">
             {report.timeline.map((event, i) => {
               const tilted = report.tiltEpisodes.some((e) => e.problemIndex === event.problemIndex &&

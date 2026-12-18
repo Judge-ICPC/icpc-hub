@@ -86,7 +86,7 @@ export default function CfLab() {
                 <>
                   <div className="cf-lab__filters">
                     <label>
-                      <span>{t('المسابقة')}</span>
+                      <span>{t('اختر مسابقة Codeforces')}</span>
                       <select value={contestId} onChange={(e) => { setContestId(e.target.value); setMode(''); }}>
                         {data.contests.map((c) => <option key={c.contestId} value={c.contestId}>#{c.contestId} · {c.solvedCount}/{c.submissionCount}</option>)}
                       </select>
