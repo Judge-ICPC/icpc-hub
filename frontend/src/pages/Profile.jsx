@@ -7,7 +7,6 @@ import DifficultyBadge from '../components/DifficultyBadge';
 import DeleteAccount from '../components/DeleteAccount';
 import { verdictStyle } from '../lib/uiMaps.js';
 import { publicProfileUrl } from '../lib/profileShare.js';
-import { requestCoachRole } from '../lib/endpoints.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
 import { compressAvatarFile } from '../lib/avatar.js';
 import {
@@ -20,6 +19,7 @@ import {
   listContests,
   updateProfile,
   resendConfirmation,
+  requestCoachRole,
 } from '../lib/endpoints.js';
 import { currentUser } from '../lib/session.js';
 
