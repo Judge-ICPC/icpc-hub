@@ -135,15 +135,20 @@ liveTest('شجرة العمليات: الحفيد بيتقتل مع أبوه ع�
   // 2.5s، والقتل الكلي (killpg) عند 1.1s — هامش مريح للجهتين.
   const code =
     'import os, time\n' +
-    'pid = os.fork()\n' +
+    'try:\n' +
+    '    pid = os.fork()\n' +
+    'except Exception as e:\n' +
+    "    print('GRANDCHILD_SPAWN_FAILED', repr(e), flush=True)\n" +
+    '    raise\n' +
     'if pid == 0:\n' +
     '    time.sleep(2.5)\n' +
     `    open(${JSON.stringify(sentinel)}, 'w').write('x')\n` +
     '    os._exit(0)\n' +
     'time.sleep(30)\n';
   const { verdict, stderr } = runLive(code, { timeLimitMs: 800, memMb: 512 });
-  assert.equal(verdict.ok, true, `signed reply missing; stderr: ${stderr}`);
-  assert.equal(verdict.result.tests[0].status, 'time_limit', `stderr: ${stderr}`);
+  const preview = verdict.result?.tests?.[0]?.actual_preview ?? '';
+  assert.equal(verdict.ok, true, `signed reply missing; stderr: ${stderr}; preview: ${preview}`);
+  assert.equal(verdict.result.tests[0].status, 'time_limit', `stderr: ${stderr}; preview: ${preview}`);
   await new Promise((r) => setTimeout(r, 2000));
   assert.equal(existsSync(sentinel), false, 'grandchild survived the timeout kill');
 });

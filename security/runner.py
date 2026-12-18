@@ -76,7 +76,10 @@ def limit_setter(cpu_seconds: int, mem_mb: int, use_as_limit: bool):
         os.setsid()
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
         resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES))
-        resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))
+        # 256 هنا مش 64: عدّاد NPROC على مستوى الـuid كله، وفي CI (من غير
+        # حاوية) عمليات الـtest runner نفسها بتاكل العدد فأي fork بيختنق.
+        # الحد الحقيقي في الإنتاج هو --pids-limit 64 بتاع Docker.
+        resource.setrlimit(resource.RLIMIT_NPROC, (256, 256))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         if use_as_limit and mem_mb:
             limit = mem_mb * 1024 * 1024
