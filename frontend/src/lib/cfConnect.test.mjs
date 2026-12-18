@@ -38,6 +38,11 @@ test('cfViewState: transitions بين idle وpending وexpired وlinked', () => 
 test('CodeforcesConnect: روابط خارجية بتعدي على safeHref ومفيش innerHTML خطرة', () => {
   const src = readFileSync(new URL('../components/CodeforcesConnect.jsx', import.meta.url), 'utf8');
   assert.ok(src.includes('safeHref(challenge.problemUrl)'), 'problem link must go through safeHref');
-  assert.ok(src.includes('safeHref(me.avatarUrl)'), 'avatar must go through safeHref');
   assert.ok(!src.includes('dangerouslySetInnerHTML'));
+});
+
+test('CodeforcesConnect: displays rank and rating without a CF avatar', () => {
+  const src = readFileSync(new URL('../components/CodeforcesConnect.jsx', import.meta.url), 'utf8');
+  assert.ok(!src.includes('me.avatarUrl'));
+  assert.ok(src.includes('me.rank') && src.includes('me.rating'));
 });

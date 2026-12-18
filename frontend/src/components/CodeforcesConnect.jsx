@@ -8,7 +8,6 @@ import {
 } from '../lib/endpoints.js';
 import { safeHref } from '../lib/safeHref.js';
 import { cfViewState, cooldownRemainingSeconds, formatCountdown } from '../lib/cfConnect.js';
-import UserAvatar from './UserAvatar';
 import { IconCheck, IconCode, IconRepeat } from './Icons';
 import { useT } from '../i18n/index.js';
 
@@ -125,15 +124,14 @@ export default function CodeforcesConnect() {
         {state === 'linked' && (
           <>
             <div className="cf-connect__meta">
-              <UserAvatar src={safeHref(me.avatarUrl)} name={me.handle || ''} />
               <span dir="ltr">{me.handle}</span>
               <span className="badge" style={{ color: 'var(--accent)', borderColor: 'var(--accent-line)' }}>
                 <IconCheck width={12} height={12} /> {t('تم التحقق من حسابك')}
               </span>
-              {me.rank && (
+              {(me.rank || me.rating != null) && (
                 <span className="badge badge--muted" dir="ltr">
-                  {me.rank}
-                  {me.rating ? ` · ${me.rating}` : ''}
+                  {me.rank || me.rating}
+                  {me.rank && me.rating != null ? ` · ${me.rating}` : ''}
                   {me.maxRating ? ` (max ${me.maxRating})` : ''}
                 </span>
               )}

@@ -120,6 +120,9 @@ class MemoryQuery {
       return this.finish(inserted);
     }
     if (this.op === 'upsert') {
+      if (this.table === 'cf_accounts' && accountUpsertError) {
+        return { data: null, error: accountUpsertError };
+      }
       const items = Array.isArray(this.payload) ? this.payload : [this.payload];
       const keys = this.onConflictCols.length ? this.onConflictCols : [Object.keys(items[0] || {})[0]];
       const merged = items.map((item) => {
@@ -153,6 +156,7 @@ let server;
 let base;
 let fakeClient;
 let statusList;
+let accountUpsertError;
 
 function cfSub(id, { contestId = 4, index = 'A', verdict = 'COMPILATION_ERROR', agoSec = 5 } = {}) {
   return {
@@ -242,6 +246,7 @@ test.beforeEach(() => {
   tables.cf_verifications.length = 0;
   tables.cf_submissions.length = 0;
   statusList = [];
+  accountUpsertError = null;
   fakeClient.calls = [];
 });
 
@@ -454,6 +459,19 @@ test('route: claiming a handle verified by another user conflicts 409 at start',
   assert.equal(conflict.status, 409);
 });
 
+test('route: a concurrent handle uniqueness conflict at completion returns 409', async () => {
+  const token = tokenFor(userA);
+  const started = await startChallenge(token);
+  statusList = [cfSub(9007)];
+  accountUpsertError = { code: '23505', constraint: 'cf_accounts_handle_lower_key' };
+  const result = await req('/api/codeforces/verify/complete', {
+    method: 'POST', token, body: { challengeId: started.challengeId },
+  });
+  assert.equal(result.status, 409);
+  assert.equal(result.json.error.code, 'conflict');
+  assert.equal(tables.cf_accounts.length, 0);
+});
+
 test('route: sync deduplicates incrementally and enforces 5-minute cooldown', async () => {
   const token = tokenFor(userA);
   const started = await startChallenge(token);
@@ -492,6 +510,30 @@ test('route: sync deduplicates incrementally and enforces 5-minute cooldown', as
   const after = await req('/api/codeforces/me', { token });
   assert.equal(after.json.linked, false);
   assert.equal(tables.cf_submissions.length, 0);
+});
+
+test('route: sync retries missing and TESTING verdicts before advancing its cursor', async () => {
+  tables.cf_accounts.push({ user_id: ID_A, handle: 'Tourist', last_submission_id: 100 });
+  const missing = cfSub(104);
+  delete missing.verdict;
+  statusList = [cfSub(106, { verdict: 'OK' }), cfSub(105, { verdict: 'TESTING' }), missing,
+    cfSub(103), cfSub(102), cfSub(100)];
+  const token = tokenFor(userA);
+  const first = await req('/api/codeforces/sync', { method: 'POST', token, body: {} });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  assert.equal(first.json.lastSubmissionId, 103);
+  assert.deepEqual(tables.cf_submissions.map((s) => s.cf_submission_id), [106, 103, 102]);
+  assert.ok(tables.cf_submissions.every((s) => s.verdict && s.verdict !== 'TESTING'));
+
+  tables.cf_accounts[0].last_synced_at = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+  statusList = [cfSub(106, { verdict: 'OK' }), cfSub(105, { verdict: 'OK' }),
+    cfSub(104, { verdict: 'WRONG_ANSWER' }), cfSub(103), cfSub(102)];
+  const second = await req('/api/codeforces/sync', { method: 'POST', token, body: {} });
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  assert.equal(second.json.lastSubmissionId, 106);
+  assert.equal(tables.cf_submissions.length, 5);
+  assert.equal(tables.cf_submissions.find((s) => s.cf_submission_id === 104).verdict, 'WRONG_ANSWER');
+  assert.equal(tables.cf_submissions.find((s) => s.cf_submission_id === 105).verdict, 'OK');
 });
 
 test('route: sync with unknown body fields is rejected 400 (strict)', async () => {

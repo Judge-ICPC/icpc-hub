@@ -364,6 +364,9 @@ export function createCodeforcesOfficialRouter({
           .upsert(payload, { onConflict: 'user_id' })
           .select('*')
           .single();
+        if (error?.code === '23505' && error.constraint === 'cf_accounts_handle_lower_key') {
+          throw conflict('الـ handle ده مربوط بحساب تاني بالفعل');
+        }
         if (error) throw error;
         account = data;
       });
@@ -426,8 +429,15 @@ export function createCodeforcesOfficialRouter({
         from += page.length;
       }
 
+      // A pending submission must be fetched again after Codeforces assigns a verdict.
+      const pendingId = collected.reduce((min, s) => {
+        const id = Number(s?.id);
+        return Number.isFinite(id) && id > 0 && (!s?.verdict || s.verdict === 'TESTING')
+          ? Math.min(min, id)
+          : min;
+      }, Infinity);
       const rows = collected
-        .filter((s) => Number.isFinite(Number(s?.id)) && Number(s.id) > 0 && s?.problem?.index)
+        .filter((s) => Number.isFinite(Number(s?.id)) && Number(s.id) > 0 && s?.problem?.index && s.verdict && s.verdict !== 'TESTING')
         .map((s) => ({
           user_id: req.user.id,
           cf_submission_id: Number(s.id),
@@ -436,7 +446,7 @@ export function createCodeforcesOfficialRouter({
           problem_name: String(s.problem.name ?? ''),
           problem_rating: numOrNull(s.problem.rating),
           tags: Array.isArray(s.problem.tags) ? s.problem.tags.map((x) => String(x)) : [],
-          verdict: String(s.verdict ?? ''),
+          verdict: String(s.verdict),
           passed_test_count: Number(s.passedTestCount ?? 0) || 0,
           programming_language: s.programmingLanguage ? String(s.programmingLanguage) : null,
           time_consumed_ms: numOrNull(s.timeConsumedMillis),
@@ -452,7 +462,10 @@ export function createCodeforcesOfficialRouter({
         if (upErr) throw upErr;
       }
 
-      const maxId = rows.reduce((m, r) => Math.max(m, r.cf_submission_id), knownId);
+      const maxId = rows.reduce(
+        (m, r) => r.cf_submission_id < pendingId ? Math.max(m, r.cf_submission_id) : m,
+        knownId,
+      );
       const updates = { last_synced_at: new Date().toISOString(), last_submission_id: maxId };
       if (info) {
         updates.rating = numOrNull(info.rating);
