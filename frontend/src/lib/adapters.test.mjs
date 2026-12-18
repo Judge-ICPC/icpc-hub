@@ -691,3 +691,11 @@ test('activityGridFrom: شبكة فاضية من غير تسليمات', () => {
   assert.equal(grid.length, 20);
   assert.equal(grid.flat().every((v) => v === 0), true);
 });
+
+test('problemFromApiDetail reads expected_output too (current API shape)', () => {
+  const p = problemFromApiDetail({
+    ...problemDetail,
+    samples: [{ input: '5 6', expected_output: '11' }],
+  });
+  assert.equal(p.statement.samples[0].output, '11');
+});
