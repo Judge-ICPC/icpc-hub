@@ -1,5 +1,13 @@
 // الملف الشخصي
 export default {
+  'دور المدرب': 'Coach role',
+  'بتدرّب فريق؟ ابعت طلب دور مدرب — الأدمن بيراجعه، وبعد الموافقة تفتح لك لوحة المدرب.': 'Coaching a team? Request the coach role — an admin reviews it, and the coach dashboard opens once approved.',
+  'اطلب دور مدرب': 'Request the coach role',
+  'بيبعت…': 'Sending…',
+  'الطلب اتبعت ✓': 'Request sent ✓',
+  'طلبك اتبعت — الأدمن بيراجعه من لوحة الإدارة.': 'Your request was sent — an admin reviews it from the admin dashboard.',
+  'انت بعت طلب قبل كده — الأدمن لسه بيراجعه.': 'You already sent a request — an admin is still reviewing it.',
+  'مش قادر أبعت الطلب دلوقتي. جرّب تاني.': "Couldn't send the request right now. Try again.",
   'انسخ لينك بروفايلك': 'Copy your profile link',
   'افتح بروفايلك العام': 'Open your public profile',
   'جاري تحميل الملف الشخصي…': 'Loading profile…',

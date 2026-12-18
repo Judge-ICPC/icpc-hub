@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import UserAvatar from '../components/UserAvatar';
-import RolePicker from '../components/RolePicker';
 import DifficultyBadge from '../components/DifficultyBadge';
 import DeleteAccount from '../components/DeleteAccount';
 import { verdictStyle } from '../lib/uiMaps.js';
 import { publicProfileUrl } from '../lib/profileShare.js';
+import { requestCoachRole } from '../lib/endpoints.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
 import { compressAvatarFile } from '../lib/avatar.js';
 import {
@@ -80,6 +80,9 @@ export default function Profile() {
   // مكان في الملف الشخصي بيطلّعه أو ينسخه. الحالة هنا مع باقي الـhooks
   // (قبل أي return مبكر) والاشتقاق بعد ما user يبقى متاح.
   const [copiedProfile, setCopiedProfile] = useState(false);
+  // طلب دور مدرب: `POST /api/auth/coach-request` بقى الطريق الوحيد لطلب
+  // الترقية، بعد ما قفلنا تغيير الدور من الملف الشخصي.
+  const [coachState, setCoachState] = useState({ busy: false, done: false, note: '', error: '' });
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -175,9 +178,6 @@ export default function Profile() {
         faculty: draft.faculty.trim() || null,
         avatar_url: draft.avatar_url ?? null,
       };
-      if (data?.user?.rawRole !== 'admin') {
-        payload.role = draft.role === 'coach' ? 'coach' : 'student';
-      }
       await updateProfile(payload);
       await reload();
       setSaveState({ busy: false, note: 'تم حفظ التعديلات بنجاح', error: '' });
@@ -208,6 +208,23 @@ export default function Profile() {
     announcements = [],
     contests = [],
   } = data;
+  const onRequestCoach = async () => {
+    if (coachState.busy || coachState.done) return;
+    setCoachState({ busy: true, done: false, note: '', error: '' });
+    try {
+      await requestCoachRole();
+      setCoachState({ busy: false, done: true, note: t('طلبك اتبعت — الأدمن بيراجعه من لوحة الإدارة.'), error: '' });
+    } catch (err) {
+      const already = err?.status === 409;
+      setCoachState({
+        busy: false,
+        done: already,
+        note: already ? t('انت بعت طلب قبل كده — الأدمن لسه بيراجعه.') : '',
+        error: already ? '' : err?.message || t('مش قادر أبعت الطلب دلوقتي. جرّب تاني.'),
+      });
+    }
+  };
+
   const shareProfile = publicProfileUrl(
     user.handle,
     typeof window !== 'undefined' ? window.location.origin : '',
@@ -384,16 +401,31 @@ export default function Profile() {
               </label>
             </div>
 
-            {user.rawRole !== 'admin' && (
+            {/* الدور مايتغيّرش من هنا: الطالب بيطلب، والأدمن هو اللي يوافق. */}
+            {user.rawRole === 'student' && (
               <div className="field" style={{ marginTop: 14 }}>
-                <span className="field__label">{t('نوع الحساب')}</span>
-                <RolePicker
-                  value={draft.role}
-                  onChange={(nextRole) => setDraft((prev) => ({ ...prev, role: nextRole }))}
-                />
-                <span className="muted" style={{ fontSize: 12 }}>
-                  {t('اختيار «مدرب» يفتح لك لوحة المدرب وإدارة الفرق فورًا.')}
-                </span>
+                <span className="field__label">{t('دور المدرب')}</span>
+                <p className="muted" style={{ fontSize: 12, margin: '0 0 8px', lineHeight: 1.7 }}>
+                  {t('بتدرّب فريق؟ ابعت طلب دور مدرب — الأدمن بيراجعه، وبعد الموافقة تفتح لك لوحة المدرب.')}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={onRequestCoach}
+                  disabled={coachState.busy || coachState.done}
+                >
+                  {coachState.busy ? t('بيبعت…') : coachState.done ? t('الطلب اتبعت ✓') : t('اطلب دور مدرب')}
+                </button>
+                {coachState.note && (
+                  <p className="muted" role="status" style={{ fontSize: 12, margin: '8px 0 0' }}>
+                    {coachState.note}
+                  </p>
+                )}
+                {coachState.error && (
+                  <p role="alert" style={{ fontSize: 12, margin: '8px 0 0', color: 'var(--hard)' }}>
+                    {coachState.error}
+                  </p>
+                )}
               </div>
             )}
 
