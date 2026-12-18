@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
 import { myRowSummary } from '../lib/scoreboardSummary.js';
@@ -11,7 +11,7 @@ import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../li
 import { emptyContestView } from '../lib/contestEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
-import { pickContest } from '../lib/contestPick.js';
+import { pickContest, contestSlugFromSearch } from '../lib/contestPick.js';
 import { langProps } from '../lib/langTag.js';
 import { feedState } from '../lib/contestFeed.js';
 import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
@@ -75,7 +75,30 @@ export default function LiveContest() {
   const t = useT();
   const lang = useLanguage();
   const reduceMotion = useReducedMotion();
-  const [chosenSlug, setChosenSlug] = useState(null);
+  // المسابقة اللي في اللينك (?contest=<slug>) هي اللي تتفتح — اللينك اللي
+  // الطالب بيبعته لازم يوصل لنفس المسابقة، مش للجارية.
+  const [params, setParams] = useSearchParams();
+  const urlSlug = contestSlugFromSearch(params);
+  const [chosenSlug, setChosenSlug] = useState(urlSlug);
+
+  // اختيار مسابقة بيحدّث اللينك كمان، فاللينك اللي في الشريط يتنسخ ويتشارك.
+  const selectContest = useCallback(
+    (slug) => {
+      setChosenSlug(slug ?? null);
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (slug) next.set('contest', slug);
+        else next.delete('contest');
+        return next;
+      }, { replace: true });
+    },
+    [setParams],
+  );
+
+  // المستخدم رجع/تقدّم في المتصفح: نتبع اللينك.
+  useEffect(() => {
+    setChosenSlug((prev) => (prev === urlSlug ? prev : urlSlug));
+  }, [urlSlug]);
   const { data: contestList } = useResource(() => listContests().catch(() => ({ items: [] })), {
     pollMs: 60000,
   });
@@ -128,7 +151,7 @@ export default function LiveContest() {
                 <button
                   type="button"
                   className="btn btn--primary btn--sm"
-                  onClick={() => setChosenSlug(emptyView.contest.id)}
+                  onClick={() => selectContest(emptyView.contest.id)}
                 >
                   {t('شوف لوحة نتايجها')}
                 </button>
@@ -223,7 +246,7 @@ export default function LiveContest() {
                 role="tab"
                 aria-selected={c.slug === activeSlug}
                 className={`chip${c.slug === activeSlug ? ' chip--active' : ''}`}
-                onClick={() => setChosenSlug(c.slug)}
+                onClick={() => selectContest(c.slug)}
                 layout={!reduceMotion}
                 transition={{ layout: { type: 'spring', stiffness: 420, damping: 34 } }}
               >

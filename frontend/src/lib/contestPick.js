@@ -44,3 +44,19 @@ export function pickContest(items, now = Date.now(), slugOverride = null) {
 
   return list[0];
 }
+
+/**
+ * المسابقة المطلوبة من اللينك: /contest?contest=<slug>.
+ *
+ * اللينك اللي الطالب بيبعته لزميله لازم يفتح نفس المسابقة. قبل كده الصفحة
+ * كانت بتتجاهل الـquery وبتفتح الجارية (أو الجاية)، فاللينك كان بيودّي لمكان
+ * تاني. بنقبل string أو URLSearchParams، وبنتجاهل أي قيمة فاضية.
+ */
+export function contestSlugFromSearch(search) {
+  const params = typeof search === 'string' || search === null || search === undefined
+    ? new URLSearchParams(search ?? '')
+    : search;
+  const raw = params.get ? params.get('contest') : null;
+  const slug = typeof raw === 'string' ? raw.trim() : '';
+  return slug || null;
+}

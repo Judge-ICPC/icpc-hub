@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickContest } from './contestPick.js';
+import { pickContest, contestSlugFromSearch } from './contestPick.js';
 
 const NOW = Date.parse('2026-12-17T00:00:00Z');
 const contest = (slug, startHours, endHours) => ({
@@ -58,4 +58,17 @@ test('بيشتغل مع أسماء الحقول اللي الصفحة بتستخ
 
 test('عناصر مش أوبجكت بتتطنّش', () => {
   assert.equal(pickContest([null, 'x', soon], NOW).slug, 'soon');
+});
+
+test('لينك المسابقة: ?contest=<slug> بيتقرأ صح والقيم الفاضية بتتجاهل', () => {
+  assert.equal(contestSlugFromSearch('?contest=cairo-trial-3'), 'cairo-trial-3');
+  assert.equal(contestSlugFromSearch('contest=cairo-trial-3&x=1'), 'cairo-trial-3');
+  assert.equal(contestSlugFromSearch('?contest=%20cairo%20'), 'cairo');
+  assert.equal(contestSlugFromSearch('?contest='), null);
+  assert.equal(contestSlugFromSearch('?contest=%20%20'), null);
+  assert.equal(contestSlugFromSearch(''), null);
+  assert.equal(contestSlugFromSearch(null), null);
+  assert.equal(contestSlugFromSearch(undefined), null);
+  assert.equal(contestSlugFromSearch(new URLSearchParams('contest=abc')), 'abc');
+  assert.equal(contestSlugFromSearch(new URLSearchParams('')), null);
 });
