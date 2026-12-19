@@ -33,7 +33,7 @@ export default {
   'الوقت المتبقي': 'Time left',
   'من {n} دقيقة': 'of {n} minutes',
   'لوحة النتائج': 'Scoreboard',
-  'الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · الـ scoreboard بيتجمّد في آخر {n} دقيقة':
+  'الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · بيتجمّد في آخر {n} دقيقة':
     'Ranked by problems solved, then total penalty · the scoreboard freezes for the last {n} minutes',
   'مجمّد': 'Frozen',
   'يتجمّد عند {time}': 'Freezes at {time}',
