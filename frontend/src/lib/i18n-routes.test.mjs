@@ -113,7 +113,7 @@ test('مفيش مجموعة في طبقة الهيكل زيادة عن اللز�
 });
 
 test('كل صفحة مجموعاتها في layers.js مطابقة للي بتستخدمه فعلًا', () => {
-  const pages = sources.filter((f) => path.relative(SRC, f).startsWith('pages/'));
+  const pages = sources.filter((f) => path.relative(SRC, f).startsWith('pages' + path.sep));
   const problems = [];
   for (const page of pages) {
     const name = path.basename(page, '.jsx');

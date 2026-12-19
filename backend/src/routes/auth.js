@@ -27,7 +27,7 @@ import {
 import { createMailer } from '../lib/mailer.js';
 import { forgotPasswordSchema, loginSchema, parse, profileUpdateSchema, refreshSchema, registerSchema, resetPasswordSchema } from '../lib/validate.js';
 import { validateAvatarInput } from '../lib/avatar.js';
-import { badRequest, conflict, tooMany, unauthorized, unavailable } from '../lib/errors.js';
+import { badRequest, conflict, forbidden, tooMany, unauthorized, unavailable } from '../lib/errors.js';
 import { cleanText, clientIp } from '../lib/sanitize.js';
 import { log, securityEvent } from '../lib/logger.js';
 import { credentialsCheckFor, sessionIssuerFor } from '../lib/passwordCheck.js';
@@ -450,11 +450,17 @@ authRouter.patch('/me', requireAuth, teamActionLimiter, async (req, res, next) =
       updates.avatar_url = check.value;
     }
 
+    // الدور مايتغيّرش من الملف الشخصي: القرار في profileRole.js، ولو الطلب
+    // بيغيّر الدور فعلاً بنرفضه بدل ما نعدّله. المسار المسموح: coach-request
+    // (طلب) + PATCH /api/admin/users/:id/role (موافقة أدمن).
     if (body.role !== undefined) {
-      if (req.user.role === 'admin') {
-        throw badRequest('تغيير دور الأدمن بيتم من لوحة الإدارة بس');
-      }
-      updates.role = body.role;
+      const decision = profileRoleDecision({
+        currentRole: req.user.role,
+        requestedRole: body.role,
+        isAdmin: req.user.role === 'admin',
+      });
+      if (!decision.ok) throw forbidden(decision.message);
+      if (decision.apply) updates.role = body.role;
     }
 
     if (Object.keys(updates).length === 0) {
