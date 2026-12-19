@@ -602,6 +602,8 @@ export default function Profile() {
 
       <div className="two-col">
         <div className="stack">
+          <CodeforcesConnect />
+
           <div className="card">
             <div className="card__head">
               <div>
@@ -670,6 +672,37 @@ export default function Profile() {
               })}
             </div>
           </div>
+
+          <div className="card">
+            <div className="card__head">
+              <div>
+                <div className="card__title">{t('خطة الأسبوع')}</div>
+                <div className="card__hint">{t('أهداف محسوبة من تسليماتك الفعلية')}</div>
+              </div>
+              <span className="badge badge--muted" style={{ marginInlineStart: 'auto' }}>
+                {t('{a} من {b}', { a: doneGoals, b: weeklyPlan.length })}
+              </span>
+            </div>
+            <div className="card__body">
+              {weeklyPlan.map((w) => (
+                <div className="topic-row" key={w.title} style={{ gridTemplateColumns: '1fr 92px 48px' }}>
+                  <span
+                    className="topic-row__name"
+                    style={{ fontFamily: 'var(--font-ar)', direction: 'rtl', textAlign: 'start' }}
+                  >
+                    {t(w.title)}
+                  </span>
+                  <div className="bar">
+                    <div
+                      className={`bar__fill ${w.value === 100 ? '' : 'bar__fill--medium'}`}
+                      style={{ width: `${w.value}%` }}
+                    />
+                  </div>
+                  <span className="topic-row__pct">{w.done}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="stack">
@@ -729,38 +762,6 @@ export default function Profile() {
             </div>
           </div>
 
-          <CodeforcesConnect />
-
-          <div className="card">
-            <div className="card__head">
-              <div>
-                <div className="card__title">{t('خطة الأسبوع')}</div>
-                <div className="card__hint">{t('أهداف محسوبة من تسليماتك الفعلية')}</div>
-              </div>
-              <span className="badge badge--muted" style={{ marginInlineStart: 'auto' }}>
-                {t('{a} من {b}', { a: doneGoals, b: weeklyPlan.length })}
-              </span>
-            </div>
-            <div className="card__body">
-              {weeklyPlan.map((w) => (
-                <div className="topic-row" key={w.title} style={{ gridTemplateColumns: '1fr 92px 48px' }}>
-                  <span
-                    className="topic-row__name"
-                    style={{ fontFamily: 'var(--font-ar)', direction: 'rtl', textAlign: 'start' }}
-                  >
-                    {t(w.title)}
-                  </span>
-                  <div className="bar">
-                    <div
-                      className={`bar__fill ${w.value === 100 ? '' : 'bar__fill--medium'}`}
-                      style={{ width: `${w.value}%` }}
-                    />
-                  </div>
-                  <span className="topic-row__pct">{w.done}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
