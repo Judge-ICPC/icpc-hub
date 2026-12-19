@@ -36,6 +36,8 @@ test('صفحات الفريق والمبارزة: خطأ الشبكة بيوصل
     'مش قادرين نلغي المسابقة',
     'جرّب تحديث الصفحة بعد لحظة.',
     'الطلب ما نجحش. جرّب تاني.',
+    'مش قادر أفتح التحدي دلوقتي. جرّب تاني.',
+    'مش قادر أدخل التحدي دلوقتي.',
   ];
   for (const fallback of fallbacks) {
     assert.equal(friendlyError(new Error('Failed to fetch'), fallback), fallback);
