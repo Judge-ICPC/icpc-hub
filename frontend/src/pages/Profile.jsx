@@ -39,6 +39,11 @@ import { useT } from '../i18n/index.js';
 
 const iconMap = { star: IconStar, flame: IconFlame, bolt: IconBolt, target: IconTarget };
 
+const hasMetaValue = (v) => {
+  const s = String(v ?? '').trim();
+  return Boolean(s && s !== '—' && s !== '-');
+};
+
 const dayColor = (v) => {
   const map = [
     'rgba(var(--tint),0.05)',
@@ -242,6 +247,22 @@ export default function Profile() {
 
   // الاسم ممكن يكون فاضي (حساب لسه ماكتبش اسمه) — النص البديل بيتحوّل مع اللغة.
   const displayName = user.name || t('مستخدم');
+  const cleanHandle = String(user.handle ?? '').replace(/^@+/, '');
+  const metaItems = [
+    hasMetaValue(user.university) ? <span key="university">{t(user.university)}</span> : null,
+    hasMetaValue(user.faculty) ? <span key="faculty">{t(user.faculty)}</span> : null,
+    hasMetaValue(user.team) ? (
+      <span key="team" className="row" style={{ gap: 6 }}>
+        <IconUsers width={13} height={13} />
+        {t(user.team)}
+      </span>
+    ) : null,
+    hasMetaValue(user.joined) ? (
+      <span key="joined">
+        {t('انضم')} {t(user.joined)}
+      </span>
+    ) : null,
+  ].filter(Boolean);
   const totalActive = activityGrid.flat().filter((v) => v > 0).length;
   const doneGoals = weeklyPlan.filter((w) => w.value >= 100).length;
 
@@ -249,7 +270,7 @@ export default function Profile() {
     <AppShell title={t('ملفي الشخصي')} crumb="ملفي الشخصي">
       <div className="profile-head">
         <UserAvatar src={user.avatarUrl} name={displayName} size="lg" />
-        <div>
+        <div className="profile-head__main">
           <div className="row" style={{ gap: 10 }}>
             <h1 className="profile-head__name">{displayName}</h1>
             <span className="badge badge--live">{t(user.role)}</span>
@@ -258,6 +279,22 @@ export default function Profile() {
                 @{user.handle}
               </span>
             )}
+          </div>
+          {metaItems.length > 0 && (
+            <div className="profile-head__meta">
+              {metaItems.flatMap((item, i) =>
+                i === 0
+                  ? [item]
+                  : [
+                      <span key={`sep-${i}`} aria-hidden="true">
+                        ·
+                      </span>,
+                      item,
+                    ],
+              )}
+            </div>
+          )}
+          <div className="profile-head__actions">
             <button
               type="button"
               className="btn btn--secondary btn--sm"
@@ -265,35 +302,19 @@ export default function Profile() {
             >
               {editing ? t('إغلاق') : t('تعديل البيانات')}
             </button>
-          </div>
-          {shareProfile && (
-            <div className="profile-share">
-              <code className="profile-share__link" dir="ltr">
-                {shareProfile}
-              </code>
-              <button className="btn btn--ghost btn--sm" type="button" onClick={onCopyProfile}>
-                {copiedProfile ? t('اتنسخ ✓') : t('انسخ لينك بروفايلك')}
-              </button>
-              <Link className="btn btn--ghost btn--sm" to={`/u/${encodeURIComponent(String(user.handle ?? '').replace(/^@+/, ''))}`}>
-                {t('افتح بروفايلك العام')}
-              </Link>
-            </div>
-          )}
-          <div className="profile-head__meta">
-            <span>{t(user.university)}</span>
-            {user.faculty && (
-              <>
-                <span>·</span>
-                <span>{t(user.faculty)}</span>
-              </>
+            {shareProfile && (
+              <div className="profile-share">
+                <code className="profile-share__link" dir="ltr" title={shareProfile}>
+                  /u/{cleanHandle}
+                </code>
+                <button className="btn btn--ghost btn--sm" type="button" onClick={onCopyProfile}>
+                  {copiedProfile ? t('اتنسخ ✓') : t('انسخ لينك بروفايلك')}
+                </button>
+                <Link className="btn btn--ghost btn--sm" to={`/u/${encodeURIComponent(cleanHandle)}`}>
+                  {t('افتح بروفايلك العام')}
+                </Link>
+              </div>
             )}
-            <span>·</span>
-            <span className="row" style={{ gap: 6 }}>
-              <IconUsers width={13} height={13} />
-              {t(user.team)}
-            </span>
-            <span>·</span>
-            <span>{t('انضم')} {t(user.joined)}</span>
           </div>
         </div>
 
