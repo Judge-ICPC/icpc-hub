@@ -1,0 +1,93 @@
+/* تبويب Team Chemistry داخل CF Lab (Wave 4). */
+.chemistry__optin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.chemistry__pillars {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chemistry__pillar-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 190px) 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.chemistry__track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(127, 140, 160, 0.18);
+  overflow: hidden;
+}
+
+.chemistry__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.chemistry__fill--weak {
+  background: var(--hard);
+}
+
+.chemistry__fill--mid {
+  background: var(--warn);
+}
+
+.chemistry__partners {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.chemistry__partner {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.chemistry__partner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chemistry__handle {
+  font-weight: 800;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.chemistry__handle:hover {
+  text-decoration: underline;
+}
+
+.chemistry__meta {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.chemistry__chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.chemistry__trio {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}

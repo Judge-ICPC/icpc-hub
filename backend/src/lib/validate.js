@@ -197,7 +197,8 @@ const contestFields = {
   name: z.string().trim().min(3).max(200),
   start_time: isoDate,
   end_time: isoDate,
-  freeze_minutes: z.coerce.number().int().min(0).max(1440),
+  // نافذة تجميد ICPC: من ٠ لحد ١٨٠ دقيقة (نفس قيد الداتابيز في 0018).
+  freeze_minutes: z.coerce.number().int().min(0).max(180),
   is_public: z.boolean(),
 };
 
@@ -270,4 +271,47 @@ export const teamContestSchema = z.strictObject({
     .array(z.string().uuid())
     .min(1, 'اختار مسألة واحدة على الأقل')
     .max(12, 'مسابقة الفريق 12 مسألة كحد أقصى'),
+});
+
+/* ============ Codeforces الرسمي (Wave 1) ============ */
+
+/** بدء تحقق الـhandle: handle واحد بس، وصيغته بتتفصل في العميل الرسمي. */
+export const cfVerifyStartSchema = z.strictObject({
+  handle: z.string().trim().min(1).max(64),
+});
+
+/** إكمال التحقق: معرّف التحدي من رد البدء بس. */
+export const cfVerifyCompleteSchema = z.strictObject({
+  challengeId: z.string().uuid(),
+});
+
+/** المزامنة: مفيش أي حقل — أي زيادة بتترفض. */
+export const cfEmptySchema = z.strictObject({});
+
+/* ============ Wave 4: Relay + Team Chemistry ============ */
+
+/** بدء جلسة Relay: المسابقة والفريق اللي هيتداول الكيبورد بتاعهم. */
+export const relayStartSchema = z.strictObject({
+  contestId: z.string().uuid(),
+  teamId: z.string().uuid(),
+});
+
+/** تسليم الكيبورد لزميل في نفس الفريق. */
+export const relayHandoffSchema = z.strictObject({
+  toUserId: z.string().uuid(),
+});
+
+/**
+ * تحديث الـ scratchpad المشترك مع قفل تفاؤلي: العميل بيبعت النسخة
+ * اللي شافها (expectedVersion) والسرير بيكتب بس لو لسه محدش كتب
+ * بعدها — 20KB حد أقصى للنص.
+ */
+export const relayScratchpadSchema = z.strictObject({
+  scratchpad: z.string().max(20_000),
+  expectedVersion: z.coerce.number().int().min(1),
+});
+
+/** تبديل ظهور المستخدم في Team Chemistry (opt-in صريح). */
+export const teamChemistryOptInSchema = z.strictObject({
+  openForTeam: z.boolean(),
 });

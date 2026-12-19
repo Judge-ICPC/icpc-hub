@@ -1,5 +1,7 @@
 // الملف الشخصي
 export default {
+  'وصلت المزامنة لحد ٢٠٠٠ تسليم. لم يتقدم المؤشر لأن هناك تسليمات أقدم لم تُفحص بعد.':
+    'Sync reached the 2,000-submission limit. The cursor stayed put because older submissions remain unchecked.',
   'انسخ لينك بروفايلك': 'Copy your profile link',
   'افتح بروفايلك العام': 'Open your public profile',
   'جاري تحميل الملف الشخصي…': 'Loading profile…',
@@ -118,6 +120,23 @@ export default {
     'We sent a new confirmation message. Check your inbox (and spam).',
   'مش قادر أبعت الرسالة دلوقتي. جرّب تاني بعد شوية أو كلّم الأدمن.':
     "I can't send the message right now. Try again in a bit, or ask the admin.",
+  'ربط حساب Codeforces': 'Connect Codeforces',
+  'وثّق إن الـhandle بتاعك فعلًا عن طريق تسليم CE على مسألة 4A': 'Prove the handle is yours with a compilation-error submission on problem 4A',
+  'اكتب الـhandle بتاعك على Codeforces': 'Enter your Codeforces handle',
+  'ابدأ التحقق': 'Start verification',
+  'خطوة ٢: سلّم أي كود على المسألة دي هيطلع Compilation Error': 'Step 2: submit any code on this problem that fails compilation',
+  'أو افتح المسألة الرسمية': 'Open the official problem',
+  'تحقق دلوقتي': 'Verify now',
+  'التحدي انتهى — ابدأ واحد جديد': 'Challenge expired — start a new one',
+  'تم التحقق من حسابك': 'Account verified',
+  'مزامنة دلوقتي': 'Sync now',
+  'آخر مزامنة': 'Last synced',
+  'فك الارتباط': 'Unlink',
+  'متأكد؟ فك الارتباط نهائيًا': 'Sure? Unlink permanently',
+  'مسائل محلولة على Codeforces': 'Problems solved on Codeforces',
+  'تسليمات متزامنة': 'Synced submissions',
+  'مزامنة جديدة بعد {s} ثانية': 'Next sync in {s}s',
+  'جرّب تاني بعد شوية': 'Try again in a bit',
   'دور المدرب': 'Coach role',
   'بتدرّب فريق؟ ابعت طلب دور مدرب — الأدمن بيراجعه، وبعد الموافقة تفتح لك لوحة المدرب.': 'Coaching a team? Request the coach role — an admin reviews it, and the coach dashboard opens once approved.',
   'اطلب دور مدرب': 'Request the coach role',
