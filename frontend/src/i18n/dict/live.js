@@ -36,6 +36,10 @@ export default {
   'الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · الـ scoreboard بيتجمّد في آخر {n} دقيقة':
     'Ranked by problems solved, then total penalty · the scoreboard freezes for the last {n} minutes',
   'مجمّد': 'Frozen',
+  'لوحة النتائج مجمّدة': 'Scoreboard Frozen',
+  'شغّل حسم ICPC': 'Launch ICPC Resolver',
+  'بنحمّل الحسم…': 'Loading the resolver…',
+  'مسألة {c}: {n} محاولات مجمّدة لسه ما اتحسمتش': 'Problem {c}: {n} frozen attempts not revealed yet',
   'يتجمّد عند {time}': 'Freezes at {time}',
   'الفريق': 'Team',
   'محلولة': 'Solved',

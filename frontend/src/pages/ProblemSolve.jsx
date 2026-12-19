@@ -9,6 +9,8 @@ import NotFound from '../components/NotFound';
 import { languages } from '../lib/languages.js';
 import DifficultyBadge from '../components/DifficultyBadge';
 import ProblemDiscussion from '../components/ProblemDiscussion';
+import PreSubmitLinter from '../components/PreSubmitLinter';
+import TeamRelayPanel from '../components/TeamRelayPanel';
 import StudyResources from '../components/StudyResources';
 import NextSteps from '../components/NextSteps';
 import '../styles/community.css';
@@ -182,12 +184,16 @@ export default function ProblemSolve() {
   const [runError, setRunError] = useState(null);
   const [saveState, setSaveState] = useState('saved');
   const [focusMode, setFocusMode] = useState(false);
+  // قفل 1-PC Relay: زميل ماسك الكيبورد في جلسة فريقه — المحرر
+  // والتسليم مقفولين لحد ما الكيبورد يوصلك (TeamRelayPanel بيبثّ).
+  const [relayLocked, setRelayLocked] = useState(false);
 
   // لازم تكون ثابتة الهوية: المحرر بيعيد ضبط نفسه كل مرة تتغير فيها هوية
   // الـonChange، وده كان بيخلي اللصق يتقطع أثناء الكتابة.
   const handleCodeChange = useCallback((value) => {
+    if (relayLocked) return;
     setCodes((prev) => ({ ...prev, [language]: value }));
-  }, [language]);
+  }, [language, relayLocked]);
 
   const problemSlug = problem?.slug;
   useEffect(() => {
@@ -294,7 +300,7 @@ export default function ProblemSolve() {
     : 0;
 
   const submit = async () => {
-    if (!problem || judging) return;
+    if (!problem || judging || relayLocked) return;
     if (!contestReady) {
       setSubmitError(t('مش قادر أتأكد من المسابقة. ارجع لصفحة المسابقة وافتح المسألة منها.'));
       return;
@@ -404,7 +410,7 @@ export default function ProblemSolve() {
   };
 
   const run = async () => {
-    if (!problem || running || judging) return;
+    if (!problem || running || judging || relayLocked) return;
     if (!currentUser()) {
       setRunError(t('سجّل دخولك الأول عشان تجرّب الكود'));
       if (consoleTab === 'verdict') setConsoleTab('samples');
@@ -749,6 +755,9 @@ export default function ProblemSolve() {
 
         {/* مساحة الشغل */}
         <div className="workspace">
+          {contestCtx?.id && (
+            <TeamRelayPanel contestId={contestCtx.id} userId={signedInUser?.id} onLockChange={setRelayLocked} />
+          )}
           <div className="editor-card">
             <div className="editor-bar">
               <select
@@ -790,7 +799,7 @@ export default function ProblemSolve() {
                       className="btn btn--ghost btn--sm"
                       type="button"
                       onClick={run}
-                      disabled={judging || running}
+                      disabled={judging || running || relayLocked}
                       title={t('تشغيل على العينات (Ctrl+Enter)')}
                     >
                       {running ? <span className="spinner" /> : <IconPlay width={14} height={14} />}
@@ -801,7 +810,7 @@ export default function ProblemSolve() {
                       className="btn btn--primary btn--sm"
                       type="button"
                       onClick={submit}
-                      disabled={judging}
+                      disabled={judging || relayLocked}
                       title={t('تسليم رسمي (Ctrl+Shift+Enter)')}
                     >
                       <IconSend width={14} height={14} />
@@ -841,8 +850,9 @@ export default function ProblemSolve() {
                 onChange={handleCodeChange}
                 language={language}
                 height={focusMode ? '64vh' : '440px'}
-                onRun={currentUser() ? run : undefined}
-                onSubmit={currentUser() ? submit : undefined}
+                readOnly={relayLocked}
+                onRun={currentUser() && !relayLocked ? run : undefined}
+                onSubmit={currentUser() && !relayLocked ? submit : undefined}
               />
             </Suspense>
             ) : (
@@ -859,6 +869,7 @@ export default function ProblemSolve() {
                 <span>{t('بنحمّل المحرر…')}</span>
               </div>
             )}
+            <PreSubmitLinter code={code} language={language} />
           </div>
 
           <div className={`console ${consoleTab === 'verdict' && verdict?.label === 'Accepted' ? 'console--ok' : ''}`}>

@@ -2117,6 +2117,14 @@ html[data-vt='lang']::view-transition-new(root) {
   color: var(--hard);
 }
 
+/* خلية مجمدة أثناء نافذة التجميد: الحكم لسه مستخبي والحسم بعد النهاية. */
+.cell--frozen {
+  background: rgba(245, 178, 66, 0.16);
+  border-color: rgba(245, 178, 66, 0.45);
+  border-style: dashed;
+  color: var(--warn);
+}
+
 .cell--first {
   background: var(--accent);
   border-color: var(--accent);
@@ -2896,6 +2904,40 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   font-size: 11px;
   color: var(--muted-2);
   text-align: center;
+}
+
+/* كارت ربط Codeforces في البروفايل */
+.cf-connect__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.cf-connect__url {
+  direction: ltr;
+  unicode-bidi: embed;
+  word-break: break-all;
+}
+
+.cf-connect__error {
+  color: var(--hard);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-top: 10px;
+}
+
+.cf-connect__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.cf-connect__countdown {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================

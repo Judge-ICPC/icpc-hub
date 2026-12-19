@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
-import { listContests, getContest, getScoreboard, getContestFeed, myTeam } from '../lib/endpoints.js';
+import { listContests, getContest, getScoreboard, getContestFeed, getContestResolver, myTeam } from '../lib/endpoints.js';
+import ContestResolver from '../components/ContestResolver';
 import { myRowSummary } from '../lib/scoreboardSummary.js';
 import { boardState } from '../lib/boardState.js';
 import { freshnessLabel } from '../lib/freshness.js';
@@ -130,6 +131,25 @@ export default function LiveContest() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // حسم الترتيب ICPC Resolver: الـ payload بييجي مرة واحدة من
+  // السيرفر (خطوات كشف التسليمات المجمدة)، والعرض بيتم في
+  // ContestResolver. الزرار بيظهر بس في المسابقات اللي خلصت
+  // وعندها تسليمات مجمدة فعلًا (hasFrozenEvents من الـ scoreboard).
+  const [resolverPayload, setResolverPayload] = useState(null);
+  const [resolverBusy, setResolverBusy] = useState(false);
+  const openResolver = useCallback(async (ref) => {
+    if (!ref || resolverBusy) return;
+    setResolverBusy(true);
+    try {
+      setResolverPayload(await getContestResolver(ref));
+    } catch {
+      setResolverPayload(null);
+    } finally {
+      setResolverBusy(false);
+    }
+  }, [resolverBusy]);
+  useEffect(() => { setResolverPayload(null); }, [chosenSlug]);
 
   if (!contest) {
     return (
@@ -340,6 +360,16 @@ export default function LiveContest() {
                 {t('تسليماتي في المسابقة دي')}
               </Link>
             )}
+            {contest.hasFrozenEvents && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => openResolver(contest.slug ?? contest.id)}
+                disabled={resolverBusy}
+              >
+                {resolverBusy ? t('بنحمّل الحسم…') : t('شغّل حسم ICPC')}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -382,7 +412,7 @@ export default function LiveContest() {
           })()}
           <span className={`badge ${contest.frozen ? 'badge--warn' : 'badge--muted'}`}>
             {contest.frozen
-              ? t('مجمّد')
+              ? t('لوحة النتائج مجمّدة')
               : freezeAt
                 ? t('يتجمّد عند {time}', { time: t(freezeAt) })
                 : t('من غير تجميد')}
@@ -481,9 +511,20 @@ export default function LiveContest() {
                     const label =
                       state.kind === 'solved'
                         ? t('مسألة {c}: محلولة عند {time}', { c, time: state.time ?? '' })
-                        : state.kind === 'tried'
-                          ? t('مسألة {c}: {n} محاولات من غير حل', { c, n: state.attempts })
-                          : t('مسألة {c}: ماتفتحتش', { c });
+                        : state.kind === 'frozen'
+                          ? t('مسألة {c}: {n} محاولات مجمّدة لسه ما اتحسمتش', { c, n: state.frozenAttempts })
+                          : state.kind === 'tried'
+                            ? t('مسألة {c}: {n} محاولات من غير حل', { c, n: state.attempts })
+                            : t('مسألة {c}: ماتفتحتش', { c });
+                    if (state.kind === 'frozen') {
+                      return (
+                        <td key={c}>
+                          <span className="cell cell--frozen" aria-label={label} title={label}>
+                            {cellText(state)}
+                          </span>
+                        </td>
+                      );
+                    }
                     if (state.kind === 'untried') {
                       return (
                         <td key={`${c}-${i}`}>
@@ -514,6 +555,10 @@ export default function LiveContest() {
           </table>
         </div>
       </div>
+
+      {resolverPayload && (
+        <ContestResolver payload={resolverPayload} onClose={() => setResolverPayload(null)} />
+      )}
 
       <div className="two-col">
         <div className="card">
