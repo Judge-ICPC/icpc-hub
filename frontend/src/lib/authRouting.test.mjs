@@ -107,7 +107,7 @@ test('Bug 2+3: الراوتر بيحمي / و/login بحارس ضيوف، وبا
 });
 
 test('Bug 4: صفحة الدخول بتحوّل بعد الباسورد وOAuth لنفس postLoginPath', () => {
-  assert.match(loginSource, /import \{ postLoginPath \} from '\.\.\/lib\/authRouting\.js';/);
+  assert.match(loginSource, /import \{ [^}]*postLoginPath[^}]*\} from '\.\.\/lib\/authRouting\.js';/);
   assert.match(loginSource, /navigate\(postLoginPath\(user, searchParams\.get\('next'\), \{ fresh \}\), \{ replace: true \}\)/);
   assert.doesNotMatch(loginSource, /landingPathFor/);
   // مسار OAuth (الخادم بيرجع /login?oauth_code=...) لسه بيتم بنفس الأداة:
@@ -135,4 +135,37 @@ test('Bug 1: روابط التنقّل نفسها من غير تكرار في م
   assert.equal(new Set(allNav).size, allNav.length, 'NAV_LINKS فيها مسار مكرر');
   const publicNavTos = [...publicShellSource.matchAll(/to: '(\/[^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(publicNavTos, [...new Set(publicNavTos)], 'PUBLIC_NAV_LINKS فيها مسار مكرر');
+});
+
+test('علامة الحساب الجديد: بتتقرا، بتخلص بعد دقيقة، وبتتمسح بعد الوصول', async () => {
+  const { markFreshLanding, freshLandingPath, clearFreshLanding, FRESH_LANDING_TTL_MS } = await import('./authRouting.js');
+  const store = new Map();
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  const t0 = 1_000_000;
+  assert.equal(freshLandingPath(storage, t0), null, 'من غير علامة: مفيش وجهة');
+  markFreshLanding(storage, '/start', t0);
+  assert.equal(freshLandingPath(storage, t0 + 1000), '/start');
+  assert.equal(freshLandingPath(storage, t0 + FRESH_LANDING_TTL_MS + 1), null, 'بعد الدقيقة بتخلص');
+  clearFreshLanding(storage);
+  assert.equal(freshLandingPath(storage, t0 + 1000), null, 'بعد الوصول بتتمسح');
+});
+
+test('علامة الحساب الجديد: مدخلات بايظة أو تخزين مقفول مابيكسرش الصفحة', async () => {
+  const { markFreshLanding, freshLandingPath, clearFreshLanding } = await import('./authRouting.js');
+  const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
+  assert.doesNotThrow(() => markFreshLanding(broken, '/start'));
+  assert.equal(freshLandingPath(broken), null);
+  assert.doesNotThrow(() => clearFreshLanding(broken));
+  assert.equal(markFreshLanding(null, '/start'), undefined);
+  assert.equal(freshLandingPath(null), null);
+
+  const store = new Map([['icpc.freshLanding', 'مش JSON']]);
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  assert.equal(freshLandingPath(storage), null, 'JSON بايظ = مفيش وجهة');
+  markFreshLanding(storage, '//evil.example', Date.now());
+  assert.equal(freshLandingPath(storage), null, 'مسار مش داخلي مابيتقبلش');
 });
