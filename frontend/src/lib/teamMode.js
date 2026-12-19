@@ -143,3 +143,30 @@ export function countdownParts(contest, now = new Date()) {
   if (hours >= 1) return { unit: 'hours', days: 0, hours, minutes };
   return { unit: 'minutes', days: 0, hours: 0, minutes };
 }
+
+/**
+ * أمثلة حقيقية لخلية اللوحة — للشرح اللي تحت عنوان لوحة النتائج.
+ *
+ * اللجنة (والطالب الجديد) بيشوفوا خلية `01:23` أو `−2` ومش عارفين معناها.
+ * الشرح بيتولّد من نفس دالة الرسم (`boardCellText`) عشان ما يختلفش عنها لو
+ * الصيغة اتغيرت يوم من الأيام.
+ */
+export function boardLegendSamples() {
+  return {
+    solved: boardCellText({ status: 'solved', minutes: 83, attempts: 1 }),
+    tried: boardCellText({ status: 'tried', attempts: 2 }),
+    empty: boardCellText({ status: 'none', attempts: 0 }),
+  };
+}
+
+/**
+ * حالة قائمة مسابقات الفريق من نتيجة الطلب.
+ *
+ * «مش في فريق» بقت تيجي كرد عادي (team: null) بدل 404، لكن أي نشر قديم لسه
+ * بيرجّع 404 — الاتنين معناهم نفس الحاجة، والصفحة بتعرض بطاقة الانضمام.
+ */
+export function listPhase({ loading = false, error = null, team = null } = {}) {
+  if (loading) return 'loading';
+  if (error) return error.status === 404 && !team ? 'no-team' : 'error';
+  return team ? 'ready' : 'no-team';
+}

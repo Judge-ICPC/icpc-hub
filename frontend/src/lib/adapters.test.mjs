@@ -691,3 +691,24 @@ test('activityGridFrom: شبكة فاضية من غير تسليمات', () => {
   assert.equal(grid.length, 20);
   assert.equal(grid.flat().every((v) => v === 0), true);
 });
+
+test('problemFromApiDetail reads expected_output too (current API shape)', () => {
+  const p = problemFromApiDetail({
+    ...problemDetail,
+    samples: [{ input: '5 6', expected_output: '11' }],
+  });
+  assert.equal(p.statement.samples[0].output, '11');
+});
+
+test('teamFromApi بينقل handle العضو (لوحته بتفتح بروفايله العام)', () => {
+  const data = teamFromApi({
+    team: { id: 't1', name: 'Cairo Falcons' },
+    viewer_role: 'coach',
+    members: [
+      { id: 'u1', name: 'Sara', handle: 'sara', solved: 3 },
+      { id: 'u2', name: 'Omar', solved: 1 },
+    ],
+  });
+  assert.equal(data.members[0].handle, 'sara');
+  assert.equal(data.members[1].handle, null);
+});

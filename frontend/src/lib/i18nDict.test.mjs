@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import './i18n-en-setup.mjs';
 import { dictionaryLoaded, dictionaryVersion, loadRouteDict, needsEnglishDict, translate } from '../i18n/index.js';
 
 test('القاموس بيتطلب للإنجليزي بس', () => {

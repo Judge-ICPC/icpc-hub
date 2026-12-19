@@ -131,3 +131,8 @@
   color: var(--accent, #2ee6a8);
   font-weight: 600;
 }
+
+/* السهم مرسوم للاتجاه العربي (شمال) وبيقلب مع اتجاه الصفحة. */
+html[dir='ltr'] .lp-next__link svg {
+  transform: scaleX(-1);
+}

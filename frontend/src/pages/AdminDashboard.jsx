@@ -5,6 +5,7 @@ import Stat from '../components/Stat';
 import { useT } from '../i18n/index.js';
 import { IconCheck, IconEye, IconLock, IconPlus, IconShield } from '../components/Icons';
 import { recheckNotice } from '../lib/adminQueue.js';
+import { fmtNum } from '../lib/num.js';
 import { adminCreateContest, adminGetProblem, adminListContests, adminListProblems, adminListUsers, adminSetContestProblems, adminSetUserRole, adminVerifyUserEmail, adminUpdateContest, adminUpdateProblem, adminJudgePending, recheckSubmission } from '../lib/endpoints.js';
 import { currentUser } from '../lib/session.js';
 import {
@@ -259,10 +260,10 @@ export default function AdminDashboard() {
       )}
 
       <div className="stat-row">
-        <Stat label={t('كل المسائل')} value={loading ? '—' : String(totals.problems ?? problems.items.length)} hint={<span>{t('منها مسودات')}</span>} icon={<IconShield width={14} height={14} />} />
-        <Stat label={t('منشورة')} value={loading ? '—' : String(totals.published ?? 0)} hint={<span>{t('ظاهرة للطلاب')}</span>} icon={<IconCheck width={14} height={14} />} />
-        <Stat label={t('مسودات')} value={loading ? '—' : String(totals.drafts ?? 0)} hint={<span>{t('مخفية لحد النشر')}</span>} icon={<IconEye width={14} height={14} />} />
-        <Stat label={t('تستات')} value={loading ? '—' : String(totals.tests ?? 0)} hint={<span>{t('في كل المسائل')}</span>} icon={<IconPlus width={14} height={14} />} />
+        <Stat label={t('كل المسائل')} value={loading ? '—' : fmtNum(totals.problems ?? problems.items.length)} hint={<span>{t('منها مسودات')}</span>} icon={<IconShield width={14} height={14} />} />
+        <Stat label={t('منشورة')} value={loading ? '—' : fmtNum(totals.published ?? 0)} hint={<span>{t('ظاهرة للطلاب')}</span>} icon={<IconCheck width={14} height={14} />} />
+        <Stat label={t('مسودات')} value={loading ? '—' : fmtNum(totals.drafts ?? 0)} hint={<span>{t('مخفية لحد النشر')}</span>} icon={<IconEye width={14} height={14} />} />
+        <Stat label={t('تستات')} value={loading ? '—' : fmtNum(totals.tests ?? 0)} hint={<span>{t('في كل المسائل')}</span>} icon={<IconPlus width={14} height={14} />} />
       </div>
 
       <div className="admin-tabs" role="tablist" aria-label={t('أقسام لوحة الإدارة')}>
