@@ -477,3 +477,19 @@ export const getCfLabContests = () => api.get('/api/codeforces/analytics/contest
 export const getCfLabAutopsy = (contestId, mode = '') => api.get(
   '/api/codeforces/analytics/autopsy/' + encodeURIComponent(contestId) + (mode ? '?mode=' + encodeURIComponent(mode) : ''),
 );
+
+// Team Chemistry (Wave 4) — شركاء بيكملوا نقاط ضعفك (opt-in بس)
+export const getTeamChemistry = () => api.get('/api/codeforces/team-chemistry');
+export const setTeamChemistryOptIn = (openForTeam) =>
+  api.patch('/api/codeforces/team-chemistry/opt-in', { openForTeam });
+
+/* ============ وضع 1-PC Team Relay ============ */
+
+export const startRelaySession = (contestId, teamId) => api.post('/api/relay/start', { contestId, teamId });
+export const getRelaySession = (sessionId) => api.get(`/api/relay/${encodeURIComponent(sessionId)}`);
+export const requestRelayKeyboard = (sessionId) => api.post(`/api/relay/${encodeURIComponent(sessionId)}/request`, {});
+export const handoffRelayKeyboard = (sessionId, toUserId) =>
+  api.post(`/api/relay/${encodeURIComponent(sessionId)}/handoff`, { toUserId });
+export const updateRelayScratchpad = (sessionId, scratchpad, expectedVersion) =>
+  api.patch(`/api/relay/${encodeURIComponent(sessionId)}/scratchpad`, { scratchpad, expectedVersion });
+export const endRelaySession = (sessionId) => api.post(`/api/relay/${encodeURIComponent(sessionId)}/end`, {});

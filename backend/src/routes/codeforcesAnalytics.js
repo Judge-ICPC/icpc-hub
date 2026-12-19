@@ -5,6 +5,8 @@ import { badRequest } from '../lib/errors.js';
 import {
   abandonmentGraveyard, contestAutopsy, participatedContests, waPatternDna,
 } from '../lib/cfAnalytics.js';
+import { parse, teamChemistryOptInSchema } from '../lib/validate.js';
+import { buildChemistryReport } from '../lib/teamChemistry.js';
 
 const COLUMNS = 'cf_submission_id, contest_id, problem_index, problem_name, problem_rating, tags, verdict, passed_test_count, participant_type, creation_time_seconds';
 const MODES = ['CONTESTANT', 'VIRTUAL'];
@@ -80,6 +82,81 @@ export function createCodeforcesAnalyticsRouter({ dbClient, authMiddleware }) {
     if (!report) return res.status(404).json({ error: 'contest_not_found' });
     return res.json(report);
   }));
+
+  return router;
+}
+
+/* ==========================================================================
+ * Team Chemistry (Wave 4) — شركاء بيكملوا نقاط ضعفك، بالـ opt-in بس.
+ * بيتركب على /api/codeforces/team-chemistry من codeforces.js.
+ * نفس عقد التحليلات: حساب موثّق مطلوب، و404 cf_not_linked من غيره.
+ * ========================================================================== */
+
+export function createTeamChemistryRouter({ dbClient, authMiddleware }) {
+  const router = Router();
+  router.use(authMiddleware);
+  router.use((_req, res, next) => { markNoStore(res); next(); });
+
+  async function accountFor(userId) {
+    const { data, error } = await dbClient.from('cf_accounts')
+      .select('user_id, handle, rating, rank, verified_at, open_for_team').eq('user_id', userId).maybeSingle();
+    if (error) throw error;
+    return data?.verified_at ? data : null;
+  }
+
+  router.patch('/opt-in', async (req, res, next) => {
+    try {
+      const { openForTeam } = parse(teamChemistryOptInSchema, req.body ?? {});
+      const account = await accountFor(req.user.id);
+      if (!account) return res.status(404).json({ error: 'cf_not_linked' });
+
+      const { error } = await dbClient
+        .from('cf_accounts')
+        .update({ open_for_team: openForTeam })
+        .eq('user_id', req.user.id);
+      if (error) throw error;
+
+      return res.json({ openForTeam });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.get('/', async (req, res, next) => {
+    try {
+      const me = await accountFor(req.user.id);
+      if (!me) return res.status(404).json({ error: 'cf_not_linked' });
+
+      // المرشحون: موثّقين + فاتحين نفسهم صراحة + مش أنا. الحساب
+      // بيعدي بـ eq على open_for_team، والتحقق من verified_at
+      // بيحصل في JS (نفس فلتر buildChemistryReport الدفاعي).
+      const { data: optIns, error: oErr } = await dbClient
+        .from('cf_accounts')
+        .select('user_id, handle, rating, rank, verified_at, open_for_team')
+        .eq('open_for_team', true)
+        .neq('user_id', req.user.id);
+      if (oErr) throw oErr;
+      const candidates = (optIns ?? []).filter((a) => a.verified_at);
+
+      const userIds = [req.user.id, ...candidates.map((a) => a.user_id)];
+      const { data: solved, error: sErr } = await dbClient
+        .from('cf_submissions')
+        .select('user_id, contest_id, problem_index, tags, verdict')
+        .eq('verdict', 'OK')
+        .in('user_id', userIds);
+      if (sErr) throw sErr;
+
+      const submissionsByUser = new Map(userIds.map((id) => [id, []]));
+      for (const row of solved ?? []) {
+        if (!submissionsByUser.has(row.user_id)) submissionsByUser.set(row.user_id, []);
+        submissionsByUser.get(row.user_id).push(row);
+      }
+
+      return res.json(buildChemistryReport({ me, candidateAccounts: candidates, submissionsByUser }));
+    } catch (error) {
+      return next(error);
+    }
+  });
 
   return router;
 }

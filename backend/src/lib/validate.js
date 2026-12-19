@@ -287,3 +287,31 @@ export const cfVerifyCompleteSchema = z.strictObject({
 
 /** المزامنة: مفيش أي حقل — أي زيادة بتترفض. */
 export const cfEmptySchema = z.strictObject({});
+
+/* ============ Wave 4: Relay + Team Chemistry ============ */
+
+/** بدء جلسة Relay: المسابقة والفريق اللي هيتداول الكيبورد بتاعهم. */
+export const relayStartSchema = z.strictObject({
+  contestId: z.string().uuid(),
+  teamId: z.string().uuid(),
+});
+
+/** تسليم الكيبورد لزميل في نفس الفريق. */
+export const relayHandoffSchema = z.strictObject({
+  toUserId: z.string().uuid(),
+});
+
+/**
+ * تحديث الـ scratchpad المشترك مع قفل تفاؤلي: العميل بيبعت النسخة
+ * اللي شافها (expectedVersion) والسرير بيكتب بس لو لسه محدش كتب
+ * بعدها — 20KB حد أقصى للنص.
+ */
+export const relayScratchpadSchema = z.strictObject({
+  scratchpad: z.string().max(20_000),
+  expectedVersion: z.coerce.number().int().min(1),
+});
+
+/** تبديل ظهور المستخدم في Team Chemistry (opt-in صريح). */
+export const teamChemistryOptInSchema = z.strictObject({
+  openForTeam: z.boolean(),
+});

@@ -1,3 +1,4 @@
+import './i18n-en-setup.mjs';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';

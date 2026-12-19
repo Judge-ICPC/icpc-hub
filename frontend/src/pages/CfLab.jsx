@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AppShell from '../components/AppShell';
 import { AutopsyPanel, CfLabConnectionState, DnaPanel, GraveyardPanel } from '../components/CfLabPanels';
+import TeamChemistryPanel from '../components/TeamChemistryPanel';
 import {
   getCodeforcesMe, getCfLabAutopsy, getCfLabContests, getCfLabDna, getCfLabGraveyard,
 } from '../lib/endpoints.js';
@@ -106,6 +107,7 @@ export default function CfLab() {
                 </>
               )}
             </section>
+            <TeamChemistryPanel />
           </>
         )}
       </div>

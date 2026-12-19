@@ -34,6 +34,7 @@ import { adminRouter } from './routes/admin.js';
 import { internalRouter } from './routes/internal.js';
 import { analysisRouter } from './routes/analysis.js';
 import { codeforcesRouter, codeforcesOfficialRouter } from './routes/codeforces.js';
+import { relayRouter } from './routes/relay.js';
 
 /**
  * الميثودز المسموحة في CORS. لازم تشمل كل ميثود بيستخدمها العميل فعلاً،
@@ -248,6 +249,8 @@ app.use('/api/codeforces', codeforcesOfficialRouter);
   app.use('/api/teams', teamContestsRouter);
   app.use('/api/teams', teamsRouter);
   app.use('/api/duels', duelsRouter);
+  // وضع 1-PC Relay: جلسات تداول الكيبورد لفريق في مسابقة.
+  app.use('/api/relay', relayRouter);
   app.use('/api/reviews', reviewsRouter);
   app.use('/api/community', communityRouter);
   app.use('/api/leaderboard', leaderboardRouter);
