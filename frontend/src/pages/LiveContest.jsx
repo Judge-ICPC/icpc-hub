@@ -12,6 +12,7 @@ import { boardLegendSamples } from '../lib/teamMode.js';
 import { contestBoardHref } from '../lib/contestContext.js';
 import { absoluteUrl } from '../lib/shareLink.js';
 import { emptyContestView } from '../lib/contestEmpty.js';
+import { boardEmptyView } from '../lib/boardEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
 import { pickContest, contestSlugFromSearch } from '../lib/contestPick.js';
@@ -445,19 +446,28 @@ export default function LiveContest() {
                   </td>
                 </tr>
               )}
-              {contest.rows.length === 0 && (
-                <tr>
-                  <td colSpan={contest.problems.length + 4} style={{ color: 'var(--muted)', textAlign: 'center' }}>
-                    {contest.boardState === 'failed'
-                      ? t('مش قادر أجيب لوحة النتائج دلوقتي — جرّب تحديث الصفحة بعد شوية.')
-                      : contest.boardState === 'guest'
-                      ? t('سجّل الدخول عشان تشوف لوحة النتائج والترتيب.')
-                      : notStarted
-                        ? t('الترتيب بيظهر أول ما المسابقة تبدأ.')
-                        : t('مفيش فرق مسجّلة في المحاكاة دي لسه — أول تسليم هيظهر هنا.')}
-                  </td>
-                </tr>
-              )}
+              {contest.rows.length === 0 && (() => {
+                // القرار في boardEmpty.js عشان يتختبر برّه الـ JSX: مين اللي يشوف
+                // إيه، وهل فيه زرار يوديه على أول مسألة ولا لأ.
+                const empty = boardEmptyView({
+                  boardState: contest.boardState,
+                  notStarted,
+                  firstSlug: contest.problemList.find((p) => p.slug)?.slug ?? null,
+                  contestSlug: contest.slug,
+                });
+                return (
+                  <tr>
+                    <td colSpan={contest.problems.length + 4} style={{ color: 'var(--muted)', textAlign: 'center' }}>
+                      {t(empty.message)}
+                      {empty.cta && (
+                        <Link className="btn btn--secondary btn--sm" to={empty.cta.to} style={{ marginInlineStart: 10 }}>
+                          {t(empty.cta.label)}
+                        </Link>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })()}
               {contest.rows.map((r) => (
                 <tr key={r.team} className={r.me ? 'scoreboard__me' : ''}>
                   <td className={`scoreboard__rank ${r.rank <= 3 ? 'scoreboard__rank--top' : ''}`}>{r.rank}</td>
