@@ -597,7 +597,7 @@ export default function Profile() {
               )}
               {topicProgress.map((row) => (
                 <div className="topic-row" key={row.topic}>
-                  <span className="topic-row__name">{row.topic}</span>
+                  <span className="topic-row__name">{t(row.topic)}</span>
                   <div className="bar">
                     <div
                       className={`bar__fill ${
