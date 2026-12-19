@@ -9,6 +9,7 @@
  */
 
 import { safeNextPath, workspaceHomeFor } from './safeNext.js';
+import { afterRegisterPath } from './roles.js';
 
 export const SIGNED_OUT = 'signed-out';
 export const HYDRATING = 'hydrating';
@@ -34,9 +35,12 @@ export function sessionPhase(session) {
  * رابط خارجي، '/'، أو مسار مصادقة) بترجع للصفحة الرئيسية للعمل — مش /profile.
  * تُستدعى بمستخدم الجلسة الجديدة مباشرة، مش بالجلسة المخزّنة.
  */
-export function postLoginPath(user, next) {
+export function postLoginPath(user, next, { fresh = false } = {}) {
   const target = safeNextPath(next);
   if (target && target !== '/') return target;
+  // حساب لسه اتعمل: «ابدأ من هنا» بدل البيت الرئيسي (نفس قرار main
+  // في goToApp بنسخة fresh) — بس الـ next الصالح لسه بيكسب.
+  if (fresh) return afterRegisterPath(user?.role);
   return workspaceHomeFor(user?.role);
 }
 

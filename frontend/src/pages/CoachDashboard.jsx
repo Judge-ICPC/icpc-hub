@@ -4,6 +4,7 @@ import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import Sparkline from '../components/Sparkline';
 import { teamFromApi, cairoTimeLabel } from '../lib/adapters.js';
+import { publicProfileUrl } from '../lib/profileShare.js';
 import { createTeam, deleteTeam, joinTeam, myTeam } from '../lib/endpoints.js';
 import {
   canDeleteTeamFromUi,
@@ -15,7 +16,7 @@ import {
 } from '../lib/teams.js';
 import { useResource } from '../lib/hooks.js';
 import { IconAlert, IconUsers, IconCheck, IconClock, IconTarget } from '../components/Icons';
-import { useT } from '../i18n/index.js';
+import { useLanguage, useT } from '../i18n/index.js';
 import { currentUser, getSession } from '../lib/session.js';
 import '../styles/coach-analytics.css';
 import { motion, useReducedMotion } from 'motion/react';
@@ -203,8 +204,10 @@ function InviteCodeChip({ code }) {
   );
 }
 
-function activityDaysFor(members, weeklyActivity) {
-  const byDate = new Map();
+// أسماء الأيام بالإنجليزي أطول من الأعمدة الضيقة، فبناخد أول 3 حروف.
+const shortDay = (label, lang) => (lang === 'en' ? label.slice(0, 3) : label);
+
+function activityDaysFor(members, weeklyActivity) {  const byDate = new Map();
   for (const member of members) {
     for (const day of member.timeline ?? []) {
       if (!day.date) continue;
@@ -229,6 +232,8 @@ function activityDaysFor(members, weeklyActivity) {
 
 function ActivityPillChart({ days }) {
   const t = useT();
+  const lang = useLanguage();
+  const dayLabel = (day) => shortDay(t(day.day), lang);
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(null);
   const maxCount = Math.max(1, ...days.map((day) => day.attempts ?? day.solved ?? 0));
@@ -261,7 +266,7 @@ function ActivityPillChart({ days }) {
                   style={{ height: `${Math.max(count > 0 ? 10 : 3, (count / maxCount) * 100)}%` }}
                 />
               </span>
-              <span className="activity-pill__label">{t(day.day)}</span>
+              <span className="activity-pill__label" title={t(day.day)}>{dayLabel(day)}</span>
             </button>
             {active === index && (
               <div className="activity-pill__tooltip" role="tooltip">
@@ -379,6 +384,7 @@ function TeamDangerZone({ team, onDeleted }) {
 
 export default function CoachDashboard() {
   const t = useT();
+  const lang = useLanguage();
   const { data, loading, error, reload } = useResource(loadTeam);
 
   const [memberId, setMemberId] = useState(null);
@@ -436,7 +442,28 @@ export default function CoachDashboard() {
     (acc, d) => ({ attempts: acc.attempts + d.attempts, accepted: acc.accepted + d.accepted }),
     { attempts: 0, accepted: 0 },
   );
-  const weakTopics = topicStats.slice(0, 5);
+  // topicStats بتيجي من السيرفر لما يكون فيه محاولات مسجلة. لو لسه مفيش،
+  // بنستنتج الأضعف من إتقان الأعضاء نفسه بدل ما الكارت يفضل فاضي بالغلط.
+  const weakTopics = topicStats.length
+    ? topicStats.slice(0, 5)
+    : topics
+        .map((topic) => {
+          const masteryOf = (m) => Number(m.mastery?.[topic] ?? 0);
+          const attempted = members.filter((m) => masteryOf(m) > 0);
+          const mastery = Math.round(
+            members.reduce((sum, m) => sum + masteryOf(m), 0) / Math.max(members.length, 1),
+          );
+          return {
+            topic,
+            mastery,
+            membersUnder60: attempted.filter((m) => masteryOf(m) < 60).length,
+            membersAttempted: attempted.length,
+            attempts: null,
+          };
+        })
+        .filter((tp) => tp.membersAttempted > 0)
+        .sort((a, b) => a.mastery - b.mastery)
+        .slice(0, 5);
   const averageAcceptance = members.length
     ? Math.round(members.reduce((sum, member) => sum + (Number(member.acceptance) || 0), 0) / members.length)
     : 0;
@@ -721,6 +748,13 @@ export default function CoachDashboard() {
 
             {activeMember && (
               <>
+                {activeMember.handle && (
+                  <p className="ct-member-link">
+                    <Link to={publicProfileUrl(activeMember.handle)} className="btn btn--ghost btn--sm">
+                      {t('افتح بروفايل {name} العام', { name: t(activeMember.name) })}
+                    </Link>
+                  </p>
+                )}
                 <div className="ct-strip">
                   {activeTimeline.map((d) => {
                     const h = Math.round((d.attempts / maxAttempts) * 100);
@@ -731,7 +765,7 @@ export default function CoachDashboard() {
                           <div className="ct-bar__ok" style={{ height: `${ok}%` }} />
                         </div>
                         <span className="ct-col__num num">{d.attempts || ''}</span>
-                        <span className="ct-col__label">{t(d.day)}</span>
+                        <span className="ct-col__label">{shortDay(t(d.day), lang)}</span>
                       </div>
                     );
                   })}
@@ -787,8 +821,12 @@ export default function CoachDashboard() {
                   </div>
                   <div className="wt-row__meta">
                     {t('{n} من {m} أعضاء تحت 60%', { n: tp.membersUnder60, m: tp.membersAttempted })}
-                    {' · '}
-                    {t('محاولات: {n}', { n: tp.attempts })}
+                    {tp.attempts != null && (
+                      <>
+                        {' · '}
+                        {t('محاولات: {n}', { n: tp.attempts })}
+                      </>
+                    )}
                   </div>
                 </div>
               ))}

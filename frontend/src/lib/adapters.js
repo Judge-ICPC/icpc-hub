@@ -358,7 +358,8 @@ export function problemFromApiDetail(p, lang = 'ar') {
   const notes = sampleNotes(sections[heading('أمثلة', 'Examples')] ?? '', heading('شرح', 'Explanation'));
   const samples = (p.samples ?? []).map((s, i) => ({
     input: s.input,
-    output: s.output,
+    // الـ API بيرجّع expected_output، وبعض المسارات القديمة كانت بترجّع output.
+    output: s.output ?? s.expected_output,
     note: (en ? s.explanation_en : s.explanation_ar) || notes[i] || '',
   }));
   const constraints = en ? p.constraints_en : p.constraints;
@@ -575,6 +576,9 @@ export function teamFromApi(data) {
     return {
       id: m.id,
       name: m.name,
+      // الـhandle بييجي من السيرفر (users.handle) — من غيره المدرب مايقدرش
+      // يفتح البروفايل العام للعضو من لوحته.
+      handle: m.handle ?? null,
       initials: initials(m.name),
       solved: m.solved ?? 0,
       acceptance: m.acceptance ?? 0,

@@ -190,6 +190,10 @@
   color: var(--accent);
   font-size: 12.5px;
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .pr-open:hover {
@@ -435,4 +439,9 @@
 
 .pr-history__chart .pr-note {
   margin: 0;
+}
+
+/* السهم مرسوم للاتجاه العربي (شمال) وبيقلب مع اتجاه الصفحة. */
+html[dir='ltr'] .pr-open svg {
+  transform: scaleX(-1);
 }

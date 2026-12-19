@@ -1,7 +1,7 @@
 // نسيت كلمة المرور / تعيين كلمة مرور جديدة
 export default {
   'نسيت كلمة المرور؟': 'Forgot your password?',
-  'هنرجّعك': 'we will get you back',
+  'هنرجّعك': 'We will get you back',
   'لحسابك في خطوتين: الإيميل، وبعدها كلمة مرور جديدة.':
     'to your account in two steps: your email, then a new password.',
   'استعادة كلمة المرور': 'Reset your password',
@@ -14,8 +14,8 @@ export default {
   'ابعت رابط الاستعادة': 'Send the reset link',
   'رجوع لتسجيل الدخول': 'Back to sign in',
   'كلمة مرور جديدة': 'A new password',
-  'واحدة': 'one',
-  'وبترجع تكمل من المكان اللي وقفت عنده.': 'and you pick up where you left off.',
+  'واحدة': 'is all you need',
+  'وبترجع تكمل من المكان اللي وقفت عنده.': 'to pick up where you left off.',
   'حدد كلمة مرور جديدة': 'Set a new password',
   '10 حروف على الأقل، ومن غير مسافات.': 'At least 10 characters, no spaces.',
   'الرابط ده مش صالح أو انتهت صلاحيته. اطلب رابط جديد من صفحة نسيت كلمة المرور.':

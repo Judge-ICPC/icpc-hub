@@ -30,3 +30,17 @@ export function isAdmin(role) {
 export function landingPathFor(role) {
   return workspaceHomeFor(role);
 }
+
+/**
+ * فين الطالب الجديد يروح بعد التسجيل.
+ *
+ * بعد التسجيل كان بيتبعت على ملفه الشخصي: صفحة أرقامها كلها أصفار (صفر
+ * مسائل، صفر تسليمات) ومفيش فيها أي خطوة جاية. صفحة «ابدأ من هنا» هي اللي
+ * بتختار المستوى وتطلّع أول ٣ مسائل، فدي البداية الصح لحساب لسه اتعمل.
+ * الأدوار التانية بتفضل على مسارها المعتاد.
+ */
+export function afterRegisterPath(role) {
+  if (isAdmin(role)) return '/admin';
+  if (role === 'coach') return '/coach';
+  return '/start';
+}

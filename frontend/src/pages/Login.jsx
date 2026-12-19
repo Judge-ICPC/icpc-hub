@@ -189,8 +189,8 @@ export default function Login() {
         : null,
   );
 
-  const goToApp = (user) => {
-    navigate(postLoginPath(user, searchParams.get('next')), { replace: true });
+  const goToApp = (user, { fresh = false } = {}) => {
+    navigate(postLoginPath(user, searchParams.get('next'), { fresh }), { replace: true });
   };
 
   // رابط تأكيد الإيميل بيرجع بتوكنات جاهزة في الهاش (`type=signup`)، فبنستخدمها
@@ -341,7 +341,7 @@ export default function Login() {
         return;
       }
 
-      goToApp(result.user);
+      goToApp(result.user, { fresh: true });
     } catch (err) {
       // إيميل مش متأكد: بنقول له يعمل إيه بدل «الإيميل أو الباسورد غلط».
       if (err?.code === 'email_not_confirmed') {

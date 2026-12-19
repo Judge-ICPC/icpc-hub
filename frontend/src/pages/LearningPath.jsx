@@ -5,6 +5,7 @@ import { getLearningPath } from '../lib/endpoints.js';
 import { useResource } from '../lib/hooks.js';
 import { normalisePath, topicStatus } from '../lib/learningPath.js';
 import { difficultyAr } from '../lib/uiMaps.js';
+import { fmtNum } from '../lib/num.js';
 import { IconTarget, IconBolt, IconArrow, IconTrophy } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import '../styles/path.css';
@@ -75,7 +76,7 @@ export default function LearningPath() {
           <section className="lp-overall" aria-labelledby="lp-overall-title">
             <h2 className="lp-h2" id="lp-overall-title">
               <IconTrophy width={17} height={17} />
-              {t('حليت {s} من {n} مسألة', { s: path.solved, n: path.total })}
+              {t('حليت {s} من {n} مسألة', { s: fmtNum(path.solved), n: fmtNum(path.total) })}
             </h2>
             <div className="lp-bar" role="img" aria-label={t('{p}% مكتمل', { p: path.percent })}>
               <span className="lp-bar__fill" style={{ width: `${path.percent}%` }} />
@@ -126,7 +127,7 @@ export default function LearningPath() {
                     <div className="lp-topic__head">
                       <span className="lp-topic__name">{row.topic}</span>
                       <span className="lp-topic__num">
-                        {t('{s} من {n}', { s: row.solved, n: row.total })}
+                        {t('{s} من {n}', { s: fmtNum(row.solved), n: fmtNum(row.total) })}
                       </span>
                     </div>
                     <div className="lp-bar lp-bar--sm">

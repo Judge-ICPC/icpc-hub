@@ -8,6 +8,9 @@ import { freshnessLabel } from '../lib/freshness.js';
 import { cellState, cellText } from '../lib/scoreboardCells.js';
 import { getSession } from '../lib/session.js';
 import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../lib/adapters.js';
+import { boardLegendSamples } from '../lib/teamMode.js';
+import { contestBoardHref } from '../lib/contestContext.js';
+import { absoluteUrl } from '../lib/shareLink.js';
 import { emptyContestView } from '../lib/contestEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
@@ -77,6 +80,8 @@ export default function LiveContest() {
   const reduceMotion = useReducedMotion();
   // المسابقة اللي في اللينك (?contest=<slug>) هي اللي تتفتح — اللينك اللي
   // الطالب بيبعته لازم يوصل لنفس المسابقة، مش للجارية.
+  // لينك المسابقة المطلق — يتنسخ ويتشيّر (اللينك بيفتح نفس المسابقة بعد #136).
+  const [copiedContest, setCopiedContest] = useState(false);
   const [params, setParams] = useSearchParams();
   const urlSlug = contestSlugFromSearch(params);
   const [chosenSlug, setChosenSlug] = useState(urlSlug);
@@ -192,6 +197,7 @@ export default function LiveContest() {
   const s = left % 60;
 
   const freezeMinutes = Math.max(0, Math.round(contest.durationMinutes - contest.freezeAfterMinutes));
+  const legend = boardLegendSamples();
   // ساعة الحيط اللي التجميد بيبدأ عندها (مش المدة من بداية المسابقة).
   const freezeAt = freezeClock({ endAt: contest.endAt, freezeMinutes });
   // حالة الـfeed: «لحظي» وقت المسابقة، «مجمّد» أثناء التجميد (السيرفر بيخفي
@@ -357,6 +363,13 @@ export default function LiveContest() {
                 ? t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · الـ scoreboard بيتجمّد في آخر {n} دقيقة', { n: freezeMinutes })
                 : t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · مفيش تجميد في المسابقة دي')}
             </div>
+            <div className="card__hint board-legend">
+              <span className="num" dir="ltr">{legend.solved}</span>
+              <span>{t('= اتحلت في الوقت ده')}</span>
+              <span className="num" dir="ltr">{legend.tried}</span>
+              <span>{t('= محاولات غلط من غير حل')}</span>
+              <span>{t('· الخلية الفاضية = لسه مااتحلتش')}</span>
+            </div>
           </div>
           {(() => {
             const fresh = freshnessLabel(loadedAt.current, now);
@@ -374,6 +387,26 @@ export default function LiveContest() {
                 ? t('يتجمّد عند {time}', { time: t(freezeAt) })
                 : t('من غير تجميد')}
           </span>
+          {contest.slug && (
+            <button
+              className="btn btn--ghost btn--sm"
+              type="button"
+              onClick={async () => {
+                const url = absoluteUrl(
+                  contestBoardHref(contest.slug),
+                  typeof window !== 'undefined' ? window.location.origin : '',
+                );
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setCopiedContest(true);
+                } catch {
+                  setCopiedContest(false);
+                }
+              }}
+            >
+              {copiedContest ? t('اتنسخ ✓') : t('انسخ لينك المسابقة')}
+            </button>
+          )}
         </div>
         {(() => {
           const mine = myRowSummary(contest.rows ?? []);
@@ -397,8 +430,8 @@ export default function LiveContest() {
                 <th scope="col">{t('الفريق')}</th>
                 <th scope="col">{t('محلولة')}</th>
                 <th scope="col">{t('جزاء')}</th>
-                {contest.problems.map((c) => (
-                  <th key={c} scope="col" style={{ fontFamily: 'var(--font-display)' }}>
+                {contest.problems.map((c, i) => (
+                  <th key={`${c}-${i}`} scope="col" style={{ fontFamily: 'var(--font-display)' }}>
                     {t('مسألة {c}', { c })}
                   </th>
                 ))}
@@ -443,7 +476,7 @@ export default function LiveContest() {
                   <td className="num" style={{ color: 'var(--muted)' }}>
                     <NumberTicker value={r.penalty} />
                   </td>
-                  {contest.problems.map((c) => {
+                  {contest.problems.map((c, i) => {
                     const state = cellState(c, r.cells[c]);
                     const label =
                       state.kind === 'solved'
@@ -453,7 +486,7 @@ export default function LiveContest() {
                           : t('مسألة {c}: ماتفتحتش', { c });
                     if (state.kind === 'untried') {
                       return (
-                        <td key={c}>
+                        <td key={`${c}-${i}`}>
                           <span className="cell" aria-label={label} title={label}>
                             {cellText(state)}
                           </span>
@@ -468,7 +501,7 @@ export default function LiveContest() {
                           : 'cell cell--solved'
                         : 'cell cell--tried';
                     return (
-                      <td key={c}>
+                      <td key={`${c}-${i}`}>
                         <span className={cls} aria-label={label} title={label}>
                           {cellText(state)}
                         </span>
@@ -529,7 +562,7 @@ export default function LiveContest() {
           </div>
           <div className="card__body">
             <div className="feed">
-              {contest.problemList.map((p) => {
+              {contest.problemList.map((p, i) => {
                 const body = (
                   <>
                     <span className="cell cell--solved" style={{ minWidth: 28, width: 28, height: 24, fontSize: 11 }}>
@@ -560,7 +593,7 @@ export default function LiveContest() {
                 // مسألة من غير slug (بيانات قديمة) تفضل نص زي ما هي.
                 return p.slug ? (
                   <Link
-                    key={p.code}
+                    key={`${p.code}-${i}`}
                     className="feed__row"
                     style={{ alignItems: 'flex-start' }}
                     to={problemLinkInContest(p.slug, contest.slug)}
@@ -568,7 +601,7 @@ export default function LiveContest() {
                     {body}
                   </Link>
                 ) : (
-                  <div className="feed__row" key={p.code} style={{ alignItems: 'flex-start' }}>
+                  <div className="feed__row" key={`${p.code}-${i}`} style={{ alignItems: 'flex-start' }}>
                     {body}
                   </div>
                 );

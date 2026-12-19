@@ -64,6 +64,14 @@ test('Bug 4: ?next صالح ومتظبّط صراحة بيتحترم، والب�
   }
 });
 
+test('Bug 4: حساب جديد (fresh) بيروح «ابدأ من هنا» والـ next الصالح لسه بيكسب', () => {
+  assert.equal(postLoginPath(studentSession.user, null, { fresh: true }), '/start');
+  assert.equal(postLoginPath(coachSession.user, null, { fresh: true }), '/coach');
+  assert.equal(postLoginPath(adminSession.user, null, { fresh: true }), '/admin');
+  assert.equal(postLoginPath(studentSession.user, '/problems', { fresh: true }), '/problems');
+  assert.equal(postLoginPath(studentSession.user, null), '/problems', 'من غير fresh: البيت الرئيسي زي ما هو');
+});
+
 test('Bug 2+3: المستخدم المسجّل على / أو /login بيتحوّل للبيت الرئيسي، والزائر لأ', () => {
   assert.equal(redirectForAuthenticated({ session: studentSession }), '/problems');
   assert.equal(redirectForAuthenticated({ session: coachSession }), '/coach');
@@ -100,7 +108,7 @@ test('Bug 2+3: الراوتر بيحمي / و/login بحارس ضيوف، وبا
 
 test('Bug 4: صفحة الدخول بتحوّل بعد الباسورد وOAuth لنفس postLoginPath', () => {
   assert.match(loginSource, /import \{ postLoginPath \} from '\.\.\/lib\/authRouting\.js';/);
-  assert.match(loginSource, /navigate\(postLoginPath\(user, searchParams\.get\('next'\)\), \{ replace: true \}\)/);
+  assert.match(loginSource, /navigate\(postLoginPath\(user, searchParams\.get\('next'\), \{ fresh \}\), \{ replace: true \}\)/);
   assert.doesNotMatch(loginSource, /landingPathFor/);
   // مسار OAuth (الخادم بيرجع /login?oauth_code=...) لسه بيتم بنفس الأداة:
   assert.match(loginSource, /exchangeOAuthCode\(oauthCode, \{ remember: true \}\)/);
