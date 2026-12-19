@@ -3,6 +3,7 @@
  *
  * الملف ده من غير JSX عشان الاختبارات تستورده مباشرة.
  */
+import { workspaceHomeFor } from './safeNext.js';
 export const ROLES = ['student', 'coach', 'admin'];
 
 export const ROLE_LABELS = {
@@ -20,9 +21,12 @@ export function isAdmin(role) {
   return role === 'admin';
 }
 
-/** فين يروح المستخدم بعد تسجيل الدخول: الأدمن للوحته، والمدرب للوحة فريقه، والطالب لملفه (لوحته الشخصية: تقدمه وآخر تسليماته). */
+/**
+ * فين يروح المستخدم بعد تسجيل الدخول: الصفحة الرئيسية للعمل لكل دور
+ * (نفس workspaceHomeFor المستعمل في روابط «لوحة التحكم»): الأدمن /admin،
+ * المدرب /coach، والطالب بنك المسائل /problems. الملف الشخصي (/profile)
+ * وجهة جانبية من التنقّل مش نقطة الهبوط الافتراضية.
+ */
 export function landingPathFor(role) {
-  if (isAdmin(role)) return '/admin';
-  if (role === 'coach') return '/coach';
-  return '/profile';
+  return workspaceHomeFor(role);
 }

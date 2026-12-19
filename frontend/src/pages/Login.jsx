@@ -28,8 +28,7 @@ import { registerIntro, registerNotice, showResendConfirmation } from '../lib/re
 import { validateLoginForm, validateRegisterForm } from '../lib/registerValidation.js';
 import { EGYPT_UNIVERSITIES } from '../lib/universities.js';
 import { useT } from '../i18n/index.js';
-import { landingPathFor } from '../lib/roles.js';
-import { safeNextPath } from '../lib/safeNext.js';
+import { postLoginPath } from '../lib/authRouting.js';
 import { motion, useReducedMotion } from 'motion/react';
 import { ConstellationCanvas, Magnetic } from '../components/MotionKit';
 
@@ -191,8 +190,7 @@ export default function Login() {
   );
 
   const goToApp = (user) => {
-    const next = safeNextPath(searchParams.get('next'));
-    navigate(next || landingPathFor(user?.role), { replace: true });
+    navigate(postLoginPath(user, searchParams.get('next')), { replace: true });
   };
 
   // رابط تأكيد الإيميل بيرجع بتوكنات جاهزة في الهاش (`type=signup`)، فبنستخدمها
