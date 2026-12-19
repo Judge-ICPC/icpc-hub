@@ -17,6 +17,7 @@ import { problemLinkInContest } from '../lib/contestContext.js';
 import { pickContest, contestSlugFromSearch } from '../lib/contestPick.js';
 import { langProps } from '../lib/langTag.js';
 import { feedState } from '../lib/contestFeed.js';
+import { problemSolvedLine } from '../lib/contestProblemLine.js';
 import { buildContestIcs, downloadIcs, icsFilename } from '../lib/ics.js';
 import { IconCalendar, IconClock, IconUsers, IconTrophy, IconBolt } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
@@ -581,11 +582,20 @@ export default function LiveContest() {
                         )}
                       </div>
                       <div className="feed__text" style={{ fontSize: 11.5, color: 'var(--muted-2)' }}>
-                        {t('حلّها {a} من {b} فرق · أول حل {who}', {
-                          a: p.solvedBy,
-                          b: contest.teams,
-                          who: p.first ? t('{team} عند {time}', { team: p.first.team, time: p.first.time }) : t('لسه مفيش'),
-                        })}
+                        {(() => {
+                          const line = problemSolvedLine({ solvedBy: p.solvedBy, teams: contest.teams });
+                          return t(
+                            line.key,
+                            line.needsFirst
+                              ? {
+                                  ...line.vars,
+                                  who: p.first
+                                    ? t('{team} عند {time}', { team: p.first.team, time: p.first.time })
+                                    : t('لسه مفيش'),
+                                }
+                              : line.vars,
+                          );
+                        })()}
                       </div>
                     </div>
                   </>

@@ -53,6 +53,8 @@ export default {
   'خطأ': 'Wrong',
   'حالة المسائل': 'Problem status',
   'حلّها {a} من {b} فرق · أول حل {who}': 'Solved by {a} of {b} teams · first solve {who}',
+  'لسه مفيش فرق سجّلت في المسابقة دي': 'No teams have joined this contest yet',
+  'لسه محدش حلّها من {b} فرق': 'Nobody has solved it yet, out of {b} teams',
   '{team} عند {time}': '{team} at {time}',
   'لسه مفيش': 'none yet',
   'الأرقام دي محسوبة في السيرفر من التسليمات الفعلية، والواجهة بتحدّث نفسها كل 10 ثواني.':
