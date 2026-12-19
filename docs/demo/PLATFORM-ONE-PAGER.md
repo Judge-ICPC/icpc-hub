@@ -8,7 +8,7 @@
 
 **الوحدات الأربعة:**
 
-1. **بنك المسائل** — ١٠١٠ مسألة منشورة بنصوص كاملة وأمثلة وحدود وتلميحات متدرجة،
+1. **بنك المسائل** — أكتر من ١٠٠٠ مسألة منشورة بنصوص كاملة وأمثلة وحدود وتلميحات متدرجة،
    بفلاتر صعوبة وموضوع وحالة الحل، والبحث في الـ URL عشان اللينك يتشارك.
 2. **التسليم والتصحيح** — محرر كود في المتصفح، تسليم بيتصحح على محرك معزول
    (Docker على host منفصل)، ونتيجة فيها الوقت والذاكرة والتستات، ونقاط بعد
@@ -22,9 +22,10 @@
 المرور، حذف حساب)، والترتيب العام والملف العام، وحدود معدل على المسارات
 الحساسة، وصفحات الشروط والخصوصية، وواجهة عربي/إنجليزي كاملة.
 
-**اللي لسه مش مبني (بصراحة):** محرك التصحيح محتاج host (VPS أو Piston) —
-الكود والتحقق مكتوبين، بس السيرفر العام مش متوصل بمحرك. مفيش إشعارات إيميل،
-ولا مسابقات مجدولة تلقائيًا، ولا كشف غش معروض للطلبة.
+**اللي لسه مش مبني (بصراحة):** مفيش إشعارات إيميل، ولا مسابقات مجدولة
+تلقائيًا، ولا كشف غش معروض للطلبة. محرك التصحيح: السيرفر العام بيعلن
+`judge_backend: judge0` و`judging_enabled: true` في `/api/features` — يعني
+المحرك متوصل؛ جرّب تسليم واحد قبل الديمو وأكد النتيجة بنفسك.
 
 **التقنية:** React + Vite (واجهة)، Express (API)، Supabase (Postgres + Auth)،
 Vercel (استضافة)، محرك تصحيح Docker منفصل بيتكلم HTTP بتوكن.
@@ -37,7 +38,7 @@ member's progress, and a contest runs end to end from the same place.
 
 **The four units.**
 
-1. **Problem bank** — 500 problems with full statements, samples, limits and
+1. **Problem bank** — over 1,000 problems with full statements, samples, limits and
    graduated hints; filters by difficulty, topic and solved state; filters live
    in the URL so a view can be shared.
 2. **Submission and judging** — an in-browser editor, submissions judged on an
@@ -54,11 +55,11 @@ member's progress, and a contest runs end to end from the same place.
 deletion), public leaderboard and public profile, rate limits on sensitive
 routes, terms and privacy pages, and a complete Arabic/English interface.
 
-**Not built yet, stated plainly.** The judge engine needs a host (a VPS
-running the Docker image, or Piston). The client, the contract and the
-verification run are written and committed; the public deployment is not wired
-to an engine yet. There are no email notifications, no automatically scheduled
-contests, and no student-facing plagiarism report.
+**Not built yet, stated plainly.** There are no email notifications, no
+automatically scheduled contests, and no student-facing plagiarism report. On
+the judge engine: the public deployment reports `judge_backend: judge0` and
+`judging_enabled: true` at `/api/features`, so it is wired; submit one solution
+before the demo and confirm the verdict yourself.
 
 **Stack.** React + Vite front end, Express API, Supabase (Postgres + Auth),
 Vercel hosting, and a separate Docker judge service reached over HTTP with a
