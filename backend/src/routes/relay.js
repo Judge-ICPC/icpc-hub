@@ -69,7 +69,10 @@ function isMember(members, userId) {
   return members.some((m) => m.user_id === userId);
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function loadSession(client, sessionId) {
+  if (!UUID_RE.test(String(sessionId ?? ''))) return null;
   const { data, error } = await client
     .from('relay_sessions')
     .select('*')

@@ -23,6 +23,7 @@ import { canAnnounce, canManagePost, postKindFor, publicPost, recentQuestions, s
 
 export const communityRouter = Router();
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SELECT = 'id, kind, problem_id, parent_id, title, body, is_deleted, edited_at, created_at, author:users(id, name, handle, role)';
 
 /** بيرمي 403 لو المسألة مقفولة على المستخدم ده. */
@@ -215,6 +216,7 @@ communityRouter.post('/posts', requireAuth, postLimiter, async (req, res, next) 
 
 communityRouter.patch('/posts/:id', requireAuth, async (req, res, next) => {
   try {
+    if (!UUID_RE.test(String(req.params.id ?? ''))) throw notFound('المنشور مش موجود');
     const body = parse(postPatchSchema, req.body);
     const { data: post } = await db
       .from('posts')
@@ -245,6 +247,7 @@ communityRouter.patch('/posts/:id', requireAuth, async (req, res, next) => {
 
 communityRouter.delete('/posts/:id', requireAuth, async (req, res, next) => {
   try {
+    if (!UUID_RE.test(String(req.params.id ?? ''))) throw notFound('المنشور مش موجود');
     const { data: post } = await db
       .from('posts')
       .select('id, kind, problem_id, author_id, is_deleted')

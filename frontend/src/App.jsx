@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import AdminRoute from './components/AdminRoute';
@@ -101,6 +101,11 @@ function RecoveryRedirect() {
  * الصفحات متاحة من غير تسجيل دخول — ببيانات حقيقية لو الـ API متاح،
  * وبوضع الديمو لو مش متاح.
  */
+function ContestSlugRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/contest?contest=${encodeURIComponent(slug ?? '')}`} replace />;
+}
+
 export default function App() {
   const t = useT();
 
@@ -140,6 +145,7 @@ export default function App() {
       <Route path="/problem/:id" element={<ProblemSolve />} />
       <Route path="/coach" element={<RequireAuth><CoachDashboard /></RequireAuth>} />
       <Route path="/contest" element={<LiveContest />} />
+      <Route path="/contests/:slug" element={<ContestSlugRedirect />} />
       <Route path="/duel" element={<RequireAuth><Duel /></RequireAuth>} />
       <Route path="/duel/:id" element={<RequireAuth><DuelRoom /></RequireAuth>} />
       <Route path="/practice" element={<RequireAuth><Practice /></RequireAuth>} />

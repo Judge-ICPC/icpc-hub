@@ -229,7 +229,7 @@ class MemoryQuery {
     if (this.op === 'insert') {
       const items = Array.isArray(this.payload) ? this.payload : [this.payload];
       const inserted = items.map((item) => {
-        const row = { id: item.id ?? `row-${Math.random().toString(36).slice(2, 10)}`, ...item };
+        const row = { id: item.id ?? crypto.randomUUID(), ...item };
         this.rows().push(row);
         return row;
       });
