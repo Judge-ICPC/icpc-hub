@@ -8,7 +8,7 @@
 
 **الوحدات الأربعة:**
 
-1. **بنك المسائل** — ١٠٤٨ مسألة منشورة بنصوص كاملة وأمثلة وحدود وتلميحات متدرجة،
+1. **بنك المسائل** — أكتر من ١٠٠٠ مسألة منشورة بنصوص كاملة وأمثلة وحدود وتلميحات متدرجة،
    بفلاتر صعوبة وموضوع وحالة الحل، والبحث في الـ URL عشان اللينك يتشارك.
 2. **التسليم والتصحيح** — محرر كود في المتصفح، تسليم بيتصحح على محرك معزول
    (Docker على host منفصل)، ونتيجة فيها الوقت والذاكرة والتستات، ونقاط بعد
@@ -38,7 +38,7 @@ member's progress, and a contest runs end to end from the same place.
 
 **The four units.**
 
-1. **Problem bank** — 1,048 problems with full statements, samples, limits and
+1. **Problem bank** — over 1,000 problems with full statements, samples, limits and
    graduated hints; filters by difficulty, topic and solved state; filters live
    in the URL so a view can be shared.
 2. **Submission and judging** — an in-browser editor, submissions judged on an
