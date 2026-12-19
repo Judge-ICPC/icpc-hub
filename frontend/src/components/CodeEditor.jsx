@@ -5,7 +5,7 @@ import { python } from '@codemirror/lang-python';
 import { java } from '@codemirror/lang-java';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView, keymap } from '@codemirror/view';
-import { Prec } from '@codemirror/state';
+import { EditorState, Prec } from '@codemirror/state';
 
 import { languages as languageMeta } from '../lib/languages.js';
 
@@ -49,7 +49,7 @@ const editorTheme = EditorView.theme({
  * بيعمل mount لمحرر جديد بالكود بتاع اللغة دي، بدل ما المحرر يفضل شايل نص
  * لغة تانية والـvalue يتغيّر تحته.
  */
-export default function CodeEditor({ value, onChange, language = 'cpp', height = '440px', onRun, onSubmit }) {
+export default function CodeEditor({ value, onChange, language = 'cpp', height = '440px', onRun, onSubmit, readOnly = false }) {
   // الاختصارات بتقرا آخر callbacks من refs، فهوية الـextensions ثابتة ومفيش reconfigure مع كل حرف.
   const handlers = useRef({ onRun, onSubmit });
   useEffect(() => {
@@ -59,6 +59,8 @@ export default function CodeEditor({ value, onChange, language = 'cpp', height =
   const extensions = useMemo(
     () => [
       languages[language]?.ext || [],
+      EditorState.readOnly.of(readOnly),
+      EditorView.editable.of(!readOnly),
       editorTheme,
       Prec.highest(
         keymap.of([
@@ -67,7 +69,7 @@ export default function CodeEditor({ value, onChange, language = 'cpp', height =
         ]),
       ),
     ],
-    [language],
+    [language, readOnly],
   );
 
   return (

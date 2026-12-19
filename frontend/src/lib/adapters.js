@@ -462,13 +462,16 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
     me: Boolean(row.me ?? (myTeamId && row.team_id === myTeamId)),
     cells: Object.fromEntries(
       Object.entries(row.cells ?? {})
-        .filter(([, cell]) => cell && cell.status !== 'untried')
+        // خلية «untried» ممكن يكون عليها محاولات مجمدة أثناء نافذة
+        // التجميد — دي لازم توصل للواجهة عشان تترسم «? (N)».
+        .filter(([, cell]) => cell && (cell.status !== 'untried' || cell.frozenAttempts > 0))
         .map(([code, cell]) => [
           code,
           {
             status: cell.status,
             attempts: cell.attempts ?? 0,
             time: cell.status === 'solved' ? cell.display || minutesToClock(cell.time ?? 0) : null,
+            ...(cell.frozenAttempts > 0 ? { frozen: true, frozenAttempts: cell.frozenAttempts } : {}),
           },
         ]),
     ),
@@ -509,6 +512,8 @@ export function contestFromApi({ detail, board, feed, myTeamId }) {
     durationMinutes: Math.round((end - start) / 60000),
     freezeAfterMinutes: Math.max(0, Math.round((end - start) / 60000) - (contest.freeze_minutes ?? 0)),
     frozen: Boolean(board?.frozen),
+    freezeAt: board?.freeze_at ?? null,
+    hasFrozenEvents: Boolean(board?.has_frozen_events),
     // الفلاجز دي بتفرّق بين "مفيش بيانات" و"مش مسجّل" في الحالة الفاضية.
     boardAvailable: Boolean(board),
     feedAvailable: Boolean(feed),

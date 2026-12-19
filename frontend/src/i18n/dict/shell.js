@@ -15,6 +15,7 @@ export default {
   'وضع الفريق': 'Team mode',
   'تدريب الفريق': 'Team training',
   'تحليل بعد المسابقة': 'Team post-mortem',
+  'مختبر Codeforces': 'Codeforces Lab',
   'سجل التسليمات': 'Submission history',
 
   'فتح قائمة التنقل': 'Open navigation menu',

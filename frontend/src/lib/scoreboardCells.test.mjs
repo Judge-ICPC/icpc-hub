@@ -23,3 +23,21 @@ test('حالة الخلية ونصها في لوحة الترتيب', () => {
   assert.equal(cellText({ kind: 'tried', attempts: 2 }), '−2');
   assert.equal(cellText({ kind: 'untried' }), '—');
 });
+
+test('خلية مجمدة أثناء نافذة التجميد بتترسم ? (N)', () => {
+  const state = cellState('B', { status: 'untried', attempts: 0, frozen: true, frozenAttempts: 3 });
+  assert.equal(state.kind, 'frozen');
+  assert.equal(state.frozenAttempts, 3);
+  assert.equal(cellText(state), '? (3)');
+
+  // محاولات ظاهرة قبل التجميد + مجمدة بعدها: التجميد بيكسب
+  const tried = cellState('A', { status: 'tried', attempts: 2, frozen: true, frozenAttempts: 1 });
+  assert.equal(tried.kind, 'frozen');
+  assert.equal(cellText(tried), '? (1)');
+
+  // الخلية المحلولة عمرها ما تبقى مجمدة
+  assert.equal(
+    cellState('A', { status: 'solved', attempts: 1, time: '00:10', frozenAttempts: 2 }).kind,
+    'solved',
+  );
+});

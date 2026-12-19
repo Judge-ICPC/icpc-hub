@@ -1,0 +1,68 @@
+import './i18n-en-setup.mjs';
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
+import { buildResolverPayload } from '../../../backend/src/lib/contestResolver.js';
+import { applyResolverStep, resolverStandings } from './contestResolverState.js';
+
+const payload = buildResolverPayload({
+  contest: {
+    id: 'round', title: 'Final Round', startsAt: '2026-01-01T10:00:00Z',
+    endsAt: '2026-01-01T12:00:00Z', freezeMinutes: 30, problems: ['A', 'B'],
+  },
+  participants: [{ key: 'alpha', displayName: 'Alpha' }, { key: 'beta', displayName: 'Beta' }],
+  submissions: [
+    { participantKey: 'alpha', problemIndex: 'A', verdict: 'accepted', createdAt: '2026-01-01T10:20:00Z' },
+    { participantKey: 'beta', problemIndex: 'B', verdict: 'wrong_answer', createdAt: '2026-01-01T11:31:00Z' },
+    { participantKey: 'beta', problemIndex: 'B', verdict: 'accepted', createdAt: '2026-01-01T11:32:00Z' },
+    { participantKey: 'beta', problemIndex: 'A', verdict: 'accepted', createdAt: '2026-01-01T11:35:00Z' },
+  ],
+});
+
+test('stepping reveals cells and updates ranks without changing the initial standings', () => {
+  const initial = structuredClone(payload.initialStandings);
+  assert.deepEqual(resolverStandings(payload, 0), initial);
+  const first = applyResolverStep(payload.initialStandings, payload.revealEvents[0]);
+  assert.equal(first[1].cells.A.status, 'solved');
+  assert.equal(first[1].cells.B.frozenAttempts, 2);
+  const second = resolverStandings(payload, 2);
+  assert.deepEqual(second.map((row) => row.key), ['beta', 'alpha']);
+  assert.equal(second[0].rank, 1);
+  assert.equal(second[0].cells.B.frozenAttempts, 0);
+  assert.deepEqual(second, payload.finalStandings);
+  assert.deepEqual(resolverStandings(payload, 100), payload.finalStandings);
+  assert.deepEqual(payload.initialStandings, initial);
+});
+
+test('an unknown participant leaves the standings unchanged', () => {
+  assert.equal(applyResolverStep(payload.initialStandings, { participantKey: 'missing' }), payload.initialStandings);
+});
+
+let server;
+let Resolver;
+before(async () => {
+  server = await createServer({
+    configFile: false,
+    plugins: [react()],
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+  ({ default: Resolver } = await server.ssrLoadModule('/src/components/ContestResolver.jsx'));
+});
+after(async () => { await server?.close(); });
+
+test('the initial view displays frozen cells and playback controls', () => {
+  const html = renderToStaticMarkup(createElement(Resolver, { payload }));
+  assert.match(html, /ICPC Resolver/);
+  assert.match(html, /Next Step/);
+  assert.match(html, /Auto-Play/);
+  assert.match(html, /Skip to Final/);
+  assert.match(html, /contest-resolver__cell--frozen/);
+  assert.match(html, /\? \(2\)/);
+  assert.doesNotMatch(html, /Final podium/);
+});

@@ -17,6 +17,7 @@ export const SHELL_GROUPS = [
 
 /** الصفحة (باسم الملف) → مجموعات القاموس اللي محتاجاها زيادة على طبقة الهيكل. */
 export const ROUTE_GROUPS = {
+  CfLab: ['cflab'],
   ForgotPassword: ['reset'],
   Leaderboard: ['people'],
   LearningPath: ['path'],
@@ -41,6 +42,7 @@ export const ROUTE_GROUPS = {
 
 /** اسم المجموعة → تحميلها عند الطلب (chunk مستقل). */
 export const GROUP_LOADERS = {
+  cflab: () => import('./cflab.js'),
   numbers: () => import('./numbers.js'),
   path: () => import('./path.js'),
   people: () => import('./people.js'),
