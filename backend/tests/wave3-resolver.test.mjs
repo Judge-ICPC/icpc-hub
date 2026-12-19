@@ -72,3 +72,31 @@ test('a contest without a freeze has no reveal steps', () => {
   assert.deepEqual(payload.revealEvents, []);
   assert.deepEqual(payload.initialStandings, payload.finalStandings);
 });
+
+test('submission exactly at freezeAt is frozen, one second before is visible', () => {
+  const payload = buildResolverPayload({ contest, participants, submissions: [
+    sub('alpha', 'A', 'accepted', '11:29'), // قبل التجميد بدقيقة
+    { participantKey: 'beta', problemIndex: 'A', verdict: 'accepted', createdAt: '2026-01-01T11:30:00Z' }, // freezeAt بالضبط
+  ] });
+  const alpha = payload.initialStandings.find((r) => r.key === 'alpha');
+  const beta = payload.initialStandings.find((r) => r.key === 'beta');
+  assert.equal(alpha.solved, 1);
+  assert.equal(beta.solved, 0, 'تسليم لحظة التجميد مش ظاهر في اللقطة الأولى');
+  assert.equal(beta.cells.A.frozenAttempts, 1);
+  assert.equal(payload.hasFrozenEvents, true);
+  assert.deepEqual(payload.revealEvents.map((e) => [e.participantKey, e.outcome]), [['beta', 'AC']]);
+  assert.equal(payload.finalStandings.find((r) => r.key === 'beta').solved, 1);
+});
+
+test('submissions from non-participants are ignored entirely', () => {
+  const payload = buildResolverPayload({ contest, participants, submissions: [
+    sub('outsider', 'A', 'accepted', '10:05'),
+    sub('outsider', 'B', 'accepted', '11:45'),
+    sub('alpha', 'A', 'accepted', '10:10'),
+  ] });
+  assert.deepEqual(payload.initialStandings.map((r) => r.key).sort(), ['alpha', 'beta', 'gamma']);
+  assert.equal(payload.hasFrozenEvents, false);
+  assert.deepEqual(payload.revealEvents, []);
+  assert.equal(payload.finalStandings.find((r) => r.key === 'alpha').solved, 1);
+  assert.equal(payload.finalStandings.reduce((n, r) => n + r.solved, 0), 1);
+});

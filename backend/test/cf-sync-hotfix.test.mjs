@@ -77,3 +77,24 @@ test('sync بيحفظ participant_type من s.author.participantType', async (t)
   assert.equal(upserts[0].table, 'cf_submissions');
   assert.equal(upserts[0].rows[0].participant_type, 'CONTESTANT');
 });
+
+test('user.rating بيبعت handle مش handles (Codeforces API spec)', async () => {
+  const { createCodeforcesClient } = await import('../src/lib/codeforcesClient.js');
+  const urls = [];
+  const client = createCodeforcesClient({
+    minIntervalMs: 0,
+    fetchImpl: async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify({ status: 'OK', result: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  await client.getUserRating('tourist');
+  assert.equal(urls.length, 1);
+  const url = new URL(urls[0]);
+  assert.equal(url.pathname, '/api/user.rating');
+  assert.equal(url.searchParams.get('handle'), 'tourist');
+  assert.equal(url.searchParams.has('handles'), false);
+});
