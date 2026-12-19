@@ -8,7 +8,8 @@ import { Router } from 'express';
 import { db } from '../lib/db.js';
 import { notFound } from '../lib/errors.js';
 import { optionalAuth, requireAuth, isAdmin } from '../lib/auth.js';
-import { computeScoreboard, formatMinutes, freezeActive } from '../lib/scoreboard.js';
+import { computeScoreboard, formatMinutes, freezeActive, contestFreezeAt } from '../lib/scoreboard.js';
+import { buildResolverPayload } from '../lib/contestResolver.js';
 import { remember } from '../lib/microCache.js';
 import { canAccessContest, onlyParticipatingTeams } from '../lib/contestAccess.js';
 import { SEALED_MESSAGE, isContestSealed } from '../lib/contestSeal.js';
@@ -45,6 +46,56 @@ async function loadContest(slug) {
     .maybeSingle();
   if (error) throw error;
   return contest;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * تحميل مسابقة بالـ id أو الـ slug — الـ Resolver بيتنادى بالاتنين
+ * (الواجهة عندها الـ slug، والروابط القديمة عندها الـ id). استعلام
+ * الـ id على قيمة مش UUID هيبعت خطأ Postgres، فمش بنجرّبه إلا لو
+ * القيمة شكلها UUID فعلًا.
+ */
+async function loadContestByRef(ref) {
+  const select = () =>
+    db.from('contests').select('id, slug, name, start_time, end_time, freeze_minutes, is_public, created_by, team_id');
+  if (UUID_RE.test(ref)) {
+    const { data, error } = await select().eq('id', ref).maybeSingle();
+    if (error) throw error;
+    if (data) return data;
+  }
+  const { data, error } = await select().eq('slug', ref).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * هل فيه تسليمات مجمّدة أصلًا (من لحظة التجميد على مسائل محلولتش
+ * قبلها)؟ ده اللي بيقرّر زرار «Launch ICPC Resolver» في المسابقات
+ * اللي خلصت — من غيره الزرار هيظهر على كل مسابقة ليها freeze.
+ */
+function computeHasFrozenEvents({ contest, members, submissions }) {
+  const freezeAt = contestFreezeAt(contest);
+  if (!freezeAt) return false;
+  const freezeMs = freezeAt.getTime();
+  const teamOf = new Map((members ?? []).map((m) => [m.user_id, m.team_id]));
+  const solvedBefore = new Set();
+  const sorted = [...(submissions ?? [])].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+  );
+  for (const s of sorted) {
+    if (s.verdict === 'pending' || s.verdict === 'internal_error') continue;
+    const t = new Date(s.created_at).getTime();
+    if (!Number.isFinite(t)) continue;
+    const key = teamOf.get(s.user_id) ?? `solo:${s.user_id}`;
+    const id = `${key}|${s.problem_id}`;
+    if (t < freezeMs) {
+      if (s.verdict === 'accepted') solvedBefore.add(id);
+    } else if (!solvedBefore.has(id)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 contestsRouter.get('/:slug', optionalAuth, async (req, res, next) => {
@@ -175,16 +226,26 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
       }
 
       return {
-        contest: { id: contest.id, name: contest.name, start_time: contest.start_time, end_time: contest.end_time },
+        contest: {
+          id: contest.id, name: contest.name, start_time: contest.start_time,
+          end_time: contest.end_time, freeze_minutes: contest.freeze_minutes ?? 0,
+        },
         columns: (links ?? []).map((l) => l.code),
         unattributed,
+        freeze_at: contestFreezeAt(contest)?.toISOString() ?? null,
+        has_frozen_events: computeHasFrozenEvents({ contest, members: members ?? [], submissions: submissions ?? [] }),
         // الكاش مشترك بين كل المسجلين، فصف المستخدم (me) مايتحسبش هنا: بنسيب
         // team_id وkey في نسخة المسجّل، ونحسب me بعد الكاش لكل مستخدم لوحده.
         rows: rows.map((row) => {
           const cells = Object.fromEntries(
             Object.entries(row.cells).map(([code, cell]) => [
               code,
-              { ...cell, display: cell.status === 'solved' ? formatMinutes(cell.time) : cell.attempts || '' },
+              {
+                ...cell,
+                display: cell.frozenAttempts > 0
+                  ? `? (${cell.frozenAttempts})`
+                  : cell.status === 'solved' ? formatMinutes(cell.time) : cell.attempts || '',
+              },
             ]),
           );
           if (req.user) return { ...row, cells };
@@ -201,6 +262,12 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
     const mySoloKey = req.user ? `solo:${req.user.id}` : null;
     const decorated = {
       ...payload,
+      // الـ frozen والـ freeze_at بيتعاد حسابهم كل طلب (الكاش بيبني
+      // الصفوف بس): نافذة التجميد بتبدأ عند لحظة معينة، ونسخة الكاش
+      // اللي اتبنت قبلها مافيهاش خلايا مجمّدة لسه — بس TTL قصير، وده
+      // بيضمن إن الشارة واللحظة مظبوطين في اللحظة دي بالذات.
+      frozen: freezeActive({ contest }),
+      freeze_at: contestFreezeAt(contest)?.toISOString() ?? null,
       rows: (payload.rows ?? []).map((row) => {
         const { key, team_id, ...rest } = row;
         const me = Boolean(req.user && ((team_id && team_id === myTeamId) || (key && key === mySoloKey)));
@@ -208,6 +275,84 @@ contestsRouter.get('/:slug/scoreboard', optionalAuth, async (req, res, next) => 
       }),
     };
     res.json(decorated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * حسم الترتيب ICPC Resolver: بيكشف تسليمات التجميد واحدة واحدة
+ * من آخر صف لفوق بعد ما المسابقة تخلص. أثناء المسابقة، الطلب
+ * مرفوض إلا لصاحب المسابقة (المنظّم) والأدمن — عشان مفيش حد
+ * يكشف النتايج المجمدة قبل وقتها بلفّة على الـ API.
+ */
+contestsRouter.get('/:ref/resolver', optionalAuth, async (req, res, next) => {
+  try {
+    const contest = await loadContestByRef(req.params.ref);
+    if (!(await canAccessContest(db, req.user, contest))) throw notFound('المسابقة مش موجودة');
+
+    const finished = Date.now() >= new Date(contest.end_time).getTime();
+    const isOrganizer = isAdmin(req.user) || Boolean(req.user) && contest.created_by === req.user.id;
+    if (!finished && !isOrganizer) {
+      return res.status(403).json({ error: 'contest_not_finished' });
+    }
+
+    const [{ data: links }, { data: teams }, { data: members }, { data: submissions }] = await Promise.all([
+      db
+        .from('contest_problems')
+        .select('code, problem_id')
+        .eq('contest_id', contest.id)
+        .order('ordinal'),
+      db.from('teams').select('id, name, university'),
+      db.from('team_members').select('team_id, user_id'),
+      db
+        .from('submissions')
+        .select('user_id, problem_id, verdict, created_at')
+        .eq('contest_id', contest.id),
+    ]);
+
+    // نفس تنسيق أسماء الـ scoreboard بالظبط: فرق مشاركة فعلًا،
+    // وأفراد من غير فريق باسمهم (أو @handle).
+    const contestTeams = onlyParticipatingTeams({
+      teams: teams ?? [],
+      members: members ?? [],
+      submissions: submissions ?? [],
+    });
+    const teamOf = new Map((members ?? []).map((m) => [m.user_id, m.team_id]));
+    const soloIds = [...new Set((submissions ?? []).map((s) => s.user_id))].filter((id) => !teamOf.has(id));
+    const { data: soloUsers } = soloIds.length
+      ? await db.from('users').select('id, name, handle').in('id', soloIds)
+      : { data: [] };
+    const userById = new Map((soloUsers ?? []).map((u) => [u.id, u]));
+    const soloName = (u) => u?.name || (u?.handle ? `@${u.handle}` : 'مشارك فردي');
+
+    const participants = [
+      ...contestTeams.map((t) => ({ key: t.id, displayName: t.name })),
+      ...soloIds.map((id) => ({ key: `solo:${id}`, displayName: soloName(userById.get(id)) })),
+    ];
+    const codeByProblem = new Map((links ?? []).map((l) => [l.problem_id, l.code]));
+
+    const payload = buildResolverPayload({
+      contest: {
+        id: contest.id,
+        title: contest.name,
+        startsAt: contest.start_time,
+        endsAt: contest.end_time,
+        freezeMinutes: contest.freeze_minutes ?? 0,
+        problems: (links ?? []).map((l) => ({ code: l.code, problem_id: l.problem_id })),
+      },
+      participants,
+      submissions: (submissions ?? [])
+        .filter((s) => codeByProblem.has(s.problem_id))
+        .map((s) => ({
+          participantKey: teamOf.get(s.user_id) ?? `solo:${s.user_id}`,
+          problemIndex: codeByProblem.get(s.problem_id),
+          verdict: s.verdict,
+          createdAt: s.created_at,
+        })),
+    });
+
+    res.json(payload);
   } catch (err) {
     next(err);
   }

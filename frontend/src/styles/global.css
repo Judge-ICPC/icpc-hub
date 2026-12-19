@@ -2099,6 +2099,14 @@ html[data-vt='lang']::view-transition-new(root) {
   color: var(--hard);
 }
 
+/* خلية مجمدة أثناء نافذة التجميد: الحكم لسه مستخبي والحسم بعد النهاية. */
+.cell--frozen {
+  background: rgba(245, 178, 66, 0.16);
+  border-color: rgba(245, 178, 66, 0.45);
+  border-style: dashed;
+  color: var(--warn);
+}
+
 .cell--first {
   background: var(--accent);
   border-color: var(--accent);

@@ -36,6 +36,19 @@ export function freezeActive({ contest, now = new Date() }) {
   return nowMs >= end - freezeMinutes * 60 * 1000 && nowMs < end;
 }
 
+/**
+ * لحظة بداية التجميد (النهاية − freeze_minutes) كـ Date، أو null
+ * لو المسابقة من غير تجميد. التسليمات اللي عند اللحظة دي أو بعدها
+ * بتتحسب «مجمّدة» أثناء النافذة.
+ */
+export function contestFreezeAt(contest) {
+  const freezeMinutes = Number(contest?.freeze_minutes ?? 0);
+  if (!(freezeMinutes > 0)) return null;
+  const end = new Date(contest.end_time).getTime();
+  if (!Number.isFinite(end)) return null;
+  return new Date(end - freezeMinutes * 60 * 1000);
+}
+
 export function computeScoreboard({
   contest,
   problems,
@@ -54,8 +67,11 @@ export function computeScoreboard({
   const userTeam = new Map();
   for (const m of members) userTeam.set(m.user_id, m.team_id);
 
+  // «أصغر من» مش «أصغر من أو يساوي»: تسليم في لحظة التجميد بالظبط
+  // (created_at == freezeAt) بيتحسب مجمّد، مش ظاهر — الترتيب المعروض
+  // بييجي من التسليمات اللي قبل اللحظة دي بصرامة.
   const visible = submissions
-    .filter((s) => new Date(s.created_at).getTime() <= cutoff)
+    .filter((s) => new Date(s.created_at).getTime() < cutoff)
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
   const perTeam = new Map();
@@ -110,12 +126,44 @@ export function computeScoreboard({
     }
   }
 
+  // خلايا التجميد المعلّقة: تسليمات من لحظة التجميد فصاعدًا على
+  // مسائل لسه محلولتش بتظهر «? (N)» من غير ما الحكم يبان. العدّ
+  // بيقف عند أول قبول مجمّد (اللي بعده الترتيب بيتجاهله أصلًا بعد
+  // الحسم)، والتسليمات pending/internal_error مالهاش عدّ — زي ما
+  // الترتيب بيتجاهلها فوق.
+  const frozenCounts = new Map(); // participantKey -> Map(problem_id -> { count, done })
+  if (Number.isFinite(cutoff) && (contest.freeze_minutes ?? 0) > 0) {
+    const frozenSubs = submissions
+      .filter((s) => {
+        if (s.verdict === 'pending' || s.verdict === 'internal_error') return false;
+        const t = new Date(s.created_at).getTime();
+        return Number.isFinite(t) && t >= cutoff;
+      })
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    for (const sub of frozenSubs) {
+      const key = userTeam.get(sub.user_id) ?? soloKey(sub.user_id);
+      if (!frozenCounts.has(key)) frozenCounts.set(key, new Map());
+      const cells = frozenCounts.get(key);
+      const entry = cells.get(sub.problem_id) ?? { count: 0, done: false };
+      if (entry.done) continue;
+      entry.count += 1;
+      if (sub.verdict === 'accepted') entry.done = true;
+      cells.set(sub.problem_id, entry);
+    }
+  }
+
   const rows = [...perTeam.values()].sort((a, b) => b.solved - a.solved || a.penalty - b.penalty);
   return rows.map((row, index) => ({
     rank: index + 1,
     ...row,
     cells: Object.fromEntries(
-      problems.map((p) => [p.code, row.cells[p.problem_id] ?? { status: 'untried', attempts: 0 }]),
+      problems.map((p) => {
+        const cell = row.cells[p.problem_id] ?? { status: 'untried', attempts: 0 };
+        const frozenAttempts = cell.status === 'solved'
+          ? 0
+          : frozenCounts.get(row.key)?.get(p.problem_id)?.count ?? 0;
+        return [p.code, frozenAttempts > 0 ? { ...cell, frozen: true, frozenAttempts } : cell];
+      }),
     ),
   }));
 }

@@ -291,6 +291,9 @@ export const getScoreboard = (slug) => api.get(`/api/contests/${encodeURICompone
 
 export const getContestFeed = (slug) => api.get(`/api/contests/${encodeURIComponent(slug)}/feed`);
 
+/** حسم الترتيب بعد المسابقة: خطوات كشف التسليمات المجمدة واحدة واحدة. */
+export const getContestResolver = (ref) => api.get(`/api/contests/${encodeURIComponent(ref)}/resolver`);
+
 /* ============ الفرق والترتيب ============ */
 
 export const myTeam = () => api.get('/api/teams/mine');

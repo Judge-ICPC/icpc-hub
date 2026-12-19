@@ -197,7 +197,8 @@ const contestFields = {
   name: z.string().trim().min(3).max(200),
   start_time: isoDate,
   end_time: isoDate,
-  freeze_minutes: z.coerce.number().int().min(0).max(1440),
+  // نافذة تجميد ICPC: من ٠ لحد ١٨٠ دقيقة (نفس قيد الداتابيز في 0018).
+  freeze_minutes: z.coerce.number().int().min(0).max(180),
   is_public: z.boolean(),
 };
 

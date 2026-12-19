@@ -9,6 +9,7 @@ import NotFound from '../components/NotFound';
 import { languages } from '../lib/languages.js';
 import DifficultyBadge from '../components/DifficultyBadge';
 import ProblemDiscussion from '../components/ProblemDiscussion';
+import PreSubmitLinter from '../components/PreSubmitLinter';
 import StudyResources from '../components/StudyResources';
 import NextSteps from '../components/NextSteps';
 import '../styles/community.css';
@@ -858,6 +859,7 @@ export default function ProblemSolve() {
                 <span>{t('بنحمّل المحرر…')}</span>
               </div>
             )}
+            <PreSubmitLinter code={code} language={language} />
           </div>
 
           <div className={`console ${consoleTab === 'verdict' && verdict?.label === 'Accepted' ? 'console--ok' : ''}`}>
