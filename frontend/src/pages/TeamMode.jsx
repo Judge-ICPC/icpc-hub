@@ -26,6 +26,7 @@ import { inviteCodeError, joinTeamErrorMessage, normaliseInviteCode } from '../l
 import { verdictKey } from '../lib/adapters.js';
 import { shouldPollNow } from '../lib/polling.js';
 import { difficultyAr, verdictStyle } from '../lib/uiMaps.js';
+import { friendlyError } from '../lib/friendlyError.js';
 import {
   DURATION_OPTIONS,
   STATUS_LABEL,
@@ -218,7 +219,7 @@ export default function TeamMode() {
       setSelectedId(data.contest.id);
       await loadDetail(data.contest.id);
     } catch (err) {
-      setFormError(err?.message ?? t('حصل خطأ وإحنا بنعمل المسابقة'));
+      setFormError(friendlyError(err, 'حصل خطأ وإحنا بنعمل المسابقة'));
     } finally {
       setCreating(false);
     }
@@ -232,7 +233,7 @@ export default function TeamMode() {
       setDetail({ loading: false, error: null, data: null });
       await loadList({ silent: true });
     } catch (err) {
-      setCancelError(err?.message ?? t('مش قادرين نلغي المسابقة'));
+      setCancelError(friendlyError(err, 'مش قادرين نلغي المسابقة'));
     }
   }
 
@@ -315,7 +316,7 @@ export default function TeamMode() {
           <IconAlert width={18} height={18} />
           <div>
             <strong>{t('مش قادرين نحمّل مسابقات الفريق')}</strong>
-            <p>{t(list.error.message)}</p>
+            <p>{t(friendlyError(list.error, 'جرّب تحديث الصفحة بعد لحظة.'))}</p>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => loadList()}>
               {t('جرّب تاني')}
             </button>
@@ -527,7 +528,7 @@ export default function TeamMode() {
               <IconAlert width={18} height={18} />
               <div>
                 <strong>{t('مش قادرين نحمّل المسابقة')}</strong>
-                <p>{t(detail.error.message)}</p>
+                <p>{t(friendlyError(detail.error, 'جرّب تحديث الصفحة بعد لحظة.'))}</p>
               </div>
             </div>
           )}
