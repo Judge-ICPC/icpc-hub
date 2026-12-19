@@ -470,7 +470,7 @@ export function createCodeforcesOfficialRouter({
           programming_language: s.programmingLanguage ? String(s.programmingLanguage) : null,
           time_consumed_ms: numOrNull(s.timeConsumedMillis),
           memory_consumed_bytes: numOrNull(s.memoryConsumedBytes),
-          participant_type: s.participantType ? String(s.participantType) : null,
+          participant_type: (s.author?.participantType ?? s.participantType) ? String(s.author?.participantType ?? s.participantType) : null,
           creation_time_seconds: Number(s.creationTimeSeconds ?? 0) || 0,
         }));
 

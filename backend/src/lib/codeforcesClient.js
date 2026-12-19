@@ -171,7 +171,7 @@ export function createCodeforcesClient(options = {}) {
     const h = validateCfHandle(handle);
     const safeFrom = Math.max(1, Math.floor(Number(from) || 1));
     const safeCount = Math.min(10000, Math.max(1, Math.floor(Number(count) || 200)));
-    const result = await request('user.status', { handles: h, from: safeFrom, count: safeCount });
+    const result = await request('user.status', { handle: h, from: safeFrom, count: safeCount });
     return Array.isArray(result) ? result : [];
   }
 
