@@ -40,6 +40,7 @@ export default function Community() {
   const t = useT();
   const lang = useLanguage();
   const user = getSession()?.user ?? null;
+  const userId = user?.id ?? null;
   const role = user?.role ?? null;
   const canPost = canAnnounce(role);
 
@@ -51,8 +52,8 @@ export default function Community() {
     error: recentError,
     reload: reloadRecent,
   } = useResource(
-    () => (user ? communityRecentPosts({ limit: 6 }) : Promise.resolve({ items: [] })),
-    { deps: [user?.id] },
+    () => (userId ? communityRecentPosts({ limit: 6 }) : Promise.resolve({ items: [] })),
+    { deps: [userId] },
   );
   const recentView = feedState({
     loading: recentLoading,
@@ -71,7 +72,7 @@ export default function Community() {
   const load = useCallback(async (offset = 0) => {
     // الزائر مش هيعمل نداء للمجتمع: الإعلانات والمناقشات للمسجلين، والنداء
     // من غير جلسة بيرجع 401 وبيطلع رسالة خطأ حمرا على صفحة عامة.
-    if (!user) {
+    if (!userId) {
       setItems([]);
       setTotal(0);
       setError(null);
@@ -90,7 +91,7 @@ export default function Community() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     load(0);

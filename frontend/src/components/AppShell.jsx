@@ -31,7 +31,9 @@ export default function AppShell({ title, crumb, children }) {
       <div className="main">
         {/* فوق كل حاجة: لو النت قطع، المستخدم يعرف على طول إيه اللي شغال. */}
         <OfflineBanner />
-        <Topbar title={title} crumb={crumb} />
+        <div className="topbar-sticky">
+          <Topbar title={title} crumb={crumb} />
+        </div>
         <main className="page" id="main-content" tabIndex={-1}>
           {children}
         </main>
