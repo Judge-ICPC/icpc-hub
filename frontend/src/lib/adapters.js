@@ -836,8 +836,10 @@ export function profileFromApi({ profile, mine, list, board, team }) {
       },
       {
         title: 'نسبة قبول 70% أو أكتر',
-        done: `${stats.acceptance}%`,
-        value: Math.min(100, stats.acceptance),
+        // قبل أول تسليم مفيش نسبة قبول أصلًا: «0%» بتقول للطالب إنه فشل في حاجة
+        // ماعملهاش، فبنكتب شرطة لحد ما يبقى فيه محاولة واحدة تتحسب.
+        done: stats.attempts > 0 ? `${stats.acceptance}%` : '—',
+        value: stats.attempts > 0 ? Math.min(100, stats.acceptance) : 0,
       },
       { title: 'تسليم واحد النهاردة', done: `${todaySubs}/1`, value: todaySubs > 0 ? 100 : 0 },
     ],
