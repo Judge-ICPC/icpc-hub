@@ -501,10 +501,10 @@ export default function LiveContest() {
                     </span>
                   </td>
                   <td className="num" style={{ fontWeight: 700, color: 'var(--text)' }}>
-                    <NumberTicker value={r.solved} />
+                    <NumberTicker value={r.solved} startAtValue />
                   </td>
                   <td className="num" style={{ color: 'var(--muted)' }}>
-                    <NumberTicker value={r.penalty} />
+                    <NumberTicker value={r.penalty} startAtValue />
                   </td>
                   {contest.problems.map((c, i) => {
                     const state = cellState(c, r.cells[c]);
