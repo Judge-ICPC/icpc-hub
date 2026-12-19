@@ -10,7 +10,7 @@ import {
   deletePost,
 } from '../lib/endpoints.js';
 import { canAnnounce, canManagePost, sortNewest, timeAgo, roleLabel } from '../lib/community.js';
-import { discussionHref } from '../lib/communityLink.js';
+import { authorProfileHref, discussionHref } from '../lib/communityLink.js';
 import { getSession } from '../lib/session.js';
 import { feedState } from '../lib/feedState.js';
 import { useLanguage, useT } from '../i18n/index.js';
@@ -233,7 +233,13 @@ export default function Community() {
                     {(item.author?.name ?? '؟').slice(0, 1)}
                   </span>
                   <span className="cm-item__who">
-                    <span className="cm-item__name">{item.author?.name ?? t('مستخدم')}</span>
+                    <span className="cm-item__name">
+                      {authorProfileHref(item.author) ? (
+                        <Link to={authorProfileHref(item.author)}>{item.author?.name ?? t('مستخدم')}</Link>
+                      ) : (
+                        item.author?.name ?? t('مستخدم')
+                      )}
+                    </span>
                     <span className="cm-item__role">{t(roleLabel(item.author?.role))}</span>
                   </span>
                   <time className="cm-item__time" dateTime={item.created_at}>
@@ -339,7 +345,13 @@ export default function Community() {
                         {(post.author?.name ?? '؟').slice(0, 1)}
                       </span>
                       <span className="cm-item__who">
-                        <span className="cm-item__name">{post.author?.name ?? t('مستخدم')}</span>
+                        <span className="cm-item__name">
+                          {authorProfileHref(post.author) ? (
+                            <Link to={authorProfileHref(post.author)}>{post.author?.name ?? t('مستخدم')}</Link>
+                          ) : (
+                            post.author?.name ?? t('مستخدم')
+                          )}
+                        </span>
                         <span className="cm-item__role">{t(roleLabel(post.author?.role))}</span>
                       </span>
                       <time className="cm-item__time" dateTime={post.created_at}>
