@@ -102,6 +102,10 @@ export default {
   'تقدر تقرا البيان وتتصفح المسائل من غير حساب — الحل والتسليم والتلميحات محتاجين تسجيل دخول.':
     'You can read the statement and browse problems without an account — solving, submitting, and hints require sign-in.',
   'مسابقة: {name}': 'Contest: {name}',
+  'المسابقة لسه مابدأتش': 'The contest has not started yet',
+  'متبقي {time}': '{time} left',
+  'وقت المسابقة خلص': 'Contest time is up',
+  'الوقت المتبقي في المسابقة': 'Time left in the contest',
   'مش قادر أتأكد من المسابقة. ارجع لصفحة المسابقة وافتح المسألة منها.': 'Could not verify the contest. Go back to the contest page and open the problem from there.',
   'إيه اللي حصل:': 'What happened:',
   'اعمل إيه:': 'What to do:',
