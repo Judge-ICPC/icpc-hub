@@ -597,6 +597,25 @@ export default function CoachDashboard() {
         </div>
       )}
 
+      {/* فريق موجود بس مفيش أعضاء: الجدول والخريطة والتايم لاين بيطلعوا فاضيين من
+          غير أي كلمة، فالمدرب مش عارف إذا ده عطل ولا لسه محدش انضم. */}
+      {members.length === 0 && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="card__head">
+            <div>
+              <div className="card__title">{t('لسه مفيش أعضاء في الفريق')}</div>
+              <div className="card__hint">{t('الفريق موجود، بس محدش انضم لسه — مفيش بيانات تقدم نعرضها.')}</div>
+            </div>
+            {team.inviteCode && <InviteCodeChip code={team.inviteCode} />}
+          </div>
+          <div className="card__body">
+            <p style={{ margin: 0, lineHeight: 1.8 }}>
+              {t('ابعت كود الدعوة للطلبة، وأول ما ينضموا هتلاقي أداء كل واحد وخريطة إتقانه هنا.')}
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="two-col">
         <div className="card">
           <div className="card__head">
@@ -652,6 +671,13 @@ export default function CoachDashboard() {
                     </tr>
                   );
                 })}
+                {members.length === 0 && (
+                  <tr>
+                    <td colSpan={6} style={{ color: 'var(--muted)', textAlign: 'center' }}>
+                      {t('لسه مفيش أعضاء — ابعت كود الدعوة وهتلاقيهم هنا.')}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -697,6 +723,11 @@ export default function CoachDashboard() {
             {weakestTopic && <span className="card__link">{t('{topic} أضعف موضوع', { topic: t(weakestTopic.topic) })}</span>}
           </div>
           <div className="card__body">
+            {members.length === 0 && (
+              <p style={{ margin: '0 0 10px', color: 'var(--muted)' }}>
+                {t('لسه مفيش أعضاء — الخريطة بتتعبأ أول ما ينضموا للفريق.')}
+              </p>
+            )}
             <div className="heat-scroll">
             <div className="heat" style={{ gridTemplateColumns: `132px repeat(${topics.length}, minmax(0, 1fr))` }}>
               <div className="heat__row-label" />
