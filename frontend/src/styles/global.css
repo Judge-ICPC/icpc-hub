@@ -1804,7 +1804,8 @@ html[data-vt='lang']::view-transition-new(root) {
   min-width: 0;
 }
 
-.two-col > .card {
+.two-col > .card,
+.two-col > .stack {
   min-width: 0;
 }
 
