@@ -28,3 +28,17 @@ test('من غير رسالة أو برسالة فاضية: الجملة الثا
 test('الرسالة بتتقص من الفراغات قبل المطابقة', () => {
   assert.equal(authoredMessage('  المسار ده مش موجود  '), 'المسار ده مش موجود');
 });
+
+test('صفحات الفريق والمبارزة: خطأ الشبكة بيوصل عربي مش «Failed to fetch»', () => {
+  // الرسايل اللي صفحات TeamMode/DuelRoom بتمرّرها كخطة بديلة.
+  const fallbacks = [
+    'حصل خطأ وإحنا بنعمل المسابقة',
+    'مش قادرين نلغي المسابقة',
+    'جرّب تحديث الصفحة بعد لحظة.',
+    'الطلب ما نجحش. جرّب تاني.',
+  ];
+  for (const fallback of fallbacks) {
+    assert.equal(friendlyError(new Error('Failed to fetch'), fallback), fallback);
+    assert.equal(friendlyError(new Error('internal_error'), fallback), fallback);
+  }
+});
