@@ -50,7 +50,7 @@ test('تسمية الدور والمسار بعد الدخول', () => {
   assert.equal(isAdmin('coach'), false);
   assert.equal(landingPathFor('admin'), '/admin');
   assert.equal(landingPathFor('coach'), '/coach');
-  assert.equal(landingPathFor('student'), '/profile');
+  assert.equal(landingPathFor('student'), '/problems');
 });
 
 test('حروف المسائل في المعاينة زي السيرفر', () => {

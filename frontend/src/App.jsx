@@ -3,7 +3,7 @@ import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import AdminRoute from './components/AdminRoute';
-import RequireAuth from './components/RequireAuth';
+import RequireAuth, { RequireGuest } from './components/RequireAuth';
 import { loadRouteDict, useT } from './i18n/index.js';
 import { lazyWithRetry } from './lib/lazyChunk.js';
 
@@ -94,9 +94,11 @@ function RecoveryRedirect() {
 }
 
 /**
- * المنصة بتفتح على صفحة رئيسية (landing) بالهوية، وزرار "دخول" فيها بيروح
- * لشاشة تسجيل الدخول. باقي الصفحات متاحة من غير تسجيل دخول — ببيانات حقيقية
- * لو الـ API متاح، وبوضع الديمو لو مش متاح.
+ * المنصة بتفتح على صفحة رئيسية (landing) بالهوية للزائر بس: المستخدم
+ * المسجّل اللي يزور '/' أو '/login' بيتحوّل فورًا لصفحته الرئيسية للعمل
+ * (RequireGuest)، فمفيش إعادة دخول ولا وميض لاندنج بعد الريلود. باقي
+ * الصفحات متاحة من غير تسجيل دخول — ببيانات حقيقية لو الـ API متاح،
+ * وبوضع الديمو لو مش متاح.
  */
 export default function App() {
   const t = useT();
@@ -125,8 +127,8 @@ export default function App() {
       <CommandPalette />
       <Suspense fallback={<div className="route-loading" role="status">{t('جاري التحميل…')}</div>}>
       <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<RequireGuest><Landing /></RequireGuest>} />
+      <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
