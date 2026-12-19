@@ -177,7 +177,7 @@ export function createCodeforcesClient(options = {}) {
 
   async function getUserRating(handle) {
     const h = validateCfHandle(handle);
-    const result = await request('user.rating', { handles: h });
+    const result = await request('user.rating', { handle: h });
     return Array.isArray(result) ? result : [];
   }
 
