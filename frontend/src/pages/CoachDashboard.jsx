@@ -15,6 +15,7 @@ import {
   teamNameError,
 } from '../lib/teams.js';
 import { useResource } from '../lib/hooks.js';
+import { TEAM_GATE, teamGate } from '../lib/teamGate.js';
 import { IconAlert, IconUsers, IconCheck, IconClock, IconTarget } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import { currentUser, getSession } from '../lib/session.js';
@@ -411,15 +412,41 @@ export default function CoachDashboard() {
   }
 
 
-  if (!data || data.empty) {
+  // الحالة بتتقرر قبل العرض: تحميل / خطأ / مفيش فريق / فيه فريق. قبل كده
+  // التلاتة الأولانيين كانوا بيطلعوا نفس شاشة «لسه مفيش فريق» ومعاها فورم
+  // إنشاء فريق، فالمستخدم كان ممكن يعمل فريق تاني وهو لسه بيستنى بياناته.
+  const gate = teamGate({ data, loading, error });
+
+  if (gate === TEAM_GATE.loading) {
     return (
       <AppShell title={t(pageTitle)} crumb={t(pageTitle)}>
-        <TeamOnboarding
-          loading={loading}
-          error={data?.empty ? null : error}
-          canCreate={signedIn}
-          onDone={reload}
-        />
+        <div className="card empty">
+          <p style={{ margin: 0, lineHeight: 1.8 }}>{t('جاري تحميل بيانات الفريق…')}</p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (gate === TEAM_GATE.error) {
+    return (
+      <AppShell title={t(pageTitle)} crumb={t(pageTitle)}>
+        <div className="card empty" style={{ textAlign: 'start' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{t('مش قادر أجيب بيانات الفريق')}</h2>
+          <p style={{ margin: '0 0 16px', lineHeight: 1.8 }}>
+            {t('الطلب ما وصلش للسيرفر. فريقك زي ما هو — مفيش حاجة اتغيرت، وده مش معناه إنك من غير فريق.')}
+          </p>
+          <button className="btn btn--primary btn--sm" type="button" onClick={reload}>
+            {t('حاول تاني')}
+          </button>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (gate === TEAM_GATE.empty) {
+    return (
+      <AppShell title={t(pageTitle)} crumb={t(pageTitle)}>
+        <TeamOnboarding loading={false} error={null} canCreate={signedIn} onDone={reload} />
       </AppShell>
     );
   }
