@@ -15,6 +15,7 @@ import {
   teamNameError,
 } from '../lib/teams.js';
 import { useResource } from '../lib/hooks.js';
+import { friendlyError } from '../lib/friendlyError.js';
 import { IconAlert, IconUsers, IconCheck, IconClock, IconTarget } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import { currentUser, getSession } from '../lib/session.js';
@@ -312,7 +313,7 @@ function TeamDangerZone({ team, onDeleted }) {
       await deleteTeam(team.id, { confirm: confirm.trim() });
       onDeleted();
     } catch (err) {
-      setFailure(err?.message || t('مش عارفين نمسح الفريق دلوقتي. جرّب تاني.'));
+      setFailure(t(friendlyError(err, 'مش عارفين نمسح الفريق دلوقتي. جرّب تاني.')));
       setBusy(false);
     }
   };
