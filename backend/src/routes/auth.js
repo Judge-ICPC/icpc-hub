@@ -44,6 +44,7 @@ import {
 } from '../lib/rateLimit.js';
 import { registerResponseBody } from '../lib/registration.js';
 import { validateDeleteRequest, teamBlockMessage } from '../lib/accountDeletion.js';
+import { profileRoleDecision } from '../lib/profileRole.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
 import { config, emailProviderReady } from '../config.js';
 
