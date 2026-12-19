@@ -124,6 +124,16 @@ export const cfLimiter = rateLimit({
   handler: handlerFactory('cf-proxy'),
 });
 
+/** Codeforces auth-studio: مفاتيح موقّعة، لازم دخول وحد لكل مستخدم. */
+export const cfAuthStudioLimiter = rateLimit({
+  ...shared,
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  store: storeFor('cf-auth-studio'),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  handler: handlerFactory('cf-auth-studio'),
+});
+
 export const loginIpLimiter = rateLimit({
   ...shared,
   windowMs: config.LOGIN_WINDOW_MS,

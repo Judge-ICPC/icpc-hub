@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import Stat from '../components/Stat';
 import UserAvatar from '../components/UserAvatar';
-import RolePicker from '../components/RolePicker';
 import DifficultyBadge from '../components/DifficultyBadge';
 import DeleteAccount from '../components/DeleteAccount';
+import CodeforcesConnect from '../components/CodeforcesConnect';
 import { verdictStyle } from '../lib/uiMaps.js';
 import { publicProfileUrl } from '../lib/profileShare.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
@@ -20,6 +20,7 @@ import {
   listContests,
   updateProfile,
   resendConfirmation,
+  requestCoachRole,
 } from '../lib/endpoints.js';
 import { currentUser } from '../lib/session.js';
 
@@ -37,6 +38,11 @@ import {
 import { useT } from '../i18n/index.js';
 
 const iconMap = { star: IconStar, flame: IconFlame, bolt: IconBolt, target: IconTarget };
+
+const hasMetaValue = (v) => {
+  const s = String(v ?? '').trim();
+  return Boolean(s && s !== '—' && s !== '-');
+};
 
 const dayColor = (v) => {
   const map = [
@@ -84,6 +90,9 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saveState, setSaveState] = useState({ busy: false, note: '', error: '' });
+  // طلب دور مدرب: `POST /api/auth/coach-request` بقى الطريق الوحيد لطلب
+  // الترقية، بعد ما قفلنا تغيير الدور من الملف الشخصي.
+  const [coachState, setCoachState] = useState({ busy: false, done: false, note: '', error: '' });
   const fileRef = useRef(null);
   // حالة تأكيد الإيميل: الحساب شغال عادي، والتأكيد بيظهر كبادج بس.
   const [emailState, setEmailState] = useState({ busy: false, note: '', error: '', cooldown: 0 });
@@ -175,9 +184,6 @@ export default function Profile() {
         faculty: draft.faculty.trim() || null,
         avatar_url: draft.avatar_url ?? null,
       };
-      if (data?.user?.rawRole !== 'admin') {
-        payload.role = draft.role === 'coach' ? 'coach' : 'student';
-      }
       await updateProfile(payload);
       await reload();
       setSaveState({ busy: false, note: 'تم حفظ التعديلات بنجاح', error: '' });
@@ -208,6 +214,23 @@ export default function Profile() {
     announcements = [],
     contests = [],
   } = data;
+  const onRequestCoach = async () => {
+    if (coachState.busy || coachState.done) return;
+    setCoachState({ busy: true, done: false, note: '', error: '' });
+    try {
+      await requestCoachRole();
+      setCoachState({ busy: false, done: true, note: t('طلبك اتبعت — الأدمن بيراجعه من لوحة الإدارة.'), error: '' });
+    } catch (err) {
+      const already = err?.status === 409;
+      setCoachState({
+        busy: false,
+        done: already,
+        note: already ? t('انت بعت طلب قبل كده — الأدمن لسه بيراجعه.') : '',
+        error: already ? '' : err?.message || t('مش قادر أبعت الطلب دلوقتي. جرّب تاني.'),
+      });
+    }
+  };
+
   const shareProfile = publicProfileUrl(
     user.handle,
     typeof window !== 'undefined' ? window.location.origin : '',
@@ -224,6 +247,22 @@ export default function Profile() {
 
   // الاسم ممكن يكون فاضي (حساب لسه ماكتبش اسمه) — النص البديل بيتحوّل مع اللغة.
   const displayName = user.name || t('مستخدم');
+  const cleanHandle = String(user.handle ?? '').replace(/^@+/, '');
+  const metaItems = [
+    hasMetaValue(user.university) ? <span key="university">{t(user.university)}</span> : null,
+    hasMetaValue(user.faculty) ? <span key="faculty">{t(user.faculty)}</span> : null,
+    hasMetaValue(user.team) ? (
+      <span key="team" className="row" style={{ gap: 6 }}>
+        <IconUsers width={13} height={13} />
+        {t(user.team)}
+      </span>
+    ) : null,
+    hasMetaValue(user.joined) ? (
+      <span key="joined">
+        {t('انضم')} {t(user.joined)}
+      </span>
+    ) : null,
+  ].filter(Boolean);
   const totalActive = activityGrid.flat().filter((v) => v > 0).length;
   const doneGoals = weeklyPlan.filter((w) => w.value >= 100).length;
 
@@ -231,7 +270,7 @@ export default function Profile() {
     <AppShell title={t('ملفي الشخصي')} crumb="ملفي الشخصي">
       <div className="profile-head">
         <UserAvatar src={user.avatarUrl} name={displayName} size="lg" />
-        <div>
+        <div className="profile-head__main">
           <div className="row" style={{ gap: 10 }}>
             <h1 className="profile-head__name">{displayName}</h1>
             <span className="badge badge--live">{t(user.role)}</span>
@@ -240,6 +279,22 @@ export default function Profile() {
                 @{user.handle}
               </span>
             )}
+          </div>
+          {metaItems.length > 0 && (
+            <div className="profile-head__meta">
+              {metaItems.flatMap((item, i) =>
+                i === 0
+                  ? [item]
+                  : [
+                      <span key={`sep-${i}`} aria-hidden="true">
+                        ·
+                      </span>,
+                      item,
+                    ],
+              )}
+            </div>
+          )}
+          <div className="profile-head__actions">
             <button
               type="button"
               className="btn btn--secondary btn--sm"
@@ -247,35 +302,19 @@ export default function Profile() {
             >
               {editing ? t('إغلاق') : t('تعديل البيانات')}
             </button>
-          </div>
-          {shareProfile && (
-            <div className="profile-share">
-              <code className="profile-share__link" dir="ltr">
-                {shareProfile}
-              </code>
-              <button className="btn btn--ghost btn--sm" type="button" onClick={onCopyProfile}>
-                {copiedProfile ? t('اتنسخ ✓') : t('انسخ لينك بروفايلك')}
-              </button>
-              <Link className="btn btn--ghost btn--sm" to={`/u/${encodeURIComponent(String(user.handle ?? '').replace(/^@+/, ''))}`}>
-                {t('افتح بروفايلك العام')}
-              </Link>
-            </div>
-          )}
-          <div className="profile-head__meta">
-            <span>{t(user.university)}</span>
-            {user.faculty && (
-              <>
-                <span>·</span>
-                <span>{t(user.faculty)}</span>
-              </>
+            {shareProfile && (
+              <div className="profile-share">
+                <code className="profile-share__link" dir="ltr" title={shareProfile}>
+                  /u/{cleanHandle}
+                </code>
+                <button className="btn btn--ghost btn--sm" type="button" onClick={onCopyProfile}>
+                  {copiedProfile ? t('اتنسخ ✓') : t('انسخ لينك بروفايلك')}
+                </button>
+                <Link className="btn btn--ghost btn--sm" to={`/u/${encodeURIComponent(cleanHandle)}`}>
+                  {t('افتح بروفايلك العام')}
+                </Link>
+              </div>
             )}
-            <span>·</span>
-            <span className="row" style={{ gap: 6 }}>
-              <IconUsers width={13} height={13} />
-              {t(user.team)}
-            </span>
-            <span>·</span>
-            <span>{t('انضم')} {t(user.joined)}</span>
           </div>
         </div>
 
@@ -384,16 +423,31 @@ export default function Profile() {
               </label>
             </div>
 
-            {user.rawRole !== 'admin' && (
+            {/* الدور مايتغيّرش من هنا: الطالب بيطلب، والأدمن هو اللي يوافق. */}
+            {user.rawRole === 'student' && (
               <div className="field" style={{ marginTop: 14 }}>
-                <span className="field__label">{t('نوع الحساب')}</span>
-                <RolePicker
-                  value={draft.role}
-                  onChange={(nextRole) => setDraft((prev) => ({ ...prev, role: nextRole }))}
-                />
-                <span className="muted" style={{ fontSize: 12 }}>
-                  {t('اختيار «مدرب» يفتح لك لوحة المدرب وإدارة الفرق فورًا.')}
-                </span>
+                <span className="field__label">{t('دور المدرب')}</span>
+                <p className="muted" style={{ fontSize: 12, margin: '0 0 8px', lineHeight: 1.7 }}>
+                  {t('بتدرّب فريق؟ ابعت طلب دور مدرب — الأدمن بيراجعه، وبعد الموافقة تفتح لك لوحة المدرب.')}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={onRequestCoach}
+                  disabled={coachState.busy || coachState.done}
+                >
+                  {coachState.busy ? t('بيبعت…') : coachState.done ? t('الطلب اتبعت ✓') : t('اطلب دور مدرب')}
+                </button>
+                {coachState.note && (
+                  <p className="muted" role="status" style={{ fontSize: 12, margin: '8px 0 0' }}>
+                    {coachState.note}
+                  </p>
+                )}
+                {coachState.error && (
+                  <p role="alert" style={{ fontSize: 12, margin: '8px 0 0', color: 'var(--hard)' }}>
+                    {coachState.error}
+                  </p>
+                )}
               </div>
             )}
 
@@ -548,6 +602,8 @@ export default function Profile() {
 
       <div className="two-col">
         <div className="stack">
+          <CodeforcesConnect />
+
           <div className="card">
             <div className="card__head">
               <div>
@@ -616,6 +672,37 @@ export default function Profile() {
               })}
             </div>
           </div>
+
+          <div className="card">
+            <div className="card__head">
+              <div>
+                <div className="card__title">{t('خطة الأسبوع')}</div>
+                <div className="card__hint">{t('أهداف محسوبة من تسليماتك الفعلية')}</div>
+              </div>
+              <span className="badge badge--muted" style={{ marginInlineStart: 'auto' }}>
+                {t('{a} من {b}', { a: doneGoals, b: weeklyPlan.length })}
+              </span>
+            </div>
+            <div className="card__body">
+              {weeklyPlan.map((w) => (
+                <div className="topic-row" key={w.title} style={{ gridTemplateColumns: '1fr 92px 48px' }}>
+                  <span
+                    className="topic-row__name"
+                    style={{ fontFamily: 'var(--font-ar)', direction: 'rtl', textAlign: 'start' }}
+                  >
+                    {t(w.title)}
+                  </span>
+                  <div className="bar">
+                    <div
+                      className={`bar__fill ${w.value === 100 ? '' : 'bar__fill--medium'}`}
+                      style={{ width: `${w.value}%` }}
+                    />
+                  </div>
+                  <span className="topic-row__pct">{w.done}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="stack">
@@ -675,36 +762,6 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="card">
-            <div className="card__head">
-              <div>
-                <div className="card__title">{t('خطة الأسبوع')}</div>
-                <div className="card__hint">{t('أهداف محسوبة من تسليماتك الفعلية')}</div>
-              </div>
-              <span className="badge badge--muted" style={{ marginInlineStart: 'auto' }}>
-                {t('{a} من {b}', { a: doneGoals, b: weeklyPlan.length })}
-              </span>
-            </div>
-            <div className="card__body">
-              {weeklyPlan.map((w) => (
-                <div className="topic-row" key={w.title} style={{ gridTemplateColumns: '1fr 92px 48px' }}>
-                  <span
-                    className="topic-row__name"
-                    style={{ fontFamily: 'var(--font-ar)', direction: 'rtl', textAlign: 'start' }}
-                  >
-                    {t(w.title)}
-                  </span>
-                  <div className="bar">
-                    <div
-                      className={`bar__fill ${w.value === 100 ? '' : 'bar__fill--medium'}`}
-                      style={{ width: `${w.value}%` }}
-                    />
-                  </div>
-                  <span className="topic-row__pct">{w.done}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 

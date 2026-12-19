@@ -310,13 +310,13 @@ function formatTickValue(val, format) {
 /**
  * عدّاد رقمي سلس يبدأ عند دخول العنصر في مجال الرؤية (مع احترام reduced-motion).
  */
-export function NumberTicker({ value, format = true, className = '', ready = true }) {
+export function NumberTicker({ value, format = true, className = '', ready = true, startAtValue = false }) {
   const num = Number(value);
   const finite = Number.isFinite(num);
   const reduceMotion = useReducedMotion();
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.3 });
-  const prevRef = useRef(0);
+  const prevRef = useRef(startAtValue && finite ? num : 0);
 
   useEffect(() => {
     const el = ref.current;
@@ -345,7 +345,7 @@ export function NumberTicker({ value, format = true, className = '', ready = tru
 
   return (
     <span ref={ref} className={className || undefined}>
-      {finite ? formatTickValue(reduceMotion ? num : 0, format) : '—'}
+      {finite ? formatTickValue(reduceMotion || startAtValue ? num : 0, format) : '—'}
     </span>
   );
 }

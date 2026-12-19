@@ -466,9 +466,13 @@ html[data-vt='lang']::view-transition-new(root) {
   flex-direction: column;
 }
 
-.topbar {
+.topbar-sticky {
   position: sticky;
   top: 0;
+  z-index: 20;
+}
+
+.topbar {
   z-index: 20;
   display: flex;
   align-items: center;
@@ -1236,6 +1240,7 @@ html[data-vt='lang']::view-transition-new(root) {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-inline-end: 40px;
 }
 
 .problem-card__code {
@@ -1799,7 +1804,8 @@ html[data-vt='lang']::view-transition-new(root) {
   min-width: 0;
 }
 
-.two-col > .card {
+.two-col > .card,
+.two-col > .stack {
   min-width: 0;
 }
 
@@ -2117,6 +2123,14 @@ html[data-vt='lang']::view-transition-new(root) {
   color: var(--hard);
 }
 
+/* خلية مجمدة أثناء نافذة التجميد: الحكم لسه مستخبي والحسم بعد النهاية. */
+.cell--frozen {
+  background: rgba(245, 178, 66, 0.16);
+  border-color: rgba(245, 178, 66, 0.45);
+  border-style: dashed;
+  color: var(--warn);
+}
+
 .cell--first {
   background: var(--accent);
   border-color: var(--accent);
@@ -2175,12 +2189,34 @@ html[data-vt='lang']::view-transition-new(root) {
   font-weight: 700;
 }
 
-.profile-share {
+.profile-head__main {
+  min-width: 0;
+}
+
+.profile-head__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 12px;
+}
+
+.profile-head__actions .btn,
+.profile-share .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.profile-share {
+  display: inline-flex;
   flex-wrap: wrap;
-  margin: 8px 0 6px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  max-width: 100%;
 }
 
 .profile-share__link {
@@ -2190,8 +2226,11 @@ html[data-vt='lang']::view-transition-new(root) {
   background: rgba(var(--tint), 0.04);
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 12px;
-  overflow-wrap: anywhere;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
 }
 
 .profile-head__meta {
@@ -2896,6 +2935,40 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   font-size: 11px;
   color: var(--muted-2);
   text-align: center;
+}
+
+/* كارت ربط Codeforces في البروفايل */
+.cf-connect__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.cf-connect__url {
+  direction: ltr;
+  unicode-bidi: embed;
+  word-break: break-all;
+}
+
+.cf-connect__error {
+  color: var(--hard);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-top: 10px;
+}
+
+.cf-connect__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.cf-connect__countdown {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================
@@ -5185,5 +5258,20 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   body .page-head__actions .select,
   body .search .input {
     font-size: 16px;
+  }
+}
+
+/* موبايل: اسم فريق طويل في السكوربورد ما يفيضش أفقيًا، وأهداف لمس أوضح */
+@media (max-width: 640px) {
+  .scoreboard__team {
+    white-space: normal;
+    min-width: 0;
+  }
+  .scoreboard__team-name {
+    overflow-wrap: anywhere;
+  }
+  .theme-switch--icon {
+    width: 44px;
+    height: 44px;
   }
 }

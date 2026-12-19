@@ -262,7 +262,7 @@ test('routes: /dna و/auth-studio (no-store) و/verify/* شغالين ومتأم
   // 2) /auth-studio always no-store + rejects keys in query params
   const queryLeakRes = await fetch(`${base}/auth-studio?apiKey=abc12345`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-test-user': 'user-1' },
     body: JSON.stringify({ apiKey: 'key12345678', apiSecret: 'sec12345678', action: 'gym_contests' }),
   });
   assert.equal(queryLeakRes.status, 400);
@@ -270,7 +270,7 @@ test('routes: /dna و/auth-studio (no-store) و/verify/* شغالين ومتأم
 
   const studioRes = await fetch(`${base}/auth-studio`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-test-user': 'user-1' },
     body: JSON.stringify({ apiKey: 'key12345678', apiSecret: 'sec12345678', action: 'gym_contests', query: 'BATU' }),
   });
   assert.equal(studioRes.status, 200);

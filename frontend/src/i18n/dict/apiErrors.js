@@ -7,7 +7,10 @@
  * كل رسالة ليها ترجمة هنا.
  */
 export default {
+  'الدور لازم يكون student أو coach': 'Role must be student or coach',
+  'تغيير الدور مش من هنا — اطلب دور مدرب من ملفك، والأدمن هو اللي يوافق.': 'The role is not changed here — request the coach role from your profile, and an admin approves it.',
   'المسار ده مش موجود': 'That path does not exist',
+  'مش موجود': 'Not found',
   'الطلب مش صالح': 'The request is not valid',
   'حصل خطأ في السيرفر': 'A server error occurred',
   'خدمة البيانات مش متاحة دلوقتي، جرّب تاني بعد شوية':

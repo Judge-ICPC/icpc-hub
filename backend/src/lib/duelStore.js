@@ -109,8 +109,10 @@ export async function createDuel(row) {
   return record;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getDuel(id) {
-  if (!id) return null;
+  if (!id || !UUID_RE.test(String(id))) return null;
   if (useDb()) {
     const { data, error } = await db.from(TABLE).select('*').eq('id', id).maybeSingle();
     if (!error) return data ?? null;
@@ -125,7 +127,7 @@ export async function getDuel(id) {
  * طلبين في نفس اللحظة ما يكتبوش نتيجة متضاربة على نفس التحدي.
  */
 export async function updateDuel(id, patch, { expectStatus = null } = {}) {
-  if (!id) return null;
+  if (!id || !UUID_RE.test(String(id))) return null;
   if (useDb()) {
     let query = db.from(TABLE).update(patch).eq('id', id);
     if (expectStatus) query = query.eq('status', expectStatus);

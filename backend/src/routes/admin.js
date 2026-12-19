@@ -447,10 +447,11 @@ adminRouter.put('/contests/:id/problems', async (req, res, next) => {
  */
 adminRouter.delete('/teams/:id', async (req, res, next) => {
   try {
+    const teamId = checkId(req.params.id, 'معرّف الفريق');
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, coach_id')
-      .eq('id', checkId(req.params.id))
+      .eq('id', teamId)
       .maybeSingle();
     if (error) throw error;
     if (!team) throw notFound('الفريق مش موجود');

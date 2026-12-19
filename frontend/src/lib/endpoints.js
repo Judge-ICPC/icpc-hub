@@ -291,6 +291,9 @@ export const getScoreboard = (slug) => api.get(`/api/contests/${encodeURICompone
 
 export const getContestFeed = (slug) => api.get(`/api/contests/${encodeURIComponent(slug)}/feed`);
 
+/** حسم الترتيب بعد المسابقة: خطوات كشف التسليمات المجمدة واحدة واحدة. */
+export const getContestResolver = (ref) => api.get(`/api/contests/${encodeURIComponent(ref)}/resolver`);
+
 /* ============ الفرق والترتيب ============ */
 
 export const myTeam = () => api.get('/api/teams/mine');
@@ -460,3 +463,33 @@ export const completeCfVerify = (challengeToken) =>
   api.post('/api/cf/verify/complete', { challengeToken });
 
 export const unlinkCfVerify = () => api.del('/api/cf/verify');
+
+// Codeforces الرسمي (Wave 1) — تحقق بالتسليم ومزامنة تراكمية على /api/codeforces
+export const getCodeforcesMe = () => api.get('/api/codeforces/me');
+export const startCodeforcesVerify = (handle) => api.post('/api/codeforces/verify/start', { handle });
+export const completeCodeforcesVerify = (challengeId) =>
+  api.post('/api/codeforces/verify/complete', { challengeId });
+export const syncCodeforces = () => api.post('/api/codeforces/sync', {});
+export const unlinkCodeforces = () => api.del('/api/codeforces/me');
+export const getCfLabDna = () => api.get('/api/codeforces/analytics/dna');
+export const getCfLabGraveyard = () => api.get('/api/codeforces/analytics/graveyard');
+export const getCfLabContests = () => api.get('/api/codeforces/analytics/contests');
+export const getCfLabAutopsy = (contestId, mode = '') => api.get(
+  '/api/codeforces/analytics/autopsy/' + encodeURIComponent(contestId) + (mode ? '?mode=' + encodeURIComponent(mode) : ''),
+);
+
+// Team Chemistry (Wave 4) — شركاء بيكملوا نقاط ضعفك (opt-in بس)
+export const getTeamChemistry = () => api.get('/api/codeforces/team-chemistry');
+export const setTeamChemistryOptIn = (openForTeam) =>
+  api.patch('/api/codeforces/team-chemistry/opt-in', { openForTeam });
+
+/* ============ وضع 1-PC Team Relay ============ */
+
+export const startRelaySession = (contestId, teamId) => api.post('/api/relay/start', { contestId, teamId });
+export const getRelaySession = (sessionId) => api.get(`/api/relay/${encodeURIComponent(sessionId)}`);
+export const requestRelayKeyboard = (sessionId) => api.post(`/api/relay/${encodeURIComponent(sessionId)}/request`, {});
+export const handoffRelayKeyboard = (sessionId, toUserId) =>
+  api.post(`/api/relay/${encodeURIComponent(sessionId)}/handoff`, { toUserId });
+export const updateRelayScratchpad = (sessionId, scratchpad, expectedVersion) =>
+  api.patch(`/api/relay/${encodeURIComponent(sessionId)}/scratchpad`, { scratchpad, expectedVersion });
+export const endRelaySession = (sessionId) => api.post(`/api/relay/${encodeURIComponent(sessionId)}/end`, {});

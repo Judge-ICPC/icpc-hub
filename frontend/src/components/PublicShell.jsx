@@ -75,24 +75,27 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
             <Brand variant="lockup" />
           </Link>
 
-          <nav className="ps-nav__links" aria-label={t('روابط الصفحة')}>
-            {PUBLIC_NAV_LINKS.map((link) => {
-              const active = !isLanding && isNavActive(link.to, pathname);
-              return (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  className={active ? 'ps-nav__link--active' : undefined}
-                >
-                  {t(link.label)}
-                </Link>
-              );
-            })}
-            <a href={sponsorsHref} className="ps-nav__hack">
-              <span className="ps-nav__hack-dot" aria-hidden="true" />
-              JudgeCraft 2026
-            </a>
-          </nav>
+          {/* روابط الديسكتوب بتتفكّ من الـ DOM لما درج الموبايل يفتح (نفس الروابط، من غير تكرار). */}
+          {!menuOpen && (
+            <nav className="ps-nav__links" aria-label={t('روابط الصفحة')}>
+              {PUBLIC_NAV_LINKS.map((link) => {
+                const active = !isLanding && isNavActive(link.to, pathname);
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className={active ? 'ps-nav__link--active' : undefined}
+                  >
+                    {t(link.label)}
+                  </Link>
+                );
+              })}
+              <a href={sponsorsHref} className="ps-nav__hack">
+                <span className="ps-nav__hack-dot" aria-hidden="true" />
+                JudgeCraft 2026
+              </a>
+            </nav>
+          )}
 
           <div className="ps-nav__actions">
             <ContestTicker />
@@ -107,23 +110,25 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
             </button>
             <ThemeSwitch iconOnly />
             <LanguageSwitch />
-            {user ? (
-              <Link to={dashboardTo} className="ps-nav__user">
-                <UserAvatar
-                  src={user.avatar_url}
-                  name={user.name || user.handle || t('مستخدم')}
-                  size={24}
-                />
-                <span>{t('لوحة التحكم')}</span>
-              </Link>
-            ) : (
-              <>
-                <Link to="/login" className="ps-nav__signin">{t('دخول')}</Link>
-                <Link to="/login?mode=register&role=student" className="ps-nav__cta">
-                  {t('ابدأ دلوقتي')}
+            {/* زرار الدخول/اللوحة مرة واحدة بس: في الهيدر أو في الدرج، مش الاتنين. */}
+            {!menuOpen &&
+              (user ? (
+                <Link to={dashboardTo} className="ps-nav__user">
+                  <UserAvatar
+                    src={user.avatar_url}
+                    name={user.name || user.handle || t('مستخدم')}
+                    size={24}
+                  />
+                  <span>{t('لوحة التحكم')}</span>
                 </Link>
-              </>
-            )}
+              ) : (
+                <>
+                  <Link to="/login" className="ps-nav__signin">{t('دخول')}</Link>
+                  <Link to="/login?mode=register&role=student" className="ps-nav__cta">
+                    {t('ابدأ دلوقتي')}
+                  </Link>
+                </>
+              ))}
             <button
               type="button"
               className="btn btn--ghost btn--sm ps-nav__menu"
@@ -138,12 +143,12 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
           </div>
         </div>
 
+        {menuOpen && (
         <nav
           id="ps-mobile-menu"
           ref={menuPanelRef}
           className="ps-nav__panel"
           aria-label={t('روابط الصفحة')}
-          hidden={!menuOpen}
         >
           <div className="ps-nav__panel-inner">
             {PUBLIC_NAV_LINKS.map((link) => {
@@ -178,6 +183,7 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
             )}
           </div>
         </nav>
+        )}
       </header>
     </div>
   );
@@ -185,6 +191,9 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
 
 export function PublicFooter({ inert = false }) {
   const t = useT();
+  const [user, setUser] = useState(() => currentUser());
+  useEffect(() => subscribeSession(() => setUser(currentUser())), []);
+  const dashboardTo = user ? workspaceHomeFor(user.role) : '/login';
   return (
     <footer className="ps-footer" inert={inert}>
       <div className="ps-container">
@@ -205,10 +214,19 @@ export function PublicFooter({ inert = false }) {
 
           <nav className="ps-footer__col" aria-label={t('الحساب')}>
             <h3>{t('الحساب')}</h3>
-            <Link to="/login">{t('تسجيل الدخول')}</Link>
-            <Link to="/login?mode=register&role=student">{t('سجل كطالب')}</Link>
-            <Link to="/login?mode=register&role=coach">{t('سجل كمدرب')}</Link>
-            <Link to="/coach">{t('لوحة المدرب')}</Link>
+            {user ? (
+              <>
+                <Link to={dashboardTo}>{t('لوحة التحكم')}</Link>
+                <Link to="/coach">{t('لوحة المدرب')}</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/login">{t('تسجيل الدخول')}</Link>
+                <Link to="/login?mode=register&role=student">{t('سجل كطالب')}</Link>
+                <Link to="/login?mode=register&role=coach">{t('سجل كمدرب')}</Link>
+                <Link to="/coach">{t('لوحة المدرب')}</Link>
+              </>
+            )}
           </nav>
 
           <nav className="ps-footer__col" aria-label={t('قانوني')}>
