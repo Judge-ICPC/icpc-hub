@@ -87,6 +87,11 @@ export function classifyError(err) {
     };
   }
 
+  // معرّف مش UUID وصل لعمود uuid: ده طلب غلط/مش موجود، مش عطل سيرفر.
+  if (err?.code === '22P02') {
+    return { status: 404, code: 'not_found', message: 'مش موجود', details: undefined };
+  }
+
   const mapped = LIBRARY_ERRORS[err?.type];
   if (mapped) {
     const [status, code, message] = mapped;

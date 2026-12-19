@@ -3,7 +3,7 @@ import { db } from '../lib/db.js';
 import { requireAuth } from '../lib/auth.js';
 import { markNoStore } from '../lib/cache.js';
 import { badRequest, conflict, notFound, tooMany, unavailable } from '../lib/errors.js';
-import { cfLimiter, teamActionLimiter } from '../lib/rateLimit.js';
+import { cfLimiter, cfAuthStudioLimiter, teamActionLimiter } from '../lib/rateLimit.js';
 import {
   createCfChallenge,
   matchesCfProfileChallenge,
@@ -82,7 +82,7 @@ export function createCodeforcesRouter({
   });
 
   // طلبات Codeforces API الموقّعة: المفاتيح في body فقط وممنوع الكاش أو التخزين.
-  router.post('/auth-studio', cfLimiter, async (req, res, next) => {
+  router.post('/auth-studio', authMiddleware, cfAuthStudioLimiter, async (req, res, next) => {
     try {
       markNoStore(res);
       if (req.query?.apiKey !== undefined || req.query?.apiSecret !== undefined) {
