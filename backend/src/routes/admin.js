@@ -8,6 +8,7 @@
  * PostgREST مباشرة، فالـ RLS مش خط الدفاع الوحيد هنا.
  */
 import { Router } from 'express';
+import { checkId } from '../lib/ids.js';
 import { selectAllRows, db } from '../lib/db.js';
 import { requireAuth, requireRole } from '../lib/auth.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
@@ -40,13 +41,6 @@ export const adminRouter = Router();
 
 // الترتيب مهم: لازم جلسة، وبعدها الدور، وبعد كده أي مسار.
 adminRouter.use(requireAuth, requireRole('admin'));
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function checkId(id, label = 'المعرّف') {
-  if (!UUID_RE.test(String(id ?? ''))) throw badRequest(`${label} مش صالح`);
-  return id;
-}
 
 /** سطر في audit_log لكل تعديل إداري. الفشل هنا مايوقفش العملية. */
 async function audit(req, action, target, meta) {
@@ -456,7 +450,7 @@ adminRouter.delete('/teams/:id', async (req, res, next) => {
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, coach_id')
-      .eq('id', req.params.id)
+      .eq('id', checkId(req.params.id))
       .maybeSingle();
     if (error) throw error;
     if (!team) throw notFound('الفريق مش موجود');
@@ -485,8 +479,7 @@ adminRouter.delete('/teams/:id', async (req, res, next) => {
 
 adminRouter.get('/integrity/contests/:id', async (req, res, next) => {
   try {
-    const id = String(req.params.id ?? '');
-    if (!UUID_RE.test(id)) throw badRequest('معرّف المسابقة مش صالح');
+    const id = checkId(req.params.id, 'معرّف المسابقة');
 
     const { data: contest, error: contestError } = await db
       .from('contests')
@@ -549,8 +542,7 @@ adminRouter.get('/judge/pending', async (_req, res, next) => {
 // من التسليمات نفسها، عشان ما يبقاش فيه مصدر تاني للحقيقة يتعارض مع الترتيب.
 adminRouter.get('/contests/:id/balloons', async (req, res, next) => {
   try {
-    const id = String(req.params.id ?? '');
-    if (!UUID_RE.test(id)) throw badRequest('معرّف المسابقة مش صالح');
+    const id = checkId(req.params.id, 'معرّف المسابقة');
 
     const { data: rows, error } = await db
       .from('contest_problems')
