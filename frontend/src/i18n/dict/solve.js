@@ -102,10 +102,6 @@ export default {
   'تقدر تقرا البيان وتتصفح المسائل من غير حساب — الحل والتسليم والتلميحات محتاجين تسجيل دخول.':
     'You can read the statement and browse problems without an account — solving, submitting, and hints require sign-in.',
   'مسابقة: {name}': 'Contest: {name}',
-  'مش قادر أفتح التلميح دلوقتي. جرّب تاني.': "Couldn't open the hint right now. Try again.",
-  'التسليم مش وصل للسيرفر. جرّب تاني — المحاولة مش محسوبة.': 'The submission did not reach the server. Try again — the attempt was not counted.',
-  'التجربة على الأمثلة ما اشتغلتش. جرّب تاني.': 'Running the samples did not work. Try again.',
-  'المراجعة مش متاحة دلوقتي. جرّب تاني.': 'The review is not available right now. Try again.',
   'مش قادر أتأكد من المسابقة. ارجع لصفحة المسابقة وافتح المسألة منها.': 'Could not verify the contest. Go back to the contest page and open the problem from there.',
   'إيه اللي حصل:': 'What happened:',
   'اعمل إيه:': 'What to do:',
@@ -143,4 +139,8 @@ export default {
   'مصادر إنجليزية': 'English resources',
   'الزمن {n} ثانية': 'Time {n}s',
   'الذاكرة {n} ميجابايت': 'Memory {n} MB',
+  'مش قادر أفتح التلميح دلوقتي. جرّب تاني.': "Couldn't open the hint right now. Try again.",
+  'التسليم مش وصل للسيرفر. جرّب تاني — المحاولة مش محسوبة.': 'The submission did not reach the server. Try again — the attempt was not counted.',
+  'التجربة على الأمثلة ما اشتغلتش. جرّب تاني.': 'Running the samples did not work. Try again.',
+  'المراجعة مش متاحة دلوقتي. جرّب تاني.': 'The review is not available right now. Try again.',
 };

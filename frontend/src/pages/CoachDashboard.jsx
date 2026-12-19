@@ -15,13 +15,13 @@ import {
   teamNameError,
 } from '../lib/teams.js';
 import { useResource } from '../lib/hooks.js';
-import { friendlyError } from '../lib/friendlyError.js';
 import { IconAlert, IconUsers, IconCheck, IconClock, IconTarget } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import { currentUser, getSession } from '../lib/session.js';
 import '../styles/coach-analytics.css';
 import { motion, useReducedMotion } from 'motion/react';
 import { OdometerDigits, SemiGauge } from '../components/MotionKit';
+import { friendlyError } from '../lib/friendlyError.js';
 
 const statusBadge = {
   active: { cls: 'badge--live', label: 'نشط' },

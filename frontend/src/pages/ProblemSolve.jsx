@@ -18,7 +18,6 @@ import PracticeTicker from '../components/PracticeTicker';
 import { freshCodeBuffers, starterCode } from '../lib/uiMaps.js';
 import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { contestBoardHref, resolveSubmissionContest } from '../lib/contestContext.js';
-import { friendlyError } from '../lib/friendlyError.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { solveShortcut } from '../lib/solveShortcuts.js';
 import { problemShareUrl } from '../lib/shareLink.js';
@@ -69,6 +68,7 @@ import { recordAttempt } from '../lib/reviewQueue.js';
 import { useT, useLanguage, setLanguage as setUiLanguage } from '../i18n/index.js';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { IcpcBalloonBurst } from '../components/MotionKit';
+import { friendlyError } from '../lib/friendlyError.js';
 
 const STORAGE = typeof window === 'undefined' ? null : window.localStorage;
 
