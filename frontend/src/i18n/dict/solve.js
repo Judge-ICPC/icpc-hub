@@ -1,6 +1,8 @@
 // حل المسألة
 export default {
   'شوف ترتيبك في المسابقة': 'See your contest standing',
+  'شوف مركزك في الترتيب العام': 'See your place on the leaderboard',
+  '— نقاط الحل ده اتضافت لترتيبك.': '— the points for this solve are now in your standing.',
   '— التسليم ده محسوب على مسابقة {name}.': '— this submission counts toward {name}.',
   'حليتها قبل كده': 'Solved before',
   'جرّبتها ولسه محلها': 'Tried, not solved yet',
