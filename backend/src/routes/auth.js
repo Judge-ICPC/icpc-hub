@@ -45,6 +45,7 @@ import {
 import { registerResponseBody } from '../lib/registration.js';
 import { validateDeleteRequest, teamBlockMessage } from '../lib/accountDeletion.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
+import { profileRoleDecision } from '../lib/profileRole.js';
 import { config, emailProviderReady } from '../config.js';
 
 // مصدر واحد للحقيقة: provider=resend + مفتاح + from. نفس الدالة اللي

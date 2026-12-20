@@ -10,7 +10,7 @@
  * هنا هو خط الدفاع الأساسي وكل استعلام لازم يعدي عليه.
  */
 import { db } from './db.js';
-import { verifyAccessToken } from './authService.js';
+import { verifyAccessTokenClaims } from './authService.js';
 import { forbidden, unauthorized } from './errors.js';
 import { log } from './logger.js';
 
@@ -62,18 +62,29 @@ export function missingProfileError(claims, now = Date.now()) {
   return unauthorized('الجلسة انتهت — سجّل الدخول تاني');
 }
 
+export function isTokenRevokedByCutoff(claims, sessionsValidAfter) {
+  if (!sessionsValidAfter) return false;
+  const cutoffMs = Date.parse(sessionsValidAfter);
+  if (!Number.isFinite(cutoffMs)) return false;
+  const issuedAtMs = typeof claims?.iat === 'number' ? claims.iat * 1000 : 0;
+  return issuedAtMs < cutoffMs;
+}
+
 async function resolveUser(token) {
-  const claims = verifyAccessToken(token);
+  const claims = verifyAccessTokenClaims(token);
   if (!claims) throw unauthorized('التوكن غلط أو انتهت صلاحيته');
 
   const { data: profile, error: profileError } = await db
     .from('users')
-    .select('id, email, handle, name, role, university, faculty, avatar_url, created_at')
+    .select('id, email, handle, name, role, university, faculty, avatar_url, created_at, sessions_valid_after')
     .eq('id', claims.id)
     .maybeSingle();
 
   if (profileError) throw profileError;
   if (!profile) throw missingProfileError(claims);
+  if (isTokenRevokedByCutoff(claims, profile.sessions_valid_after)) {
+    throw unauthorized('الجلسة انتهت — سجّل الدخول تاني');
+  }
 
   return {
     id: profile.id,
