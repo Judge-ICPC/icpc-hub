@@ -5260,3 +5260,18 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
     font-size: 16px;
   }
 }
+
+/* موبايل: اسم فريق طويل في السكوربورد ما يفيضش أفقيًا، وأهداف لمس أوضح */
+@media (max-width: 640px) {
+  .scoreboard__team {
+    white-space: normal;
+    min-width: 0;
+  }
+  .scoreboard__team-name {
+    overflow-wrap: anywhere;
+  }
+  .theme-switch--icon {
+    width: 44px;
+    height: 44px;
+  }
+}
