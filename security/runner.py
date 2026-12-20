@@ -22,6 +22,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import resource
 import shutil
@@ -69,6 +70,38 @@ def looks_like_oom(stderr: str) -> bool:
 def norm(text: str) -> str:
     """نفس تطبيع السيرفر: مسافات وأسطر جديدة متكافئة."""
     return " ".join(text.replace("\r\n", "\n").replace("\r", "\n").split())
+
+
+def compare_output(actual: str, expected: str, compare_mode: str = "exact", epsilon: float = 1e-6) -> bool:
+    """مقارنة المخرجات: exact (افتراضي)، token، أو float بتسامح نسبي/مطلق (ICPC standard)."""
+    mode = (compare_mode or "exact").strip().lower()
+    if mode in ("exact", "token"):
+        return norm(actual) == norm(expected)
+    if mode == "float":
+        try:
+            eps = float(epsilon)
+            if not math.isfinite(eps) or eps < 0:
+                eps = 1e-6
+        except (TypeError, ValueError):
+            eps = 1e-6
+        act_tokens = actual.split()
+        exp_tokens = expected.split()
+        if len(act_tokens) != len(exp_tokens):
+            return False
+        for a_tok, e_tok in zip(act_tokens, exp_tokens):
+            if a_tok == e_tok:
+                continue
+            try:
+                a_val = float(a_tok)
+                e_val = float(e_tok)
+            except ValueError:
+                return False
+            if not (math.isfinite(a_val) and math.isfinite(e_val)):
+                return False
+            if abs(a_val - e_val) > eps * max(1.0, abs(e_val)):
+                return False
+        return True
+    return norm(actual) == norm(expected)
 
 
 def limit_setter(cpu_seconds: int, mem_mb: int, use_as_limit: bool):
@@ -319,7 +352,9 @@ def run_job(job: dict) -> dict:
             language != "java",  # جافا بتحجز ذاكرة افتراضية كبيرة، فبنحدها بـ -Xmx بدل RLIMIT_AS
         )
         if status == "ok":
-            status = "pass" if norm(stdout) == norm(test.get("expected_output") or "") else "wrong_answer"
+            cmp_mode = test.get("compare_mode") or job.get("compare_mode") or "exact"
+            cmp_eps = test.get("epsilon") if test.get("epsilon") is not None else job.get("epsilon", 1e-6)
+            status = "pass" if compare_output(stdout, test.get("expected_output") or "", cmp_mode, cmp_eps) else "wrong_answer"
 
         entry = {
             "index": index,

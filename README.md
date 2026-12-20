@@ -11,7 +11,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](#)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](#)
 [![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933?style=flat-square&logo=node.js&logoColor=white)](#)
-[![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)](#)
+[![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express&logoColor=white)](#)
 [![Neon Postgres](https://img.shields.io/badge/Neon-Postgres-00E599?style=flat-square&logo=postgresql&logoColor=white)](#)
 
 **[Live site: icpc-hub.vercel.app](https://icpc-hub.vercel.app)** · **[API health](https://p01--icpc-hub-api--ycqzd97pn9fs.code.run/healthz)**
@@ -38,7 +38,7 @@ Built by **Ahmed Eid — Wasla Tech**, for **JudgeCraft 2026**.
 
 ```mermaid
 graph LR
-    UI["Vercel Frontend (React 19 · Vite 8 · CodeMirror 6)"] -->|"HTTPS + Bearer JWT"| API["Northflank API (Node · Express 4)"]
+    UI["Vercel Frontend (React 19 · Vite 8 · CodeMirror 6)"] -->|"HTTPS + Bearer JWT"| API["Northflank API (Node · Express 5)"]
     API -->|"Parameterized pg + TLS"| DB[("Neon Postgres (Migrations 0001..0019 + editorials)")]
     API --> CF["Codeforces Official API"]
     API --> OAUTH["OAuth 2.0 (Google · GitHub)"]
@@ -51,7 +51,7 @@ Detailed diagrams live in [`docs/architecture.md`](docs/architecture.md).
 | Layer | Stack | Hosting |
 | --- | --- | --- |
 | Frontend | React 19 · Vite 8 · React Router · CodeMirror 6 | Vercel |
-| Backend API | Node 20+ · Express 4 · zod · helmet | Northflank |
+| Backend API | Node 20+ · Express 5 · zod · helmet | Northflank |
 | Database | PostgreSQL (`pg`, TLS) · scrypt · HS256 JWT | Neon |
 | External data | Codeforces Official API · OAuth 2.0 | — |
 
