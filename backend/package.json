@@ -18,7 +18,7 @@
     "judge:live-check": "node --env-file=test/env.test scripts/judge-live-check.mjs"
   },
   "dependencies": {
-    "@sentry/node": "^11.27.0",
+    "@sentry/node": "^11.28.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.3.0",
