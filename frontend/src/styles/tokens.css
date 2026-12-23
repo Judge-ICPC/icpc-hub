@@ -37,6 +37,8 @@
 
   --border: rgba(11, 21, 32, 0.11);
   --border-strong: rgba(11, 21, 32, 0.21);
+  /* Form-control boundary only: meets 3:1 vs bg/surface (WCAG 1.4.11). Decorative hairlines keep --border. */
+  --border-input: rgba(11, 21, 32, 0.48);
 
   --easy: #056b5a;
   --medium: #8a5300;
@@ -105,6 +107,7 @@
 
   --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.17);
+  --border-input: rgba(255, 255, 255, 0.38);
 
   --easy: #22d3ae;
   --medium: #e8b24a;
