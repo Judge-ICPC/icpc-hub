@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-// الوضع الداكن هو الافتراضي (الشكل الأصلي). الاختيار بيتحفظ في localStorage.
-// public/theme-init.js بيطبّق الاختيار قبل أول رسم، والملف ده بيكمّل بعد التحميل.
+// Light mode is the default theme across ICPC Hub. Selection persists in localStorage.
+// public/theme-init.js applies the theme synchronously before first paint.
 export const THEME_KEY = 'icpc.theme';
-export const THEMES = ['dark', 'light'];
+export const THEMES = ['light', 'dark'];
 
 export const ACCENT_KEY = 'icpc.accent';
 export const ACCENTS = [
-  { id: 'mint', label: 'نعناعي', dark: '#22d3ae', light: '#0d9488', onDark: '#04231d', onLight: '#ffffff' },
+  { id: 'mint', label: 'نعناعي', dark: '#22d3ae', light: '#066b5b', onDark: '#04231d', onLight: '#ffffff' },
   { id: 'forest', label: 'زمردي', dark: '#34d399', light: '#15803d', onDark: '#04231d', onLight: '#ffffff' },
   { id: 'ocean', label: 'أزرق', dark: '#38bdf8', light: '#0369a1', onDark: '#05131c', onLight: '#ffffff' },
   { id: 'ember', label: 'كهرماني', dark: '#f59e0b', light: '#b45309', onDark: '#1a1003', onLight: '#ffffff' },
@@ -16,9 +16,9 @@ export const ACCENTS = [
 function readStored() {
   try {
     const v = globalThis.localStorage?.getItem(THEME_KEY);
-    return v === 'light' ? 'light' : 'dark';
+    return v === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
@@ -61,6 +61,10 @@ function applyAccent(accentId, theme) {
 function applyTheme(theme) {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-theme', theme);
+  const metaTheme = document.querySelector?.('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'dark' ? '#06090E' : '#F5F7FA');
+  }
   applyAccent(currentAccent, theme);
 }
 
