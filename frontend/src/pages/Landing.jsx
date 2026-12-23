@@ -368,6 +368,7 @@ function ScrollProgress() {
       if (!raf) raf = window.requestAnimationFrame(paint);
     };
 
+    paint();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
     return () => {
@@ -806,9 +807,12 @@ export default function Landing() {
   return (
     <div className="lp" data-arena-phase={arenaPhase}>
       <a className="lp__skip" href="#lp-main">{t('تخطي للمحتوى')}</a>
-      {!reduceMotion && <ScrollProgress />}
 
-      <PublicNavbar isLanding />
+
+      <PublicNavbar
+        isLanding
+        progressSlot={!reduceMotion ? <ScrollProgress /> : null}
+      />
 
       <main id="lp-main">
         {/* ============ Band 1: Championship Daylight Press Asymmetric 7:5 Masthead ============ */}

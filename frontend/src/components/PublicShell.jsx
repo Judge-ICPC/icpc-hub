@@ -9,6 +9,7 @@ import OfflineBanner from './OfflineBanner';
 import { OPEN_PALETTE_EVENT } from './CommandPalette';
 import { IconClose, IconMenu, IconSearch } from './Icons';
 import { isNavActive } from '../lib/nav.js';
+import { nextNavScrolled, shouldCompactNav } from '../lib/navScroll.js';
 import { currentUser, subscribeSession } from '../lib/session.js';
 import { workspaceHomeFor } from '../lib/safeNext.js';
 import { useT } from '../i18n/index.js';
@@ -26,15 +27,34 @@ export const PUBLIC_NAV_LINKS = [
  * شريط التنقّل الزجاجي العائم المشترك بين الصفحة الرئيسية والصفحات العامة.
  * يظهر للزائر أزرار الدخول والبدء، وللمسجّل صورته ورابط مباشر للوحة العمل.
  */
-export function PublicNavbar({ isLanding = false, inert = false }) {
+export function PublicNavbar({ isLanding = false, inert = false, progressSlot = null }) {
   const t = useT();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState(() => currentUser());
   const menuButtonRef = useRef(null);
   const menuPanelRef = useRef(null);
 
   useEffect(() => subscribeSession(() => setUser(currentUser())), []);
+
+  useEffect(() => {
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      setScrolled((prev) => nextNavScrolled(prev, window.scrollY));
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(sync);
+    };
+
+    sync();
+    window.addEventListener('scroll', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -67,9 +87,11 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
 
   const sponsorsHref = isLanding ? '#sponsors' : '/#sponsors';
   const dashboardTo = user ? workspaceHomeFor(user.role) : '/login';
+  const isCompact = shouldCompactNav({ scrolled, menuOpen });
+  const searchLabel = `${t('بحث')} (Ctrl+K)`;
 
   return (
-    <div className="ps-nav-wrap" inert={inert}>
+    <div className="ps-nav-wrap" data-scrolled={isCompact ? 'true' : undefined} inert={inert}>
       <header className="ps-nav">
         <div className="ps-nav__inner">
           <Link to="/" className="ps-nav__brand" aria-label="ICPC Hub">
@@ -103,11 +125,11 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
             <button
               type="button"
               className="ps-nav__search"
-              aria-label={t('بحث')}
+              aria-label={searchLabel}
+              title={searchLabel}
               onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
             >
-              <IconSearch width={14} height={14} />
-              <kbd className="kbd">Ctrl K</kbd>
+              <IconSearch width={15} height={15} />
             </button>
             <ThemeSwitch iconOnly />
             <LanguageSwitch />
@@ -184,6 +206,12 @@ export function PublicNavbar({ isLanding = false, inert = false }) {
             )}
           </div>
         </nav>
+        )}
+
+        {progressSlot && (
+          <div className="ps-nav__progress" aria-hidden="true">
+            {progressSlot}
+          </div>
         )}
       </header>
     </div>

@@ -3525,7 +3525,7 @@ html[dir='rtl'] .vb__inspector { border-radius: var(--radius-sm) 0 0 var(--radiu
 @media (prefers-reduced-motion: reduce) { .vb * { transition: none !important; } }
 
 /* ---- Daylight corrections for earlier blocks ---- */
-.lp-nav, .ps-nav { box-shadow: 0 14px 34px -20px rgba(11, 21, 32, 0.16); }
+.lp-nav { box-shadow: 0 14px 34px -20px rgba(11, 21, 32, 0.16); }
 :root[data-theme='dark'] .lp-nav { box-shadow: 0 18px 44px -22px rgba(0, 0, 0, 0.78); }
 .lp-workbench { border-color: var(--border-strong); box-shadow: var(--shadow-card); }
 .lp-workbench::before, .lp-workbench::after, .lp-workbench__beam { display: none; }

@@ -24,37 +24,106 @@
   max-width: 1400px;
 }
 
-/* ---------- شريط التنقل العائم (مطابق لـ Landing) ---------- */
+/* ---------- شريط التنقل العائم (هيكل sheet شبه معتمة + انكماش بالسكرول) ---------- */
 .ps-nav-wrap {
+  --ps-nav-top: calc(14px + env(safe-area-inset-top, 0px));
+  --ps-nav-h: 54px;
+  --ps-nav-scale-y: 0.85185; /* 46 / 54 — انكماش الارتفاع بصريًا من 54px إلى 46px */
+  --ps-nav-shift-y: -10px;   /* المسافة العلوية بصريًا: 14px → 8px مع scaleY المتمركز */
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 32px) 0;
+  /* ارتفاع ثابت في الـ layout flow عشان الصفحة ما تهتزش (CLS = 0) وقت الانكماش */
+  height: calc(var(--ps-nav-top) + var(--ps-nav-h));
+  padding: var(--ps-nav-top) clamp(14px, 3vw, 32px) 0;
   pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.lp:not(.lp--intro) .ps-nav-wrap {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.ps-nav-wrap[data-scrolled='true'] {
+  transform: translate3d(0, var(--ps-nav-shift-y), 0);
 }
 
 .ps-nav {
   pointer-events: auto;
   position: relative;
+  z-index: 0;
   max-width: 1260px;
   margin: 0 auto;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 14px 34px -20px rgba(11, 21, 32, 0.16);
 }
 
-:root[data-theme='dark'] .ps-nav {
+/* السطح الزجاجي الخفيف منفصل في ::before عشان ينكمش عموديًا بـ scaleY بدون تشويه النص */
+.ps-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px -18px rgba(11, 21, 32, 0.16);
+  transform-origin: center center;
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.28s ease;
+}
+
+.ps-nav-wrap[data-scrolled='true'] .ps-nav::before {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px -18px rgba(11, 21, 32, 0.24);
+  transform: scaleY(var(--ps-nav-scale-y));
+}
+
+:root[data-theme='dark'] .ps-nav::before {
   border-color: rgba(255, 255, 255, 0.1);
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 18px 44px -22px rgba(0, 0, 0, 0.78);
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.56);
+}
+
+:root[data-theme='dark'] .ps-nav-wrap[data-scrolled='true'] .ps-nav::before {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+}
+
+.ps-nav__progress {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 28px;
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-nav-wrap[data-scrolled='true'] .ps-nav__progress {
+  transform: translate3d(0, calc(-0.5 * var(--ps-nav-h) * (1 - var(--ps-nav-scale-y))), 0);
+}
+
+.ps-nav__progress .lp-progress {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .ps-nav__inner {
@@ -75,6 +144,12 @@
 .ps-nav__brand .brand__img {
   height: 30px;
   width: auto;
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-nav-wrap[data-scrolled='true'] .ps-nav__brand .brand__img {
+  transform: scale(0.833333); /* 30px → 25px */
 }
 
 .ps-nav__brand .brand__wordmark {
@@ -135,14 +210,15 @@
 .ps-nav__search {
   display: none;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  width: 34px;
   height: 34px;
-  padding: 0 10px;
+  padding: 0;
+  flex: none;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: rgba(var(--tint), 0.03);
   color: var(--muted);
-  font-size: 12.5px;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
@@ -407,9 +483,30 @@ html[lang='en'] .ps-footer__col h3 {
   }
 }
 
+@media (min-width: 1180px) and (max-width: 1340px) {
+  /* عند 1180px–1340px في الإنجليزي (وخصوصًا مع ContestTicker)، تقليل الحشو الأفقي بيمنع فيضان الروابط بره الكبسولة */
+  .ps-nav__inner {
+    gap: 8px;
+    padding-inline: 14px 8px;
+  }
+
+  .ps-nav__links {
+    margin-inline-start: 6px;
+  }
+
+  .ps-nav__links a {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 640px) {
   .ps-nav-wrap {
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 0;
+    --ps-nav-top: calc(10px + env(safe-area-inset-top, 0px));
+    --ps-nav-h: 58px;
+    --ps-nav-scale-y: 0.89655; /* 52px بصريًا عشان أهداف اللمس 44px تفضل مرتاحة */
+    --ps-nav-shift-y: -7px;    /* 10px → 6px فوق */
+    padding: var(--ps-nav-top) 10px 0;
   }
 
   .ps-nav__inner {
@@ -448,15 +545,29 @@ html[lang='en'] .ps-footer__col h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ps-nav-wrap,
+  .lp .ps-nav-wrap,
+  .lp:not(.lp--intro) .ps-nav-wrap,
+  .ps-nav,
+  .ps-nav::before,
+  .ps-nav__brand .brand__img,
+  .ps-nav__progress,
   .ps-nav__cta,
   .ps-nav__links a,
-  .ps-nav__signin {
+  .ps-nav__signin,
+  .ps-nav__search {
     transition: none;
   }
 }
 
 /* ---------- لمس الموبايل: الشريط والدرج والفوتر ---------- */
 @media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  .ps-nav-wrap {
+    --ps-nav-h: 58px;
+    --ps-nav-scale-y: 0.89655; /* يحافظ على مساحة كافية حول أهداف اللمس 44px */
+    --ps-nav-shift-y: -7px;
+  }
+
   .ps-nav__brand {
     min-height: 44px;
   }
@@ -474,6 +585,7 @@ html[lang='en'] .ps-footer__col h3 {
   }
 
   .ps-nav__search {
+    width: 44px;
     height: 44px;
   }
 
