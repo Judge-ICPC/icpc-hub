@@ -335,7 +335,7 @@ export default function ProblemBank() {
             role="status"
             aria-live="polite"
           >
-            {t(summary.key, summary.vars)}
+            {loading || (error && !items.length) ? '' : t(summary.key, summary.vars)}
           </span>
           {activeCount > 0 && (
             <button
@@ -519,7 +519,7 @@ export default function ProblemBank() {
         </div>
       )}
 
-      <div className="pager">
+      <div className="pager" hidden={!items.length}>
         <span>
           {t('بتشوف')}{' '}
           <b style={{ color: 'var(--text-dim)' }}>
