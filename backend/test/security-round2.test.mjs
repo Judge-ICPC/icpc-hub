@@ -186,3 +186,62 @@ test('SEC-R2-3: public profile never leaks email/password/role even if the row h
     'profile user payload is an explicit whitelist',
   );
 });
+
+test('SEC-R2-4: Express 5 auth-studio returns 400 on missing body and 415 on non-JSON content-type (never 500)', async (t) => {
+  const { createCodeforcesRouter } = await import('../src/routes/codeforces.js');
+  const { createApp } = await import('../src/app.js');
+
+  let upstreamCalls = 0;
+  const mockClient = {
+    async runAuthenticatedStudio() {
+      upstreamCalls += 1;
+      return { ok: true };
+    },
+  };
+  const authMiddleware = (req, _res, next) => {
+    req.user = { id: USER_ID };
+    next();
+  };
+
+  // Router mount: verifies req.body === undefined under Express 5 / body-parser 2 -> 400, not 500.
+  const routerBase = await mount(
+    t,
+    '/api/cf',
+    createCodeforcesRouter({ client: mockClient, authMiddleware }),
+  );
+  const noBodyJson = await fetch(`${routerBase}/auth-studio`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+  });
+  assert.equal(noBodyJson.status, 400, 'missing body with application/json must return 400');
+
+  const noBodyNoHeader = await fetch(`${routerBase}/auth-studio`, {
+    method: 'POST',
+  });
+  assert.equal(noBodyNoHeader.status, 400, 'missing body with no content-type header must return 400');
+
+  const wrongTypeOnRouter = await fetch(`${routerBase}/auth-studio`, {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: 'not json',
+  });
+  assert.equal(wrongTypeOnRouter.status, 400, 'unparsed text/plain body on router must return 400 (req.body undefined)');
+  assert.equal(upstreamCalls, 0, 'upstream must never be called on missing/unparsed body');
+
+  // Full createApp(): app-level JSON gate intentionally rejects non-JSON POST with 415 before the route.
+  const app = createApp();
+  const server = http.createServer(app);
+  server.listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  t.after(() => new Promise((r) => server.close(r)));
+  const fullUrl = `http://127.0.0.1:${server.address().port}/api/cf/auth-studio`;
+
+  const wrongTypeFullApp = await fetch(fullUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: 'not json',
+  });
+  assert.equal(wrongTypeFullApp.status, 415, 'full app rejects non-JSON content-type with 415 unsupported_media_type');
+  const errBody = await wrongTypeFullApp.json();
+  assert.equal(errBody?.error?.code, 'unsupported_media_type');
+});
