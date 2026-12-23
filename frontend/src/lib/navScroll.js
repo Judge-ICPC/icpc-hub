@@ -5,6 +5,8 @@
  */
 export const NAV_SHRINK_AT = 64;
 export const NAV_EXPAND_AT = 24;
+export const ISLAND_MIN_WIDTH = 1180;
+export const ISLAND_TICKER_WINDOW_MS = 60 * 60 * 1000;
 
 /**
  * بيحسب الحالة الجديدة للناف بار بناءً على موضع السكرول والحالة السابقة:
@@ -29,4 +31,26 @@ export function nextNavScrolled(
  */
 export function shouldCompactNav({ scrolled, menuOpen } = {}) {
   return Boolean(scrolled && !menuOpen);
+}
+
+/**
+ * تفعيل طبقة الجزيرة المزدوجة (Option A):
+ * - ديسكتوب >= 1180px فقط (تحتها مفيش تبديل بين الطبقتين).
+ * - بعد عتبة السكرول (hysteresis 64/24).
+ * - ممنوع أثناء فتح درج الموبايل أو طول ما الفوكس جوه الشريط العريض
+ *   (WCAG 2.4.11: تأجيل التبديل لحد ما الفوكس يخرج).
+ */
+export function shouldUseIslandNav({
+  scrolled = false,
+  menuOpen = false,
+  isDesktopWide = false,
+  focusInExpanded = false,
+} = {}) {
+  return Boolean(scrolled && !menuOpen && isDesktopWide && !focusInExpanded);
+}
+
+/** يختار العنصر المقابل لنقل الفوكس عند تبديل الطبقة، وإلا يرجع للشعار. */
+export function focusTargetKeyForSwitch(lastKey, availableKeys = []) {
+  if (lastKey && availableKeys.includes(lastKey)) return lastKey;
+  return 'brand';
 }

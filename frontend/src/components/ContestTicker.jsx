@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listContests } from '../lib/endpoints.js';
 import { contestTicker, tickerClock, tickerIsLow } from '../lib/contestTicker.js';
+import { ISLAND_TICKER_WINDOW_MS } from '../lib/navScroll.js';
 import { IconClock } from './Icons';
 import { useT } from '../i18n/index.js';
 
@@ -35,7 +36,7 @@ async function loadContests() {
   return inFlight;
 }
 
-export default function ContestTicker() {
+export default function ContestTicker({ compact = false, navKey = undefined }) {
   const t = useT();
   const [contests, setContests] = useState(() => cache.items);
   const [now, setNow] = useState(() => Date.now());
@@ -54,7 +55,11 @@ export default function ContestTicker() {
     };
   }, []);
 
-  const ticker = contestTicker({ contests, now });
+  const ticker = contestTicker({
+    contests,
+    now,
+    ...(compact ? { upcomingWindowMs: ISLAND_TICKER_WINDOW_MS } : {}),
+  });
   const key = ticker ? `${ticker.state}:${ticker.id}` : '';
 
   useEffect(() => {
@@ -65,18 +70,41 @@ export default function ContestTicker() {
 
   if (!ticker) return null;
 
+  const isLow = ticker.state === 'running' && tickerIsLow(ticker);
+  const clock = tickerClock(ticker.secondsLeft);
+  const statusLabel = ticker.state === 'running' ? t('فاضل في المسابقة') : t('بتبدأ بعد');
+  const titleText = ticker.title ? `${ticker.title} — ${statusLabel}: ${clock}` : `${statusLabel}: ${clock}`;
+
+  if (compact) {
+    return (
+      <Link
+        to="/contest"
+        data-nav-key={navKey}
+        className={'ps-island__ticker' + (isLow ? ' is-low' : '')}
+        title={titleText}
+        aria-label={titleText}
+      >
+        <span className="ps-island__ticker-dot" aria-hidden="true" />
+        <span className="num" dir="ltr">
+          {clock}
+        </span>
+      </Link>
+    );
+  }
+
   return (
     <Link
       to="/contest"
-      className={'topbar__ticker' + (ticker.state === 'running' && tickerIsLow(ticker) ? ' is-low' : '')}
+      data-nav-key={navKey}
+      className={'topbar__ticker' + (isLow ? ' is-low' : '')}
       title={ticker.title ? `${ticker.title} — ${t('المسابقات')}` : t('المسابقات')}
     >
       <IconClock width={14} height={14} />
       <span className="num" dir="ltr">
-        {tickerClock(ticker.secondsLeft)}
+        {clock}
       </span>
       <span className="topbar__ticker-label">
-        {ticker.state === 'running' ? t('فاضل في المسابقة') : t('بتبدأ بعد')}
+        {statusLabel}
       </span>
     </Link>
   );

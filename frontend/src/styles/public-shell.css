@@ -52,6 +52,14 @@
   transform: translate3d(0, var(--ps-nav-shift-y), 0);
 }
 
+.ps-nav-stage {
+  position: relative;
+  max-width: 1260px;
+  margin: 0 auto;
+  height: var(--ps-nav-h);
+  pointer-events: none;
+}
+
 .ps-nav {
   pointer-events: auto;
   position: relative;
@@ -59,6 +67,166 @@
   max-width: 1260px;
   margin: 0 auto;
   border-radius: var(--radius-pill);
+}
+
+.ps-nav--expanded {
+  transform-origin: center top;
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-nav-wrap[data-island='true'] .ps-nav--expanded {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.985);
+  pointer-events: none;
+}
+
+/* ---------- الطبقة التانية: الجزيرة العائمة المتمركزة (ديسكتوب >=1180px) ---------- */
+.ps-nav--island {
+  display: none;
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 100%;
+  height: 46px;
+  margin-inline: auto;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1180px) {
+  .ps-nav--island {
+    display: flex;
+    align-items: center;
+  }
+
+  .ps-nav-wrap[data-island='true'] .ps-nav--island {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1); /* 14 - 6 = 8px من الأعلى */
+    pointer-events: auto;
+  }
+}
+
+.ps-nav--island::before {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px -18px rgba(11, 21, 32, 0.24);
+}
+
+:root[data-theme='dark'] .ps-nav--island::before {
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+}
+
+.ps-island__inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding-inline: 16px 6px;
+  white-space: nowrap;
+}
+
+.ps-nav--island .ps-nav__brand .brand__img {
+  height: 25px;
+  width: auto;
+  transform: none;
+}
+
+.ps-nav--island .ps-nav__brand .brand__wordmark {
+  font-size: 19px;
+  margin-inline-start: 8px;
+}
+
+.ps-island__links {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-inline-start: 4px;
+}
+
+.ps-island__links a {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ps-island__links a:hover {
+  background: rgba(var(--tint), 0.06);
+  color: var(--text);
+}
+
+.ps-island__links a.ps-nav__link--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.ps-island__sep {
+  width: 1px;
+  height: 13px;
+  flex: none;
+  background: var(--border-strong);
+  opacity: 0.7;
+}
+
+.ps-island__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 4px;
+}
+
+.ps-island__ticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-inline: 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ps-island__ticker.is-low {
+  border-color: color-mix(in srgb, var(--hard) 45%, transparent);
+  background: color-mix(in srgb, var(--hard) 10%, transparent);
+  color: var(--hard);
+}
+
+.ps-island__ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+
+.ps-nav--island a.ps-nav__cta,
+.ps-nav--island a.ps-nav__user {
+  min-height: 34px;
+}
+
+.ps-nav__progress--island {
+  inset-inline: 22px;
+  bottom: 0;
+  transform: none;
 }
 
 /* السطح الزجاجي الخفيف منفصل في ::before عشان ينكمش عموديًا بـ scaleY بدون تشويه النص */
@@ -549,11 +717,14 @@ html[lang='en'] .ps-footer__col h3 {
   .lp .ps-nav-wrap,
   .lp:not(.lp--intro) .ps-nav-wrap,
   .ps-nav,
+  .ps-nav--expanded,
+  .ps-nav--island,
   .ps-nav::before,
   .ps-nav__brand .brand__img,
   .ps-nav__progress,
   .ps-nav__cta,
   .ps-nav__links a,
+  .ps-island__links a,
   .ps-nav__signin,
   .ps-nav__search {
     transition: none;
