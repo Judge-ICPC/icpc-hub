@@ -1,4 +1,4 @@
-﻿import { Fragment } from 'react';
+﻿import { Fragment, memo } from 'react';
 import { Link } from 'react-router-dom';
 import DifficultyBadge from './DifficultyBadge';
 import { IconCheck, IconLock, IconPlay, IconSearch, IconSend } from './Icons';
@@ -44,7 +44,7 @@ function WindowBar({ title, end }) {
 
 /* ============ معاينة الهيرو: بنك المسائل + سلم التلميحات ============ */
 
-export function ProblemBankPreview({ problems = [], loading = false, failed = false, judgingOn = null }) {
+export const ProblemBankPreview = memo(function ProblemBankPreview({ problems = [], loading = false, failed = false, judgingOn = null }) {
   const t = useT();
   const lang = useLanguage();
   const rows = problems.slice(0, 3);
@@ -148,11 +148,11 @@ export function ProblemBankPreview({ problems = [], loading = false, failed = fa
       </div>
     </div>
   );
-}
+});
 
 /* ============ معاينة الحل: المحرر + وحدة النتيجة ============ */
 
-export function SolvePreview() {
+export const SolvePreview = memo(function SolvePreview() {
   const t = useT();
   const lines = starterCode.cpp.split('\n').slice(0, 11);
   return (
@@ -210,7 +210,7 @@ export function SolvePreview() {
       </div>
     </div>
   );
-}
+});
 
 /* ============ معاينة المدرب: KPIs + جدول الأعضاء + خريطة الإتقان ============ */
 
@@ -301,7 +301,7 @@ export function CoachPreview() {
 
 /* ============ معاينة المسابقة: تايمر + لوحة نتائج ICPC ============ */
 
-export function ContestPreview() {
+export const ContestPreview = memo(function ContestPreview() {
   const t = useT();
   return (
     <div className="pv-window">
@@ -353,7 +353,7 @@ export function ContestPreview() {
       <p className="pv-caption">{t('الترتيب بيتحدّث من التسليمات كل 10 ثواني، وبيتجمّد في آخر وقت المسابقة.')}</p>
     </div>
   );
-}
+});
 
 /* ============ معاينة المجتمع: إعلانات + نقاش المسائل ============ */
 

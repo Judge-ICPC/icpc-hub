@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
@@ -486,6 +486,198 @@ function StationLedger({ t }) {
   );
 }
 
+/**
+ * أقسام ما تحت الهيرو (ماركي + المميزات + الرحلة + الهاكاثون + الأسئلة).
+ * memo: تغيّر حالة الهيرو (تابات VerdictBench، جولة المعاينة) كان بيعيد
+ * رندر الصفحة كلها — الكتلة دي ثابتة بالنسبة للحالات دي فبتتخطى الريندر.
+ */
+const LandingBelow = memo(function LandingBelow({ t, reduceMotion }) {
+  return (
+    <>
+          {/* Sponsor Marquee */}
+          <SponsorMarquee />
+  
+          {/* ============ Band 2: Asymmetric 12-Col Bento (7:5 / 5:7) ============ */}
+          <RevealSection className="lp-section" aria-labelledby="lp-bento-title">
+            <div className="lp__container">
+              <div className="lp-section__head">
+                <SectionLabel num="01">{t('المنصة')}</SectionLabel>
+                <h2 className="lp-section__title" id="lp-bento-title">
+                  {t('أدوات مصممة للسباق الحقيقي')}
+                </h2>
+                <p className="lp-section__note">
+                  {t('من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.')}
+                </p>
+                <Link to="/tools" className="lp-section__tools-link">
+                  {t('كل الأدوات')}
+                  <IconArrow width={14} height={14} className="lp-icon-arrow" />
+                </Link>
+              </div>
+  
+              <motion.div
+                className="lp-bento"
+                variants={BENTO_STAGGER}
+                initial={reduceMotion ? false : 'hidden'}
+                whileInView={reduceMotion ? undefined : 'show'}
+                viewport={{ once: true, amount: 0.15 }}
+              >
+                {/* 01 · Flagship Codeforces Team Post-Mortem (7 cols) */}
+                <motion.div className="lp-bento__cell lp-bento__cell--wide" variants={BENTO_ITEM}>
+                  <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
+                    <div className="lp-bento__meta" dir="ltr">01 · CODEFORCES</div>
+                    <h3 className="lp-bento__title">{t('تحليل جولة الفريق بعد Codeforces')}</h3>
+                    <p className="lp-bento__desc">
+                      {t('كشف الفترات الميتة، المسألة المصيدة، وحساب الجزاء التقديري لـ ICPC من تسليمات فريقك.')}
+                    </p>
+                    <PostMortemMiniVisual t={t} />
+                    <Link to="/cf-postmortem" className="lp-feature__cta">
+                      {t('افتح محلّل Codeforces')}
+                      <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                    </Link>
+                  </article>
+                </motion.div>
+  
+                {/* 02 · Interactive IDE (5 cols) */}
+                <motion.div className="lp-bento__cell lp-bento__cell--narrow" variants={BENTO_ITEM}>
+                  <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
+                    <div className="lp-bento__meta" dir="ltr">02 · ONLINE IDE</div>
+                    <h3 className="lp-bento__title">{t('محرر كود وتجربة فورية')}</h3>
+                    <p className="lp-bento__desc">
+                      {t('تشغيل الأمثلة أو مدخل مخصص قبل التسليم الرسمي مع حفظ تلقائي للمسودات.')}
+                    </p>
+                    <MiniIdeRunner t={t} />
+                    <Link to="/problems" className="lp-feature__cta">
+                      {t('افتح بنك المسائل')}
+                      <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                    </Link>
+                  </article>
+                </motion.div>
+  
+                {/* 03 · Live ICPC Contest (5 cols) */}
+                <motion.div className="lp-bento__cell lp-bento__cell--narrow" variants={BENTO_ITEM}>
+                  <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
+                    <div className="lp-bento__meta" dir="ltr">03 · LIVE CONTEST</div>
+                    <h3 className="lp-bento__title">{t('محاكاة ICPC بوقت حقيقي')}</h3>
+                    <p className="lp-bento__desc">
+                      {t('تايمر فعلي وترتيب بالحلول والجزاء (+20) مع تجميد اللوحة قبل النهاية.')}
+                    </p>
+                    <MiniContestClock t={t} />
+                    <Link to="/contest" className="lp-feature__cta">
+                      {t('افتح المحاكاة الحية')}
+                      <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                    </Link>
+                  </article>
+                </motion.div>
+  
+                {/* 04 · Coach & Mastery Heatmap (7 cols) */}
+                <motion.div className="lp-bento__cell lp-bento__cell--wide" variants={BENTO_ITEM}>
+                  <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
+                    <div className="lp-bento__meta" dir="ltr">04 · TEAM ANALYTICS</div>
+                    <h3 className="lp-bento__title">{t('لوحة المدرب وخريطة الإتقان')}</h3>
+                    <p className="lp-bento__desc">
+                      {t('إتقان كل عضو في المواضيع الأساسية من التسليمات الفعلية، من غير جداول يدوية.')}
+                    </p>
+                    <div className="lp-bento-heat" aria-hidden="true">
+                      <span />
+                      {BENTO_TOPICS.map((topic) => (
+                        <span key={topic} className="lp-bento-heat__col" dir="ltr">{topic}</span>
+                      ))}
+                      {BENTO_HEAT.map((row) => (
+                        <Fragment key={row.name}>
+                          <span className="lp-bento-heat__name" dir="ltr">{row.name}</span>
+                          {row.scores.map((val, idx) => (
+                            <span
+                              key={`${row.name}-${BENTO_TOPICS[idx]}`}
+                              className="lp-bento-heat__cell num"
+                              style={{
+                                background: `color-mix(in srgb, var(--accent) ${Math.round(10 + (val / 100) * 34)}%, var(--surface-2))`,
+                              }}
+                            >
+                              {val}
+                            </span>
+                          ))}
+                        </Fragment>
+                      ))}
+                    </div>
+                    <Link to="/coach" className="lp-feature__cta">
+                      {t('افتح لوحة المدرب')}
+                      <IconArrow width={15} height={15} className="lp-icon-arrow" />
+                    </Link>
+                  </article>
+                </motion.div>
+              </motion.div>
+            </div>
+          </RevealSection>
+  
+          {/* ============ Band 3: Asymmetric 4:8 Station Ledger (Contestant & Coach) ============ */}
+          <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-journey-title">
+            <div className="lp__container">
+              <div className="lp-section__head">
+                <SectionLabel num="02">{t('إزاي تبدأ')}</SectionLabel>
+                <h2 className="lp-section__title" id="lp-journey-title">{t('طريقان — طالب ومدرب')}</h2>
+                <p className="lp-section__note">{t('نفس المنصة ونفس البيانات. الفرق في اللي بتعمله أول ما تدخل.')}</p>
+              </div>
+  
+              <StationLedger t={t} />
+            </div>
+          </RevealSection>
+  
+          {/* ============ Band 4: Judge Hackathon 2026 & Sponsors ============ */}
+          <RevealSection className="lp-section lp-section--hack" aria-labelledby="lp-hack-title">
+            <div className="lp__container">
+              <div className="lp-hack">
+                <div className="lp-hack__intro">
+                  <SectionLabel num="03">{t('الهاكاثون')}</SectionLabel>
+                  <h2 className="lp-hack__title" id="lp-hack-title">
+                    {t('Judge Hackathon 2026 — منصة ICPC Hub كمشروع تقديم')}
+                  </h2>
+                  <p className="lp-hack__line">
+                    {t('المنصة دي هي مشروع التقديم لهاكاثون Judge Hackathon 2026 (المعروف في إعلان المنظمين باسم JudgeCraft) اللي بينظّمه مجتمع BATU ICPC من 16 لـ 20 ديسمبر 2026.')}
+                  </p>
+                </div>
+                <dl className="lp-hack__rows">
+                  <div className="lp-hack__row">
+                    <dt>{t('الفترة')}</dt>
+                    <dd>{t('16–20 ديسمبر 2026')} · BATU ICPC DevSec</dd>
+                  </div>
+                  <div className="lp-hack__row">
+                    <dt>{t('اللي بنقدّمه')}</dt>
+                    <dd>{t('منصة شغالة: بنك مسائل، تلميحات، لوحة مدرب، ومسابقات — مع كود وتوثيق.')}</dd>
+                  </div>
+                  <div className="lp-hack__row">
+                    <dt>{t('الحالة')}</dt>
+                    <dd>{t('تطوير مستمر — البنك بيكبر على دفعات متحققة، والتصحيح بيتفعّل على سيرفر المسابقة.')}</dd>
+                  </div>
+                </dl>
+              </div>
+  
+              <HackathonSponsors />
+            </div>
+          </RevealSection>
+  
+          {/* ============ Band 5: FAQ ============ */}
+          <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-faq-title">
+            <div className="lp__container">
+              <div className="lp-section__head">
+                <SectionLabel num="04">{t('أسئلة بتتكرر')}</SectionLabel>
+                <h2 className="lp-section__title" id="lp-faq-title">{t('ابدأ وأنت عارف الخطوة الجاية')}</h2>
+                <p className="lp-section__note">{t('إجابات سريعة عن المسائل والتلميحات والفرق والمسابقات.')}</p>
+              </div>
+  
+              <div className="lp-faq">
+                {FAQ_ITEMS.map(({ question, answer }) => (
+                  <details className="lp-faq__item" key={question}>
+                    <summary>{t(question)}</summary>
+                    <p>{t(answer)}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </RevealSection>
+    </>
+  );
+});
+
 export default function Landing() {
   const t = useT();
   const reduceMotion = useReducedMotion();
@@ -814,186 +1006,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Sponsor Marquee */}
-        <SponsorMarquee />
-
-        {/* ============ Band 2: Asymmetric 12-Col Bento (7:5 / 5:7) ============ */}
-        <RevealSection className="lp-section" aria-labelledby="lp-bento-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel num="01">{t('المنصة')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-bento-title">
-                {t('أدوات مصممة للسباق الحقيقي')}
-              </h2>
-              <p className="lp-section__note">
-                {t('من تشخيص أخطاء Codeforces لحد الحل في المحرر ولوحة النتائج — بدون تشتيت.')}
-              </p>
-              <Link to="/tools" className="lp-section__tools-link">
-                {t('كل الأدوات')}
-                <IconArrow width={14} height={14} className="lp-icon-arrow" />
-              </Link>
-            </div>
-
-            <motion.div
-              className="lp-bento"
-              variants={BENTO_STAGGER}
-              initial={reduceMotion ? false : 'hidden'}
-              whileInView={reduceMotion ? undefined : 'show'}
-              viewport={{ once: true, amount: 0.15 }}
-            >
-              {/* 01 · Flagship Codeforces Team Post-Mortem (7 cols) */}
-              <motion.div className="lp-bento__cell lp-bento__cell--wide" variants={BENTO_ITEM}>
-                <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
-                  <div className="lp-bento__meta" dir="ltr">01 · CODEFORCES</div>
-                  <h3 className="lp-bento__title">{t('تحليل جولة الفريق بعد Codeforces')}</h3>
-                  <p className="lp-bento__desc">
-                    {t('كشف الفترات الميتة، المسألة المصيدة، وحساب الجزاء التقديري لـ ICPC من تسليمات فريقك.')}
-                  </p>
-                  <PostMortemMiniVisual t={t} />
-                  <Link to="/cf-postmortem" className="lp-feature__cta">
-                    {t('افتح محلّل Codeforces')}
-                    <IconArrow width={15} height={15} className="lp-icon-arrow" />
-                  </Link>
-                </article>
-              </motion.div>
-
-              {/* 02 · Interactive IDE (5 cols) */}
-              <motion.div className="lp-bento__cell lp-bento__cell--narrow" variants={BENTO_ITEM}>
-                <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
-                  <div className="lp-bento__meta" dir="ltr">02 · ONLINE IDE</div>
-                  <h3 className="lp-bento__title">{t('محرر كود وتجربة فورية')}</h3>
-                  <p className="lp-bento__desc">
-                    {t('تشغيل الأمثلة أو مدخل مخصص قبل التسليم الرسمي مع حفظ تلقائي للمسودات.')}
-                  </p>
-                  <MiniIdeRunner t={t} />
-                  <Link to="/problems" className="lp-feature__cta">
-                    {t('افتح بنك المسائل')}
-                    <IconArrow width={15} height={15} className="lp-icon-arrow" />
-                  </Link>
-                </article>
-              </motion.div>
-
-              {/* 03 · Live ICPC Contest (5 cols) */}
-              <motion.div className="lp-bento__cell lp-bento__cell--narrow" variants={BENTO_ITEM}>
-                <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
-                  <div className="lp-bento__meta" dir="ltr">03 · LIVE CONTEST</div>
-                  <h3 className="lp-bento__title">{t('محاكاة ICPC بوقت حقيقي')}</h3>
-                  <p className="lp-bento__desc">
-                    {t('تايمر فعلي وترتيب بالحلول والجزاء (+20) مع تجميد اللوحة قبل النهاية.')}
-                  </p>
-                  <MiniContestClock t={t} />
-                  <Link to="/contest" className="lp-feature__cta">
-                    {t('افتح المحاكاة الحية')}
-                    <IconArrow width={15} height={15} className="lp-icon-arrow" />
-                  </Link>
-                </article>
-              </motion.div>
-
-              {/* 04 · Coach & Mastery Heatmap (7 cols) */}
-              <motion.div className="lp-bento__cell lp-bento__cell--wide" variants={BENTO_ITEM}>
-                <article className="lp-bento__card" onPointerMove={onBentoPointerMove}>
-                  <div className="lp-bento__meta" dir="ltr">04 · TEAM ANALYTICS</div>
-                  <h3 className="lp-bento__title">{t('لوحة المدرب وخريطة الإتقان')}</h3>
-                  <p className="lp-bento__desc">
-                    {t('إتقان كل عضو في المواضيع الأساسية من التسليمات الفعلية، من غير جداول يدوية.')}
-                  </p>
-                  <div className="lp-bento-heat" aria-hidden="true">
-                    <span />
-                    {BENTO_TOPICS.map((topic) => (
-                      <span key={topic} className="lp-bento-heat__col" dir="ltr">{topic}</span>
-                    ))}
-                    {BENTO_HEAT.map((row) => (
-                      <Fragment key={row.name}>
-                        <span className="lp-bento-heat__name" dir="ltr">{row.name}</span>
-                        {row.scores.map((val, idx) => (
-                          <span
-                            key={`${row.name}-${BENTO_TOPICS[idx]}`}
-                            className="lp-bento-heat__cell num"
-                            style={{
-                              background: `color-mix(in srgb, var(--accent) ${Math.round(10 + (val / 100) * 34)}%, var(--surface-2))`,
-                            }}
-                          >
-                            {val}
-                          </span>
-                        ))}
-                      </Fragment>
-                    ))}
-                  </div>
-                  <Link to="/coach" className="lp-feature__cta">
-                    {t('افتح لوحة المدرب')}
-                    <IconArrow width={15} height={15} className="lp-icon-arrow" />
-                  </Link>
-                </article>
-              </motion.div>
-            </motion.div>
-          </div>
-        </RevealSection>
-
-        {/* ============ Band 3: Asymmetric 4:8 Station Ledger (Contestant & Coach) ============ */}
-        <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-journey-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel num="02">{t('إزاي تبدأ')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-journey-title">{t('طريقان — طالب ومدرب')}</h2>
-              <p className="lp-section__note">{t('نفس المنصة ونفس البيانات. الفرق في اللي بتعمله أول ما تدخل.')}</p>
-            </div>
-
-            <StationLedger t={t} />
-          </div>
-        </RevealSection>
-
-        {/* ============ Band 4: Judge Hackathon 2026 & Sponsors ============ */}
-        <RevealSection className="lp-section lp-section--hack" aria-labelledby="lp-hack-title">
-          <div className="lp__container">
-            <div className="lp-hack">
-              <div className="lp-hack__intro">
-                <SectionLabel num="03">{t('الهاكاثون')}</SectionLabel>
-                <h2 className="lp-hack__title" id="lp-hack-title">
-                  {t('Judge Hackathon 2026 — منصة ICPC Hub كمشروع تقديم')}
-                </h2>
-                <p className="lp-hack__line">
-                  {t('المنصة دي هي مشروع التقديم لهاكاثون Judge Hackathon 2026 (المعروف في إعلان المنظمين باسم JudgeCraft) اللي بينظّمه مجتمع BATU ICPC من 16 لـ 20 ديسمبر 2026.')}
-                </p>
-              </div>
-              <dl className="lp-hack__rows">
-                <div className="lp-hack__row">
-                  <dt>{t('الفترة')}</dt>
-                  <dd>{t('16–20 ديسمبر 2026')} · BATU ICPC DevSec</dd>
-                </div>
-                <div className="lp-hack__row">
-                  <dt>{t('اللي بنقدّمه')}</dt>
-                  <dd>{t('منصة شغالة: بنك مسائل، تلميحات، لوحة مدرب، ومسابقات — مع كود وتوثيق.')}</dd>
-                </div>
-                <div className="lp-hack__row">
-                  <dt>{t('الحالة')}</dt>
-                  <dd>{t('تطوير مستمر — البنك بيكبر على دفعات متحققة، والتصحيح بيتفعّل على سيرفر المسابقة.')}</dd>
-                </div>
-              </dl>
-            </div>
-
-            <HackathonSponsors />
-          </div>
-        </RevealSection>
-
-        {/* ============ Band 5: FAQ ============ */}
-        <RevealSection className="lp-section lp-section--soft" aria-labelledby="lp-faq-title">
-          <div className="lp__container">
-            <div className="lp-section__head">
-              <SectionLabel num="04">{t('أسئلة بتتكرر')}</SectionLabel>
-              <h2 className="lp-section__title" id="lp-faq-title">{t('ابدأ وأنت عارف الخطوة الجاية')}</h2>
-              <p className="lp-section__note">{t('إجابات سريعة عن المسائل والتلميحات والفرق والمسابقات.')}</p>
-            </div>
-
-            <div className="lp-faq">
-              {FAQ_ITEMS.map(({ question, answer }) => (
-                <details className="lp-faq__item" key={question}>
-                  <summary>{t(question)}</summary>
-                  <p>{t(answer)}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </RevealSection>
+        <LandingBelow t={t} reduceMotion={reduceMotion} />
       </main>
 
       <PublicFooter />

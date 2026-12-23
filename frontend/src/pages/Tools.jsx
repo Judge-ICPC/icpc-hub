@@ -450,18 +450,7 @@ export default function Tools() {
                   onClick={() => switchTab(item.key)}
                   onKeyDown={(e) => handleToolsTabKeyDown(e, idx)}
                 >
-                  {active && (
-                    reduceMotion ? (
-                      <span className="tools-tab__pill" aria-hidden="true" />
-                    ) : (
-                      <motion.span
-                        layoutId="tools-tab-pill"
-                        className="tools-tab__pill"
-                        aria-hidden="true"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      />
-                    )
-                  )}
+                  {active && <span className="tools-tab__pill" aria-hidden="true" />}
                   <span className="tools-tab__label">
                     <Icon width={15} height={15} />
                     {t(item.label)}
