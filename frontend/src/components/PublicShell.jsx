@@ -19,6 +19,7 @@ export const PUBLIC_NAV_LINKS = [
   { to: '/contest', label: 'المسابقات' },
   { to: '/tools', label: 'الأدوات' },
   { to: '/leaderboard', label: 'الترتيب العام' },
+  { to: '/developers', label: 'المطورون' },
 ];
 
 /**
@@ -210,6 +211,7 @@ export function PublicFooter({ inert = false }) {
             <Link to="/tools">{t('الأدوات')}</Link>
             <Link to="/cf-postmortem">{t('تحليل Codeforces')}</Link>
             <Link to="/leaderboard">{t('الترتيب العام')}</Link>
+            <Link to="/developers">{t('المطورون')}</Link>
           </nav>
 
           <nav className="ps-footer__col" aria-label={t('الحساب')}>

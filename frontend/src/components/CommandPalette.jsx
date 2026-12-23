@@ -41,6 +41,7 @@ const PAGES = [
   { to: '/coach', label: 'لوحة المدرب', keywords: 'coach dashboard team', icon: IconUsers },
   { to: '/profile', label: 'ملفي الشخصي', keywords: 'profile account', icon: IconUser },
   { to: '/numbers', label: 'أرقام المنصة', keywords: 'numbers stats platform', icon: IconGrid },
+  { to: '/developers', label: 'المطورون', keywords: 'developers team creators مطورون فريق المطورين', icon: IconUsers },
 ];
 
 const MAX_RESULTS = 40;
