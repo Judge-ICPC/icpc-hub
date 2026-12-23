@@ -284,7 +284,9 @@ export function CoachPreview() {
               <span
                 key={`${m.name}-${COACH_TOPICS[i]}`}
                 className="pv-heat__cell pv-heat__cell--on num"
-                style={{ background: `rgba(34, 211, 174, ${(0.08 + (v / 100) * 0.42).toFixed(2)})` }}
+                style={{
+                  background: `color-mix(in srgb, var(--accent) ${Math.round(10 + (v / 100) * 34)}%, var(--surface-2))`,
+                }}
               >
                 {v}
               </span>

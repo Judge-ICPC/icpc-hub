@@ -244,4 +244,46 @@ export default {
   'لوحة المدرب وخريطة الإتقان': 'Coach dashboard & mastery map',
   'إتقان كل عضو في المواضيع الأساسية من التسليمات الفعلية، من غير جداول يدوية.':
     'Per-member topic mastery built from actual submissions, without manual spreadsheets.',
+
+  // ---- Championship Daylight Press: VerdictBench & Station Ledger ----
+  'حزمة مسائل أصلية · C++17 / Python 3 / Java 17 · جزاء +20 دقيقة':
+    'Original problem packet · C++17 / Python 3 / Java 17 · +20m penalty',
+  'طور التجميد: الساعة الأخيرة (? قبل حسم Resolver)':
+    'Freeze window: Final 60 minutes (? until ICPC Resolver reveal)',
+  'أول حل مقبول يرفع بالون المسألة في القاعة':
+    'First Accepted solve raises the problem balloon on the floor',
+  'مختبر حكم ICPC المباشر': 'Live ICPC Judge Autopsy Bench',
+  'حالات التصحيح والتجميد': 'Verdict and freeze scenarios',
+  'WA #8 · فيضان 32-bit': 'WA #8 · 32-bit overflow',
+  'AC 12/12 · أول بالون': 'AC 12/12 · First balloon',
+  'تجميد الساعة الأخيرة': 'Final-hour freeze',
+  'إجابة غلط · Test #8': 'Wrong Answer · Test #8',
+  'مقبول · أول حل للقاعة': 'Accepted · First to solve',
+  'اللوحة مجمّدة · ? (2)': 'Board frozen · ? (2)',
+  'مخفي حتى Resolver': 'Hidden until Resolver',
+  'معلّق': 'Pending',
+  'اختبارات الحكم (12 حالة)': 'Judged test suite (12 cases)',
+  'نتيجة كل اختبار': 'Per-test verdict',
+  'فاض المتغير 32-bit عند المجموع 2×10¹¹ — افتح التلميح أو حوّل لـ AC.':
+    '32-bit integer overflowed at sum 2×10¹¹ — unlock Hint L2 or patch to AC.',
+  'تسليم في آخر 60 دقيقة: النتيجة مخفية على اللوحة لحد جلسة ICPC Resolver.':
+    'Submitted in the final 60 minutes: verdict stays masked on the board until the ICPC Resolver reveal.',
+  'توقّف الجودج عند أول خطأ (#08) لتوفير وقت الطابور.':
+    'Judge halted at first failure (#08) per ICPC stop-on-first-error rules.',
+  'اجتاز فحص الحدود والزمن بنجاح.': 'Passed bounds and time limit checks cleanly.',
+  'تلميح L2 مفتوح (−10%)': 'Hint L2 unlocked (−10%)',
+  'جرّب فتح تلميح L2 (−10%)': 'Unlock Hint L2 (−10%)',
+  'صلّح لـ long long وسلّم ↵': 'Patch to long long & submit ↵',
+  'تلميح L2: أقصى مسار ممكن يوصل لـ n × 10⁹ = 2×10¹¹؛ خزّن المسافات في long long وابدأ بـ 1e18.':
+    'Hint L2: Shortest paths can reach n × 10⁹ = 2×10¹¹; store distances in 64-bit long long initialized to 1e18.',
+  'خلية اللوحة': 'Scoreboard cell',
+  'الجزاء الزمني': 'Time penalty',
+  'صافي النقاط': 'Net points',
+  'اختر دورك في المنصة': 'Choose your platform track',
+  'مسار المتسابق': 'Contestant track',
+  'حل فردي، تلميحات محسوبة، وتحديات 1v1 وRelay':
+    'Solo practice, metered hints, 1v1 live duels, and 1-PC Team Relay',
+  'مسار المدرب وقائد الفريق': 'Coach & team captain track',
+  'كود دعوة، خريطة إتقان حية، ومحاكاة بتجميد اللوحة':
+    'Invite codes, live topic mastery matrix, and freeze-enabled simulations',
 };
