@@ -24,6 +24,7 @@ import {
 import { useT } from '../i18n/index.js';
 import { request } from '../lib/api.js';
 import { PREVIEW_TOUR_MS, nextPreviewTab } from '../lib/previewTour.js';
+import { svgHitRadius } from '../lib/svgHitArea.js';
 import '../styles/landing.css';
 
 const FAQ_ITEMS = [
@@ -121,6 +122,24 @@ function RevealSection({ children, ...props }) {
 /** Interactive Codeforces Post-Mortem timeline inside Bento Card 01 (WCAG 2.2 AA 24px+ keyboard targets). */
 function PostMortemMiniVisual({ t }) {
   const [activeIdx, setActiveIdx] = useState(null);
+  const svgRef = useRef(null);
+  const [svgCssW, setSvgCssW] = useState(0);
+  // قياس عرض الـ SVG بالـ CSS px عشان منطقة لمس النقط تبقى ≥24px دايمًا
+  // (نصف قطر ثابت بوحدات الـ viewBox بيصغر على الموبايل — شوف svgHitArea.js).
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return undefined;
+    const measure = () => setSvgCssW(el.getBoundingClientRect().width || 0);
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  const hitR = svgHitRadius(svgCssW, 430);
   const dots = [
     { x: 46, y: 26, kind: 'ok', label: 'A · 0:09' },
     { x: 108, y: 50, kind: 'bad', label: 'B · WA' },
@@ -156,6 +175,7 @@ function PostMortemMiniVisual({ t }) {
         </span>
       </div>
       <svg
+        ref={svgRef}
         className="lp-bento-pm__svg"
         viewBox="0 0 430 124"
         fill="none"
@@ -199,8 +219,8 @@ function PostMortemMiniVisual({ t }) {
               onClick={() => setActiveIdx((cur) => (cur === i ? null : i))}
               onKeyDown={(e) => handleDotKey(e, i)}
             >
-              {/* 28x28 SVG unit hit area (>= 24px rendered target size for WCAG 2.2 AA 2.5.8) */}
-              <circle cx={d.x} cy={d.y} r={14} fill="transparent" />
+              {/* Hit area sized in CSS px via measured SVG width (>= 24px rendered, WCAG 2.2 AA 2.5.8) */}
+              <circle cx={d.x} cy={d.y} r={hitR} fill="transparent" />
               <circle
                 cx={d.x}
                 cy={d.y}
