@@ -21,6 +21,7 @@ import {
   PAGE_SIZES,
   readFilters,
   visibleRange,
+  shouldShowPager,
   writeFilters,
 } from '../lib/bankFilter.js';
 import { getSession } from '../lib/session.js';
@@ -171,6 +172,7 @@ export default function ProblemBank() {
   const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   // العدّاد بيعدّ المطابق للفلتر/البحث، مش كل البنك (شوف visibleRange).
   const range = visibleRange({ filteredCount: filtered.length, page: safePage, pageSize: PAGE_SIZE });
+  const showPager = shouldShowPager({ loading, filteredCount: filtered.length });
   const pageNumbers = useMemo(() => {
     if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
     const near = [safePage - 1, safePage, safePage + 1].filter((n) => n >= 1 && n <= pageCount);
@@ -519,7 +521,8 @@ export default function ProblemBank() {
         </div>
       )}
 
-      <div className="pager" hidden={!items.length}>
+      {showPager && (
+      <div className="pager">
         <span>
           {t('بتشوف')}{' '}
           <b style={{ color: 'var(--text-dim)' }}>
@@ -573,6 +576,7 @@ export default function ProblemBank() {
         )}
         <span>{t('نسب الحل محسوبة من التسليمات الحقيقية على المنصة')}</span>
       </div>
+      )}
     </AppShell>
   );
 }

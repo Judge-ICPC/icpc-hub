@@ -128,7 +128,7 @@ test('ترتيب rate-asc: المعروف الأول تصاعدي، والمجه
 // ---------------------------------------------------------------------------
 // عدّاد البنك كان بيقول إجمالي كل البنك حتى مع فلتر/بحث.
 // ---------------------------------------------------------------------------
-import { visibleRange } from './bankFilter.js';
+import { visibleRange, shouldShowPager } from './bankFilter.js';
 
 test('visibleRange: من غير فلتر بيعدّ كل البنك', () => {
   assert.deepEqual(visibleRange({ filteredCount: 1048, page: 1, pageSize: 24 }), { start: 1, end: 24, total: 1048 });
@@ -142,4 +142,24 @@ test('visibleRange: مع فلتر بيعدّ المطابق بس', () => {
 test('visibleRange: مفيش نتايج أو صفحة أكبر من الآخر', () => {
   assert.deepEqual(visibleRange({ filteredCount: 0, page: 3, pageSize: 24 }), { start: 0, end: 0, total: 0 });
   assert.deepEqual(visibleRange({ filteredCount: 30, page: 9, pageSize: 24 }), { start: 25, end: 30, total: 30 });
+});
+
+// ---------------------------------------------------------------------------
+// شريط الترقيم كان بيظهر «0–0 من 0 مسألة» وقت اللودنج/الأوفلاين/الفراغ
+// لأن `hidden={!items.length}` مش شغالة مع `.pager { display: flex }`.
+// ---------------------------------------------------------------------------
+test('shouldShowPager: بيختفي وقت التحميل حتى لو فيه بيانات قديمة', () => {
+  assert.equal(shouldShowPager({ loading: true, filteredCount: 1048 }), false);
+  assert.equal(shouldShowPager({ loading: true, filteredCount: 0 }), false);
+});
+
+test('shouldShowPager: بيختفي في الفراغ والخطأ من غير بيانات (العدّاد صفر)', () => {
+  assert.equal(shouldShowPager({ loading: false, filteredCount: 0 }), false);
+  assert.equal(shouldShowPager({}), false);
+  assert.equal(shouldShowPager(), false);
+});
+
+test('shouldShowPager: بيظهر مع نتايج حقيقية، حتى لو ريلود فشل وبيانات قديمة شغالة', () => {
+  assert.equal(shouldShowPager({ loading: false, filteredCount: 1 }), true);
+  assert.equal(shouldShowPager({ loading: false, filteredCount: 1048 }), true);
 });
