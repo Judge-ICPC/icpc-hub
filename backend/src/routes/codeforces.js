@@ -22,6 +22,9 @@ import {
 } from '../lib/codeforcesClient.js';
 import {
   parse,
+  cfAuthStudioSchema,
+  cfLegacyVerifyStartSchema,
+  cfLegacyVerifyCompleteSchema,
   cfVerifyStartSchema,
   cfVerifyCompleteSchema,
   cfEmptySchema,
@@ -88,7 +91,10 @@ export function createCodeforcesRouter({
       if (req.query?.apiKey !== undefined || req.query?.apiSecret !== undefined) {
         throw badRequest('مفاتيح Codeforces لازم تتبعت في JSON body مش في الرابط');
       }
-      const { apiKey, apiSecret, action, contestId, handles, query } = req.body ?? {};
+      const { apiKey, apiSecret, action, contestId, handles, query } = parse(
+        cfAuthStudioSchema,
+        req.body ?? {},
+      );
       const result = await client.runAuthenticatedStudio({
         apiKey,
         apiSecret,
@@ -121,7 +127,8 @@ export function createCodeforcesRouter({
   router.post('/verify/start', authMiddleware, teamActionLimiter, async (req, res, next) => {
     try {
       markNoStore(res);
-      const handle = parseSingleHandle(req.body?.handle);
+      const { handle: rawHandle } = parse(cfLegacyVerifyStartSchema, req.body ?? {});
+      const handle = parseSingleHandle(rawHandle);
       const challenge = createCfChallenge({ userId: req.user.id, handle });
       res.json({
         ...challenge,
@@ -135,7 +142,8 @@ export function createCodeforcesRouter({
   router.post('/verify/complete', authMiddleware, teamActionLimiter, async (req, res, next) => {
     try {
       markNoStore(res);
-      const parsed = verifyCfChallengeToken(req.body?.challengeToken, {
+      const { challengeToken } = parse(cfLegacyVerifyCompleteSchema, req.body ?? {});
+      const parsed = verifyCfChallengeToken(challengeToken, {
         expectedUserId: req.user.id,
       });
       if (!parsed) {

@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { badRequest } from './errors.js';
 
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const handle = z
   .string()
   .regex(/^[a-z0-9_]{3,32}$/, 'الـ handle بحروف إنجليزي صغيرة وأرقام و _ بس (3-32 حرف)');
@@ -287,6 +289,37 @@ export const cfVerifyCompleteSchema = z.strictObject({
 
 /** المزامنة: مفيش أي حقل — أي زيادة بتترفض. */
 export const cfEmptySchema = z.strictObject({});
+
+/** ستوديو Codeforces API الموقّع: مفاتيح مقيدة الطول والمحارف ورفض أي حقل زيادة. */
+export const cfAuthStudioSchema = z.strictObject({
+  apiKey: z
+    .string()
+    .trim()
+    .min(4, 'مفتاح Codeforces API قصير جدًا')
+    .max(128, 'مفتاح Codeforces API طويل جدًا')
+    .refine((v) => !/[\s\u0000-\u001F\u007F]/.test(v), 'مفتاح Codeforces API غير صالح'),
+  apiSecret: z
+    .string()
+    .trim()
+    .min(4, 'سر Codeforces API قصير جدًا')
+    .max(128, 'سر Codeforces API طويل جدًا')
+    .refine((v) => !/[\s\u0000-\u001F\u007F]/.test(v), 'سر Codeforces API غير صالح'),
+  action: z.enum(['friends', 'gym_contests', 'private_contest'], {
+    message: 'اختر عملية صالحة في ستوديو Codeforces API',
+  }),
+  contestId: z.union([z.string().trim().max(16), z.number().int().positive()]).optional(),
+  handles: z.string().trim().max(240, 'قائمة الـ handles طويلة جدًا').optional(),
+  query: z.string().trim().max(120, 'نص البحث طويل جدًا').optional(),
+});
+
+/** تحقق Codeforces عبر حقل البروفايل (/api/cf/verify/*): strictObject لمنع أي حقول زيادة. */
+export const cfLegacyVerifyStartSchema = z.strictObject({
+  handle: z.string().trim().min(1).max(64),
+});
+
+export const cfLegacyVerifyCompleteSchema = z.strictObject({
+  challengeToken: z.string().trim().min(16).max(2048),
+});
 
 /* ============ Wave 4: Relay + Team Chemistry ============ */
 

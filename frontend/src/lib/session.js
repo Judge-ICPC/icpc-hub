@@ -54,9 +54,14 @@ function availableStores() {
 }
 
 function parseSession(raw) {
-  if (!raw) return null;
+  if (!raw || typeof raw !== 'string' || raw.length > 65536) return null;
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (parsed.access_token != null && typeof parsed.access_token !== 'string') return null;
+    if (parsed.refresh_token != null && typeof parsed.refresh_token !== 'string') return null;
+    if (parsed.user != null && (typeof parsed.user !== 'object' || Array.isArray(parsed.user))) return null;
+    return parsed;
   } catch {
     return null;
   }
