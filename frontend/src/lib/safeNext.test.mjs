@@ -29,6 +29,29 @@ test('safeNextPath يقبل المسارات الداخلية ويرفض روا�
   }
 });
 
+test('safeNextPath يرفض حيل الـ open-redirect الحديثة (round-2)', () => {
+  for (const unsafe of [
+    '///evil.com/steal',
+    '%2f%2fevil.com',
+    '%2F%2Fevil.com',
+    '\t//evil.com',
+    '\n//evil.com',
+    '  //evil.com/phish',
+    'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==',
+    'JaVaScRiPt:alert(1)',
+    '\\/evil.com',
+    '/\t/evil.com',
+    '\u0001/evil.com',
+    '/coach\u0000.evil.com',
+    'https:evil.com',
+    '//evil.com%2f..',
+  ]) {
+    assert.equal(safeNextPath(unsafe), null, `expected null for ${JSON.stringify(unsafe)}`);
+  }
+  // Internal paths with encoded chars stay internal (relative, same-origin).
+  assert.equal(safeNextPath('/problems/%D9%85%D8%B3%D8%A3%D9%84%D8%A9'), '/problems/%D9%85%D8%B3%D8%A3%D9%84%D8%A9');
+});
+
 test('workspaceHomeFor يرجّع وجهة العمل المناسبة لكل دور', () => {
   assert.equal(workspaceHomeFor('admin'), '/admin');
   assert.equal(workspaceHomeFor('coach'), '/coach');
