@@ -465,6 +465,7 @@ export default function ProblemBank() {
         )}
       </div>
 
+      <div className="bank-state">
       {loading && !items.length && (
         <>
           <div className="problem-grid" aria-busy="true" aria-hidden="true">
@@ -520,6 +521,7 @@ export default function ProblemBank() {
           ))}
         </div>
       )}
+      </div>
 
       {showPager && (
       <div className="pager">
