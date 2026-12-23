@@ -85,8 +85,8 @@ export default function ContestResolver({ payload, onClose }) {
                   <td className="num">{row.rank}</td><th scope="row">{row.displayName}</th>
                   <td className="num">{row.solved}</td><td className="num">{row.penalty}</td>
                   {codes.map((code) => {
-                    const cell = row.cells[code];
-                    const revealed = last?.participantKey === row.key && last.problemIndex === code;
+                    const cell = row.cells[code] ?? { status: 'untried', attempts: 0 };
+                    const revealed = last?.participantKey === row.key && String(last.problemIndex) === code;
                     const kind = cell.status === 'solved' ? 'ac' : cell.status === 'tried' ? 'wa' : 'empty';
                     return (
                       <td key={code}>
