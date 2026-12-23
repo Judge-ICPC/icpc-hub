@@ -66,8 +66,8 @@
   --avatar-bg: linear-gradient(140deg, #066b5b, #0e5a8a);
   --avatar-fg: #ffffff;
 
-  --font-ar: 'Alexandria', 'Cairo', 'Segoe UI', system-ui, sans-serif;
-  --font-ar-serif: 'Amiri', Georgia, serif;
+  --font-ar: 'Alexandria', 'Alexandria Fallback', 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  --font-ar-serif: 'Amiri', 'Amiri Fallback', Georgia, serif;
   --font-en: 'Inter', system-ui, sans-serif;
   --font-display: 'Poppins', 'Inter', 'Alexandria', 'Cairo', 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;

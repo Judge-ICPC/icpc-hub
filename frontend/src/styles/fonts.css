@@ -1,4 +1,35 @@
 /* خط العرض العربي: Alexandria (متغير 400..800، SIL OFL) */
+/* Metric-matched fallback لمنع قفزة CLS وإزاحة الجزيرة المتمركزة وقت تحميل الخط */
+@font-face {
+  font-family: 'Alexandria Fallback';
+  font-style: normal;
+  font-weight: 400 800;
+  src: local('Segoe UI'), local('Tahoma'), local('Arial');
+  size-adjust: 116%;
+  ascent-override: 83%;
+  descent-override: 19%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Amiri Fallback';
+  font-style: italic;
+  font-weight: 700;
+  src: local('Arial'), local('Segoe UI'), local('Tahoma');
+  size-adjust: 102%;
+  ascent-override: 110%;
+  descent-override: 62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Amiri Fallback';
+  font-style: normal;
+  font-weight: 700;
+  src: local('Arial'), local('Segoe UI'), local('Tahoma');
+  size-adjust: 102%;
+  ascent-override: 110%;
+  descent-override: 62%;
+  line-gap-override: 0%;
+}
 /* arabic */
 @font-face {
   font-family: 'Alexandria';
