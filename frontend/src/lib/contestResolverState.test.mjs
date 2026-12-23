@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { buildResolverPayload } from '../../../backend/src/lib/contestResolver.js';
-import { applyResolverStep, resolverStandings } from './contestResolverState.js';
+import { applyResolverStep, isRevealedCell, resolverStandings } from './contestResolverState.js';
 
 const payload = buildResolverPayload({
   contest: {
@@ -111,4 +111,17 @@ test('missing cell defaults to untried empty cell and is never exposed as reveal
   assert.ok(emptyCells.every((c) => c.endsWith('—<')));
   assert.doesNotMatch(html, /contest-resolver__cell--(?:ac|wa|frozen)/);
   assert.doesNotMatch(html, /contest-resolver__revealed/);
+});
+
+test('isRevealedCell matches numeric 0 and string "0" safely without matching wrong code or row', () => {
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: 0 }, 'alpha', '0'), true);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: '0' }, 'alpha', '0'), true);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: 0 }, 'alpha', 0), true);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: 'A' }, 'alpha', 'A'), true);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: 0 }, 'alpha', 'A'), false);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: 'A' }, 'alpha', '0'), false);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: '0' }, 'beta', '0'), false);
+  assert.equal(isRevealedCell(undefined, 'alpha', '0'), false);
+  assert.equal(isRevealedCell(null, 'alpha', 'A'), false);
+  assert.equal(isRevealedCell({ participantKey: 'alpha', problemIndex: 0 }, 'alpha', undefined), false);
 });

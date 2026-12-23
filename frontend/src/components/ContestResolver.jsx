@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '../i18n/index.js';
 import english, { arabic } from '../i18n/dict/resolver.js';
-import { resolverStandings } from '../lib/contestResolverState.js';
+import { isRevealedCell, resolverStandings } from '../lib/contestResolverState.js';
 import '../styles/contest-resolver.css';
 
 /** Present a completed Resolver payload, one reveal at a time. */
@@ -86,7 +86,7 @@ export default function ContestResolver({ payload, onClose }) {
                   <td className="num">{row.solved}</td><td className="num">{row.penalty}</td>
                   {codes.map((code) => {
                     const cell = row.cells[code] ?? { status: 'untried', attempts: 0 };
-                    const revealed = last?.participantKey === row.key && String(last.problemIndex) === code;
+                    const revealed = isRevealedCell(last, row.key, code);
                     const kind = cell.status === 'solved' ? 'ac' : cell.status === 'tried' ? 'wa' : 'empty';
                     return (
                       <td key={code}>
