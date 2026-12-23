@@ -1162,10 +1162,14 @@ html[dir='rtl'] .select,
   gap: 14px;
 }
 
-/* حجز ارتفاع منطقة حالات البنك (تحميل/خطأ/فراغ/نتايج) ضد قفزات CLS:
-   الارتفاع = ارتفاع بلوك السكيلتون المقاس + سطر الحالة (350+22). */
-.bank-state {
-  min-height: 372px;
+/* حجز الارتفاع لمرحلة ما قبل البيانات بس (تحميل ← خطأ/فراغ بنكي):
+   السكيلتون 3 كروت (صف واحد ديسكتوب = 168 + سطر حالة ≈ 190).
+   النتايج وفلتر-خالي بارتفاع طبيعي من غير فراغ محجوز. */
+.bank-state--reserve {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 192px;
 }
 
 .problem-card {
@@ -3207,8 +3211,8 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   .problem-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .bank-state {
-    min-height: 556px;
+  .bank-state--reserve {
+    min-height: 374px;
   }
   .stat-row,
   .kpi-row {
@@ -3263,8 +3267,8 @@ html[dir='ltr'] .auth-submit:hover .auth-submit__arrow {
   .problem-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .bank-state {
-    min-height: 1100px;
+  .bank-state--reserve {
+    min-height: 556px;
   }
   .contest-head {
     grid-template-columns: minmax(0, 1fr);

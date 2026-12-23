@@ -465,11 +465,11 @@ export default function ProblemBank() {
         )}
       </div>
 
-      <div className="bank-state">
+      <div className={`bank-state${items.length ? '' : ' bank-state--reserve'}`}>
       {loading && !items.length && (
         <>
           <div className="problem-grid" aria-busy="true" aria-hidden="true">
-            {Array.from({ length: 6 }).map((_, i) => (
+            {Array.from({ length: 3 }).map((_, i) => (
               <div className="skel-card" key={i}>
                 <span className="skel-bar skel-bar--short" />
                 <span className="skel-bar skel-bar--title" />
@@ -490,6 +490,14 @@ export default function ProblemBank() {
           <button className="btn btn--secondary btn--sm" type="button" onClick={() => reload()}>
             {t('حاول تاني')}
           </button>
+          <div className="chips" style={{ justifyContent: 'center', marginTop: 10 }}>
+            <Link to="/tools" className="btn btn--secondary btn--sm">
+              {t('الأدوات')}
+            </Link>
+            <Link to="/practice" className="btn btn--secondary btn--sm">
+              {t('ابدأ محاكاة تدريبية')}
+            </Link>
+          </div>
         </div>
       )}
 
@@ -497,6 +505,14 @@ export default function ProblemBank() {
         <div className="card empty">
           {t('مفيش مسائل في البنك لسه.')}
           {` ${t('استورد بنك المسائل بالأمر: npm run import:problems')}`}
+          <div className="chips" style={{ justifyContent: 'center', marginTop: 10 }}>
+            <Link to="/tools" className="btn btn--secondary btn--sm">
+              {t('الأدوات')}
+            </Link>
+            <Link to="/practice" className="btn btn--secondary btn--sm">
+              {t('ابدأ محاكاة تدريبية')}
+            </Link>
+          </div>
         </div>
       )}
 
