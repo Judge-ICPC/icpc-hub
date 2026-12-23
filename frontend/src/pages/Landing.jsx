@@ -1,6 +1,6 @@
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import HackathonSponsors, { SponsorMarquee } from '../components/HackathonSponsors';
 import { PublicFooter, PublicNavbar } from '../components/PublicShell';
 import VerdictBench from '../components/VerdictBench';
@@ -682,6 +682,7 @@ const LandingBelow = memo(function LandingBelow({ t, reduceMotion }) {
 export default function Landing() {
   const t = useT();
   const reduceMotion = useReducedMotion();
+  const wbRef = useRef(null);
   const wbRafRef = useRef(0);
   const wbPtrRef = useRef({ el: null, x: 0, y: 0 });
   const wbTabRefs = useRef([]);
@@ -690,6 +691,7 @@ export default function Landing() {
   const [tourStopped, setTourStopped] = useState(false);
   const [tourHovered, setTourHovered] = useState(false);
   const [tourFocused, setTourFocused] = useState(false);
+  const [wbInView, setWbInView] = useState(true);
   const [pageVisible, setPageVisible] = useState(
     () => (typeof document === 'undefined' ? true : !document.hidden),
   );
@@ -735,11 +737,22 @@ export default function Landing() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
+  useEffect(() => {
+    const el = wbRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => setWbInView(entry.isIntersecting),
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   useEffect(() => () => {
     if (wbRafRef.current) window.cancelAnimationFrame(wbRafRef.current);
   }, []);
 
-  const tourHolding = tourHovered || tourFocused || !pageVisible;
+  const tourHolding = tourHovered || tourFocused || !pageVisible || !wbInView;
 
   useEffect(() => {
     if (reduceMotion || tourStopped || tourHolding) return undefined;
@@ -913,6 +926,7 @@ export default function Landing() {
 
             {/* Full-width Live Platform Workbench */}
             <div
+              ref={wbRef}
               className="lp-workbench"
               onPointerEnter={handleWorkbenchPointerEnter}
               onPointerMove={handleWorkbenchPointerMove}
@@ -979,32 +993,33 @@ export default function Landing() {
                 )}
               </div>
 
-              <div
-                id={`lp-wb-panel-${heroTab}`}
-                className="lp-stage__body"
-                role="tabpanel"
-                aria-labelledby={`lp-wb-tab-${heroTab}`}
-              >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={heroTab}
-                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-                    transition={{ duration: 0.18, ease: EASE_OUT }}
-                  >
-                    {heroTab === 'bank' && (
-                      <ProblemBankPreview
-                        problems={problems}
-                        loading={problemsLoading}
-                        failed={problemsFailed}
-                        judgingOn={judgingOn}
-                      />
-                    )}
-                    {heroTab === 'ide' && <SolvePreview judgingOn={judgingOn} />}
-                    {heroTab === 'contest' && <ContestPreview />}
-                  </motion.div>
-                </AnimatePresence>
+              <div className="lp-stage__body">
+                {WORKBENCH_TABS.map((tab) => {
+                  const active = heroTab === tab.id;
+                  return (
+                    <div
+                      key={tab.id}
+                      id={`lp-wb-panel-${tab.id}`}
+                      className="lp-stage__panel"
+                      role="tabpanel"
+                      aria-labelledby={`lp-wb-tab-${tab.id}`}
+                      aria-hidden={!active || undefined}
+                      data-inactive={!active ? 'true' : undefined}
+                      inert={!active || undefined}
+                    >
+                      {tab.id === 'bank' && (
+                        <ProblemBankPreview
+                          problems={problems}
+                          loading={problemsLoading}
+                          failed={problemsFailed}
+                          judgingOn={judgingOn}
+                        />
+                      )}
+                      {tab.id === 'ide' && <SolvePreview judgingOn={judgingOn} />}
+                      {tab.id === 'contest' && <ContestPreview />}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
