@@ -42,6 +42,8 @@ const MOATAZ_FEATURED_LINKS = [
     id: 'mo3taz',
     label: 'mo3taz.me',
     url: 'https://mo3taz.me',
+    logo: '/brand/mo3taz-logo.svg',
+    logoKind: 'square',
   },
   {
     id: 'm3tz',
