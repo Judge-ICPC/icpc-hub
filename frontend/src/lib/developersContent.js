@@ -51,11 +51,6 @@ const MOATAZ_FEATURED_LINKS = [
     logoDark: '/brand/m3tz-logo-dark.svg',
     logoKind: 'square',
   },
-  {
-    id: 'moataz-portfolio-v2',
-    label: 'M&M Portfolio',
-    url: 'https://app-nu-smoky-74.vercel.app',
-  },
 ];
 
 const MOATAZ_SOCIAL_LINKS = [
