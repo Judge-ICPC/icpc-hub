@@ -39,6 +39,11 @@ const AHMED_TAGS = ['Local LLMs', 'RAG', 'Voice AI', 'Next.js', 'Python', 'FastA
 
 const MOATAZ_FEATURED_LINKS = [
   {
+    id: 'mo3taz',
+    label: 'mo3taz.me',
+    url: 'https://mo3taz.me',
+  },
+  {
     id: 'm3tz',
     label: 'm3tz.is-a.dev',
     url: 'https://m3tz.is-a.dev',
