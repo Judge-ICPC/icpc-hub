@@ -722,7 +722,37 @@
   50% { box-shadow: 0 0 0 7px transparent; }
 }
 
-/* Command Palette */
+/* Command Palette — إسقاط backdrop-filter بملء الشاشة وlayoutId لتخفيض تكلفة فتح الباليت */
+.cmdk {
+  background: rgba(6, 10, 14, 0.66);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  contain: layout style paint;
+  animation: cmdk-backdrop-in 0.14s ease-out both;
+}
+
+.cmdk__panel {
+  contain: layout style paint;
+  animation: cmdk-panel-in 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cmdk-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cmdk-panel-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmdk,
+  .cmdk__panel {
+    animation: none;
+  }
+}
+
 .cmdk__filters {
   flex: 0 0 auto;
   display: flex;
@@ -753,7 +783,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .cmdk__filter:hover {
@@ -763,21 +793,13 @@
 
 .cmdk__filter--active {
   color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 .cmdk__filter--active:hover {
-  background: transparent;
-  color: var(--accent);
-}
-
-.cmdk__filter-pill {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--accent-line);
   background: var(--accent-soft);
-  pointer-events: none;
+  color: var(--accent);
 }
 
 .cmdk__filter-text,
@@ -803,21 +825,13 @@
 
 .cmdk__item {
   position: relative;
-  transition: color 0.14s ease;
+  border: 1px solid transparent;
+  transition: color 0.14s ease, background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .cmdk__item--active {
-  background: transparent;
-}
-
-.cmdk__highlight {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border: 1px solid var(--accent-line);
-  border-radius: 11px;
+  border-color: var(--accent-line);
   background: var(--accent-soft);
-  pointer-events: none;
 }
 
 .cmdk__icon,

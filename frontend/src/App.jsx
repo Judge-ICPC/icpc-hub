@@ -48,6 +48,7 @@ const ConfirmEmail = lazyWithRetry(() => import('./pages/ConfirmEmail'));
 const Terms = lazyWithRetry(() => import('./pages/Terms'));
 const Privacy = lazyWithRetry(() => import('./pages/Privacy'));
 const Security = lazyWithRetry(() => import('./pages/Security'));
+const Developers = lazyWithRetry(() => import('./pages/Developers'));
 const SkillMap = route('SkillMap', () => import('./pages/SkillMap'));
 const Numbers = route('Numbers', () => import('./pages/Numbers'));
 const Tools = route('Tools', () => import('./pages/Tools'));
@@ -64,7 +65,7 @@ const Tools = route('Tools', () => import('./pages/Tools'));
 const PUBLIC_PATHS = new Set([
   '/', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/terms', '/privacy',
   '/problems', '/contest', '/leaderboard', '/start', '/security',
-  '/numbers', '/cf-postmortem', '/tools',
+  '/numbers', '/cf-postmortem', '/tools', '/developers',
 ]);
 
 function SessionExpiryRedirect() {
@@ -164,6 +165,7 @@ export default function App() {
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/security" element={<Security />} />
+      <Route path="/developers" element={<Developers />} />
       <Route path="/community" element={<RequireAuth><Community /></RequireAuth>} />
       <Route path="/submissions" element={<RequireAuth><Submissions /></RequireAuth>} />
       <Route path="/submissions/:id" element={<RequireAuth><SubmissionReview /></RequireAuth>} />

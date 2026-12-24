@@ -22,7 +22,10 @@
    يتمسح ويتحمّل الجديد.
    ============================================================ */
 
-const VERSION = 'icpc-hub-v1';
+// v2: الـ shell المتكاش (index.html + theme-init.js) اتغيّر جذريًا من v1
+// (ثيم فاتح افتراضي + قراءة اللغة من localStorage) — من غير رفع النسخة،
+// المستخدم الراجع أوفلاين كان هياخد الـ shell القديم من كاش v1.
+const VERSION = 'icpc-hub-v2';
 const SHELL_CACHE = VERSION + '-shell';
 const ASSET_CACHE = VERSION + '-assets';
 const DATA_CACHE = VERSION + '-data';

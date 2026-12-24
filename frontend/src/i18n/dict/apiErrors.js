@@ -43,6 +43,8 @@ export default {
   'محتاج تحديد الموضوع': 'A topic is required',
   'المصادر مش متاحة دلوقتي': 'Resources are unavailable right now',
   'لازم تحدد submission_id': 'submission_id is required',
+  'لازم تحدد submission_id بصيغة UUID صحيحة': 'submission_id must be a valid UUID',
+  'اختر عملية صالحة في ستوديو Codeforces API': 'Select a valid action in Codeforces API Studio',
   'التسليم اتسجل وجاري التصحيح': 'The submission is recorded and being judged',
   'مراجعة الكود مش متاحة دلوقتي — جرّب تاني بعد شوية.':
     'Code review is not available right now — try again in a moment.',

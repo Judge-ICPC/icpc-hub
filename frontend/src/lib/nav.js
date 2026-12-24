@@ -32,6 +32,7 @@ export const NAV_LINKS = [
   { to: '/submissions', label: 'سجل التسليمات', icon: 'clock', group: 'الحساب' },
   { to: '/community', label: 'المجتمع', icon: 'send', group: 'الحساب' },
   { to: '/numbers', label: 'أرقام المنصة', icon: 'grid', group: 'الحساب' },
+  { to: '/developers', label: 'المطورون', icon: 'users', group: 'الحساب' },
   { to: '/profile', label: 'ملفي الشخصي', icon: 'user', group: 'الحساب' },
 ];
 

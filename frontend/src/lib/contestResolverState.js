@@ -17,3 +17,11 @@ export function resolverStandings(payload, step) {
   const count = Math.min(payload.revealEvents.length, Math.max(0, Math.floor(step) || 0));
   return payload.revealEvents.slice(0, count).reduce(applyResolverStep, payload.initialStandings);
 }
+
+/** True when the most recent reveal event targets this exact row and problem code. */
+export function isRevealedCell(last, rowKey, code) {
+  if (!last || rowKey === undefined || rowKey === null || code === undefined || code === null) {
+    return false;
+  }
+  return last.participantKey === rowKey && String(last.problemIndex) === String(code);
+}

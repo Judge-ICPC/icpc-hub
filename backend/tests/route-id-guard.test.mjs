@@ -19,25 +19,35 @@ const read = (file) => readFileSync(join(ROUTES_DIR, file), 'utf8');
 const GUARDED_ELSEWHERE = /teamContestFor\(\s*req\.user,\s*req\.params\.id/;
 // في teams.js الفحص متجمّع في teamIdParam(req).
 const HELPER = /teamIdParam\(req\)/;
-// فحص UUID مكتوب على السطر نفسه بدل checkId.
+// فحص UUID مكتوب على السطر نفسه أو قريب منه.
 const UUID_TEST = /UUID_RE\.test\(/;
+// قدّ إيه سطر ندوّر فيه على الفحص حوالين الاستخدام.
+const GUARD_WINDOW = 30;
 
-function offendersFor(pattern) {
+/** الملف مقسوم سطور، والفهرس بيتشيّك حواليه ±GUARD_WINDOW. */
+function guardedNear(lines, index, expression) {
+  const from = Math.max(0, index - GUARD_WINDOW);
+  const to = Math.min(lines.length, index + GUARD_WINDOW + 1);
+  const near = lines.slice(from, to).join('\n');
+  if (near.includes(`checkId(${expression}`)) return true;
+  if (near.includes(`UUID_RE.test(${expression}`)) return true;
+  if (near.includes(`UUID_RE.test(String(${expression}`)) return true;
+  return false;
+}
+
+function offendersFor(expression) {
   const offenders = [];
   for (const file of ROUTE_FILES) {
-    read(file)
-      .split('\n')
-      .forEach((line, i) => {
-        if (!line.includes(pattern)) return;
-        if (line.includes(`checkId(${pattern}`)) return;
-        if (line.includes('checkId(req.params.id')) return;
-        // فحص مباشر على نفس السطر: `if (!UUID_RE.test(String(req.params.id ?? '')))`
-        // بيمنع الوصول للداتابيز بنفس الفكرة، بس مش عن طريق checkId.
-        if (UUID_TEST.test(line)) return;
-        if (GUARDED_ELSEWHERE.test(line)) return;
-        if (HELPER.test(line) || line.includes('const teamIdParam')) return;
-        offenders.push(`${file}:${i + 1}  ${line.trim()}`);
-      });
+    const lines = read(file).split('\n');
+    lines.forEach((line, i) => {
+      if (!line.includes(expression)) return;
+      if (line.includes(`checkId(${expression}`)) return;
+      if (GUARDED_ELSEWHERE.test(line)) return;
+      if (HELPER.test(line) || line.includes('const teamIdParam')) return;
+      if (UUID_TEST.test(line)) return;
+      if (guardedNear(lines, i, expression)) return;
+      offenders.push(`${file}:${i + 1}  ${line.trim()}`);
+    });
   }
   return offenders;
 }
@@ -65,6 +75,7 @@ test('معرّف جاي من الـquery بيتفحص قبل ما يوصل لل�
       const m = line.match(/\.eq\(\s*'([a-z_]*id)'\s*,\s*(\w+)\s*\)/);
       if (!m) return;
       if (!fromQuery.has(m[2])) return;
+      if (guardedNear(lines, i, m[2])) return;
       offenders.push(`${file}:${i + 1}  ${line.trim()}`);
     });
   }

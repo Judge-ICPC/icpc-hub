@@ -21,7 +21,6 @@ import {
   IconUsers,
   IconWrench,
 } from './Icons';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { paletteEmptyMessage, paletteEmptyState } from '../lib/paletteEmpty.js';
 import { readRecent } from '../lib/recentProblems.js';
 
@@ -41,6 +40,7 @@ const PAGES = [
   { to: '/coach', label: 'لوحة المدرب', keywords: 'coach dashboard team', icon: IconUsers },
   { to: '/profile', label: 'ملفي الشخصي', keywords: 'profile account', icon: IconUser },
   { to: '/numbers', label: 'أرقام المنصة', keywords: 'numbers stats platform', icon: IconGrid },
+  { to: '/developers', label: 'المطورون', keywords: 'developers team creators مطورون فريق المطورين', icon: IconUsers },
 ];
 
 const MAX_RESULTS = 40;
@@ -68,7 +68,6 @@ export default function CommandPalette() {
   const t = useT();
   const lang = useLanguage();
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -81,6 +80,9 @@ export default function CommandPalette() {
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const returnFocus = useRef(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const hasMovedRef = useRef(false);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -93,6 +95,7 @@ export default function CommandPalette() {
 
   const openPalette = useCallback(() => {
     returnFocus.current = document.activeElement;
+    setRecent(readRecent(typeof window === 'undefined' ? null : window.localStorage));
     setOpen(true);
   }, []);
 
@@ -101,10 +104,11 @@ export default function CommandPalette() {
       if (isPaletteShortcut(e)) {
         e.preventDefault();
         e.stopPropagation();
-        setOpen((was) => {
-          if (!was) returnFocus.current = document.activeElement;
-          return !was;
-        });
+        if (!openRef.current) {
+          returnFocus.current = document.activeElement;
+          setRecent(readRecent(typeof window === 'undefined' ? null : window.localStorage));
+        }
+        setOpen((was) => !was);
       }
     };
     window.addEventListener('keydown', onKey, { capture: true });
@@ -116,23 +120,34 @@ export default function CommandPalette() {
   }, [openPalette]);
 
   useEffect(() => {
-    if (!open) return undefined;
-    inputRef.current?.focus();
-    setRecent(readRecent(typeof window === 'undefined' ? null : window.localStorage));
-    let alive = true;
-    if (!problems) {
-      listAllProblems()
-        .then((res) => alive && setProblems(res?.items ?? []))
-        .catch(() => {
-          if (!alive) return;
-          setProblems([]);
-          setProblemsFailed(true);
-        });
+    if (!open) {
+      hasMovedRef.current = false;
+      return;
     }
+    inputRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let alive = true;
     const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Defer body scroll-lock + catalog fetch past the opening paint so INP stays snappy.
+    const deferTimer = window.setTimeout(() => {
+      if (!alive) return;
+      document.body.style.overflow = 'hidden';
+      if (!problems) {
+        listAllProblems()
+          .then((res) => alive && setProblems(res?.items ?? []))
+          .catch(() => {
+            if (!alive) return;
+            setProblems([]);
+            setProblemsFailed(true);
+          });
+      }
+    }, 0);
     return () => {
       alive = false;
+      window.clearTimeout(deferTimer);
       document.body.style.overflow = prev;
     };
   }, [open, problems]);
@@ -233,8 +248,11 @@ export default function CommandPalette() {
   }, [query, category]);
 
   useEffect(() => {
+    if (!open) return;
+    if (active === 0 && !hasMovedRef.current) return;
+    hasMovedRef.current = true;
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [active, items]);
+  }, [open, active, items]);
 
   const choose = (item) => {
     close();
@@ -257,30 +275,22 @@ export default function CommandPalette() {
     }
   };
 
+  if (!open) return null;
+
   let lastGroup = null;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="cmdk"
-          role="presentation"
-          onMouseDown={(e) => e.target === e.currentTarget && close()}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.16 }}
-        >
-          <motion.div
-            className="cmdk__panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('بحث')}
-            onKeyDown={onKeyDown}
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-          >
+    <div
+      className="cmdk"
+      role="presentation"
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
+    >
+      <div
+        className="cmdk__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('بحث')}
+        onKeyDown={onKeyDown}
+      >
             <div className="cmdk__input-row">
               <span className="cmdk__search-icon" aria-hidden="true">
                 <IconSearch width={17} height={17} />
@@ -330,14 +340,6 @@ export default function CommandPalette() {
                     className={`cmdk__filter${isSelected ? ' cmdk__filter--active' : ''}`}
                     onClick={() => setCategory(filter.key)}
                   >
-                    {isSelected && (
-                      <motion.span
-                        className="cmdk__filter-pill"
-                        layoutId="cmdk-filter-pill"
-                        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 36 }}
-                        aria-hidden="true"
-                      />
-                    )}
                     <span className="cmdk__filter-text">{t(filter.label)}</span>
                     {count !== null && <span className="cmdk__filter-count">{count}</span>}
                   </button>
@@ -392,14 +394,6 @@ export default function CommandPalette() {
                       onMouseMove={() => setActive(index)}
                       onClick={() => choose(item)}
                     >
-                      {index === active && (
-                        <motion.span
-                          className="cmdk__highlight"
-                          layoutId="cmdk-active-row"
-                          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }}
-                          aria-hidden="true"
-                        />
-                      )}
                       <span className="cmdk__icon" aria-hidden="true">
                         <ItemIcon width={15} height={15} />
                       </span>
@@ -429,9 +423,7 @@ export default function CommandPalette() {
               </div>
               <span className="cmdk__foot-brand" dir="ltr">Ctrl + K · /</span>
             </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

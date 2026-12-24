@@ -158,3 +158,17 @@ export function visibleRange({ filteredCount = 0, page = 1, pageSize = 24 } = {}
     total,
   };
 }
+
+/**
+ * إظهار شريط الترقيم/العدّاد في بنك المسائل.
+ *
+ * بيختفي وقت التحميل، ووقت الخطأ من غير بيانات (الفلتر بيبقى صفر لأن
+ * `items` فاضية)، ووقت مفيش نتايج أصلًا — «0–0 من 0 مسألة» خدعة بصرية
+ * مالهاش لازمة جنب كارت الخطأ/الفراغ. ولو فيه بيانات قديمة شغالة
+ * وريلود فشل، الشريط بيبقى ظاهر لأن الجريد نفسه ظاهر وشغال.
+ * ملحوظة: لازم conditional render في JSX، مش `hidden` — لأن
+ * `.pager { display: flex }` بيغلب قاعدة الـ UA بتاعة `[hidden]`.
+ */
+export function shouldShowPager({ loading = false, filteredCount = 0 } = {}) {
+  return !loading && Number(filteredCount) > 0;
+}
