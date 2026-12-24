@@ -9,7 +9,7 @@
  */
 import { Router } from 'express';
 import { db } from '../lib/db.js';
-import { parse, paginationSchema, reviewSchema } from '../lib/validate.js';
+import { UUID_RE, parse, paginationSchema, reviewSchema } from '../lib/validate.js';
 import { conflict, forbidden, notFound } from '../lib/errors.js';
 import { requireAuth } from '../lib/auth.js';
 import { reviewLimiter } from '../lib/rateLimit.js';
@@ -24,10 +24,10 @@ const NOT_SHARED = 'صاحب التسليم لسه ماسمحش لزمايله �
 reviewsRouter.get('/', requireAuth, async (req, res, next) => {
   try {
     const { limit, offset } = parse(paginationSchema, req.query);
-    const submissionId = req.query.submission_id;
-    if (!submissionId || typeof submissionId !== 'string') {
+    const submissionId = typeof req.query.submission_id === 'string' ? req.query.submission_id.trim() : '';
+    if (!submissionId || !UUID_RE.test(submissionId)) {
       return res.status(400).json({
-        error: { code: 'bad_request', message: 'لازم تحدد submission_id' },
+        error: { code: 'bad_request', message: 'لازم تحدد submission_id بصيغة UUID صحيحة' },
       });
     }
 
@@ -40,8 +40,14 @@ reviewsRouter.get('/', requireAuth, async (req, res, next) => {
 
     const access = await resolveSubmissionAccess(db, req.user, submission);
     if (!access.canView) {
+      await securityEvent('review.unauthorized_read', {
+        user_id: req.user.id,
+        submission_id: submissionId,
+        reason: access.teammateOfOwner ? 'not_shared' : 'not_teammate',
+      });
       if (access.teammateOfOwner) throw forbidden(NOT_SHARED);
-      throw forbidden('مش مسموح تشوف مراجعات التسليم ده');
+      // Do not leak private submission UUID existence to non-teammates (matches submissions.js)
+      throw notFound('التسليم مش موجود');
     }
 
     const { data, error, count } = await db

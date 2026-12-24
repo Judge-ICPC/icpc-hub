@@ -198,6 +198,7 @@ export default function Tools() {
   const [copiedBookmarklet, setCopiedBookmarklet] = useState(false);
 
   const autoLoadedHandle = useRef('');
+  const tabRefs = useRef([]);
 
   useEffect(() => subscribeSession(() => setUser(currentUser())), []);
 
@@ -374,6 +375,23 @@ export default function Tools() {
     { key: 'verify', label: 'توثيق الحساب والمرافق السريع', icon: IconShield },
   ];
 
+  // APG tablists: roving tabindex, RTL-flipped arrows, Home/End (mirrors VerdictBench).
+  function handleToolsTabKeyDown(e, idx) {
+    const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+    const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    let targetIdx = null;
+    if (e.key === nextKey) targetIdx = (idx + 1) % TABS.length;
+    else if (e.key === prevKey) targetIdx = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') targetIdx = 0;
+    else if (e.key === 'End') targetIdx = TABS.length - 1;
+    if (targetIdx !== null) {
+      e.preventDefault();
+      switchTab(TABS[targetIdx].key);
+      tabRefs.current[targetIdx]?.focus();
+    }
+  }
+
   const pathology = dna?.verdictPathology;
   const totalV = Math.max(1, Number(pathology?.total) || 0);
   const vCounts = pathology?.counts ?? {};
@@ -413,30 +431,26 @@ export default function Tools() {
 
         <section className="tools-studio" aria-label={t('الأدوات')}>
           <div className="tools-tabs" role="tablist">
-            {TABS.map((item) => {
+            {TABS.map((item, idx) => {
               const Icon = item.icon;
               const active = tab === item.key;
               return (
                 <button
                   key={item.key}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  id={`tools-tab-${item.key}`}
                   type="button"
                   role="tab"
+                  tabIndex={active ? 0 : -1}
                   aria-selected={active}
+                  aria-controls={`tools-panel-${item.key}`}
                   className={`tools-tab${active ? ' tools-tab--active' : ''}`}
                   onClick={() => switchTab(item.key)}
+                  onKeyDown={(e) => handleToolsTabKeyDown(e, idx)}
                 >
-                  {active && (
-                    reduceMotion ? (
-                      <span className="tools-tab__pill" aria-hidden="true" />
-                    ) : (
-                      <motion.span
-                        layoutId="tools-tab-pill"
-                        className="tools-tab__pill"
-                        aria-hidden="true"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      />
-                    )
-                  )}
+                  {active && <span className="tools-tab__pill" aria-hidden="true" />}
                   <span className="tools-tab__label">
                     <Icon width={15} height={15} />
                     {t(item.label)}
@@ -450,7 +464,9 @@ export default function Tools() {
             {tab === 'dna' && (
               <motion.div
                 key="tab-dna"
+                id="tools-panel-dna"
                 role="tabpanel"
+                aria-labelledby="tools-tab-dna"
                 className="tools-panel"
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -738,7 +754,9 @@ export default function Tools() {
             {tab === 'api' && (
               <motion.div
                 key="tab-api"
+                id="tools-panel-api"
                 role="tabpanel"
+                aria-labelledby="tools-tab-api"
                 className="tools-panel"
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1033,7 +1051,9 @@ export default function Tools() {
             {tab === 'verify' && (
               <motion.div
                 key="tab-verify"
+                id="tools-panel-verify"
                 role="tabpanel"
+                aria-labelledby="tools-tab-verify"
                 className="tools-panel"
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}

@@ -24,38 +24,274 @@
   max-width: 1400px;
 }
 
-/* ---------- شريط التنقل العائم (مطابق لـ Landing) ---------- */
+/* ---------- شريط التنقل العائم (هيكل sheet شبه معتمة + انكماش بالسكرول) ---------- */
 .ps-nav-wrap {
+  --ps-nav-top: calc(14px + env(safe-area-inset-top, 0px));
+  --ps-nav-h: 54px;
+  --ps-nav-scale-y: 0.85185; /* 46 / 54 — انكماش الارتفاع بصريًا من 54px إلى 46px */
+  --ps-nav-shift-y: -10px;   /* المسافة العلوية بصريًا: 14px → 8px مع scaleY المتمركز */
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 32px) 0;
+  /* ارتفاع ثابت في الـ layout flow عشان الصفحة ما تهتزش (CLS = 0) وقت الانكماش */
+  height: calc(var(--ps-nav-top) + var(--ps-nav-h));
+  padding: var(--ps-nav-top) clamp(14px, 3vw, 32px) 0;
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.lp:not(.lp--intro) .ps-nav-wrap {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.ps-nav-wrap[data-scrolled='true'] {
+  transform: translate3d(0, var(--ps-nav-shift-y), 0);
+}
+
+.ps-nav-stage {
+  position: relative;
+  max-width: 1260px;
+  margin: 0 auto;
+  height: var(--ps-nav-h);
   pointer-events: none;
 }
 
 .ps-nav {
   pointer-events: auto;
   position: relative;
+  z-index: 0;
   max-width: 1260px;
   margin: 0 auto;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(var(--tint), 0.1);
-  background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 18px 44px -22px rgba(0, 0, 0, 0.78);
 }
 
-:root[data-theme='light'] .ps-nav {
+.ps-nav--expanded {
+  transform-origin: center top;
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-nav-wrap[data-island='true'] .ps-nav--expanded {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.985);
+  pointer-events: none;
+}
+
+/* ---------- الطبقة التانية: الجزيرة العائمة المتمركزة (ديسكتوب >=1180px) ---------- */
+.ps-nav--island {
+  display: none;
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 100%;
+  height: 46px;
+  margin-inline: auto;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1180px) {
+  .ps-nav--island {
+    display: flex;
+    align-items: center;
+  }
+
+  .ps-nav-wrap[data-island='true'] .ps-nav--island {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1); /* 14 - 6 = 8px من الأعلى */
+    pointer-events: auto;
+  }
+}
+
+.ps-nav--island::before {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px -18px rgba(11, 21, 32, 0.24);
+}
+
+:root[data-theme='dark'] .ps-nav--island::before {
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+}
+
+.ps-island__inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding-inline: 16px 6px;
+  white-space: nowrap;
+}
+
+.ps-nav--island .ps-nav__brand .brand__img {
+  height: 25px;
+  width: auto;
+  transform: none;
+}
+
+.ps-nav--island .ps-nav__brand .brand__wordmark {
+  font-size: 19px;
+  margin-inline-start: 8px;
+}
+
+.ps-island__links {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-inline-start: 4px;
+}
+
+.ps-island__links a {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ps-island__links a:hover {
+  background: rgba(var(--tint), 0.06);
+  color: var(--text);
+}
+
+.ps-island__links a.ps-nav__link--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.ps-island__sep {
+  width: 1px;
+  height: 13px;
+  flex: none;
+  background: var(--border-strong);
+  opacity: 0.7;
+}
+
+.ps-island__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 4px;
+}
+
+.ps-island__ticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-inline: 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ps-island__ticker.is-low {
+  border-color: color-mix(in srgb, var(--hard) 45%, transparent);
+  background: color-mix(in srgb, var(--hard) 10%, transparent);
+  color: var(--hard);
+}
+
+.ps-island__ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+
+.ps-nav--island a.ps-nav__cta,
+.ps-nav--island a.ps-nav__user {
+  min-height: 34px;
+}
+
+.ps-nav__progress--island {
+  inset-inline: 22px;
+  bottom: 0;
+  transform: none;
+}
+
+/* السطح الزجاجي الخفيف منفصل في ::before عشان ينكمش عموديًا بـ scaleY بدون تشويه النص */
+.ps-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid var(--border);
   background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  border-color: rgba(11, 22, 38, 0.1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 14px 34px -20px rgba(11, 22, 38, 0.18);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px -18px rgba(11, 21, 32, 0.16);
+  transform-origin: center center;
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.28s ease;
+}
+
+.ps-nav-wrap[data-scrolled='true'] .ps-nav::before {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px -18px rgba(11, 21, 32, 0.24);
+  transform: scaleY(var(--ps-nav-scale-y));
+}
+
+:root[data-theme='dark'] .ps-nav::before {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.56);
+}
+
+:root[data-theme='dark'] .ps-nav-wrap[data-scrolled='true'] .ps-nav::before {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+}
+
+.ps-nav__progress {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 28px;
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-nav-wrap[data-scrolled='true'] .ps-nav__progress {
+  transform: translate3d(0, calc(-0.5 * var(--ps-nav-h) * (1 - var(--ps-nav-scale-y))), 0);
+}
+
+.ps-nav__progress .lp-progress {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .ps-nav__inner {
@@ -76,6 +312,12 @@
 .ps-nav__brand .brand__img {
   height: 30px;
   width: auto;
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps-nav-wrap[data-scrolled='true'] .ps-nav__brand .brand__img {
+  transform: scale(0.833333); /* 30px → 25px */
 }
 
 .ps-nav__brand .brand__wordmark {
@@ -136,14 +378,15 @@
 .ps-nav__search {
   display: none;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  width: 34px;
   height: 34px;
-  padding: 0 10px;
+  padding: 0;
+  flex: none;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: rgba(var(--tint), 0.03);
   color: var(--muted);
-  font-size: 12.5px;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
@@ -179,38 +422,38 @@
   min-height: 36px;
   padding-inline: 15px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.94);
-  background: #ffffff;
-  color: #05080d;
+  border: 1px solid #0b1520;
+  background: #0b1520;
+  color: #ffffff;
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  box-shadow: 0 10px 26px -12px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 10px 24px -12px rgba(11, 21, 32, 0.36);
   transition: transform 0.18s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .ps-nav a.ps-nav__cta:hover,
 .ps-nav a.ps-nav__cta:focus-visible {
-  background: #ebfffb;
-  border-color: #aefcf0;
-  color: #04070b;
+  background: #066b5b;
+  border-color: #066b5b;
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
-:root[data-theme='light'] .ps-nav a.ps-nav__cta,
-:root[data-theme='light'] .ps-nav a.ps-nav__cta:visited {
-  background: #090d13;
-  color: #ffffff;
-  border-color: #090d13;
-  box-shadow: 0 10px 24px -12px rgba(9, 13, 19, 0.42);
+:root[data-theme='dark'] .ps-nav a.ps-nav__cta,
+:root[data-theme='dark'] .ps-nav a.ps-nav__cta:visited {
+  background: #ffffff;
+  color: #05080d;
+  border-color: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 26px -12px rgba(255, 255, 255, 0.35);
 }
 
-:root[data-theme='light'] .ps-nav a.ps-nav__cta:hover,
-:root[data-theme='light'] .ps-nav a.ps-nav__cta:focus-visible {
-  background: #141c28;
-  border-color: #141c28;
-  color: #ffffff;
+:root[data-theme='dark'] .ps-nav a.ps-nav__cta:hover,
+:root[data-theme='dark'] .ps-nav a.ps-nav__cta:focus-visible {
+  background: #ebfffb;
+  border-color: #aefcf0;
+  color: #04070b;
 }
 
 .ps-nav a.ps-nav__user,
@@ -408,9 +651,30 @@ html[lang='en'] .ps-footer__col h3 {
   }
 }
 
+@media (min-width: 1180px) and (max-width: 1340px) {
+  /* عند 1180px–1340px في الإنجليزي (وخصوصًا مع ContestTicker)، تقليل الحشو الأفقي بيمنع فيضان الروابط بره الكبسولة */
+  .ps-nav__inner {
+    gap: 8px;
+    padding-inline: 14px 8px;
+  }
+
+  .ps-nav__links {
+    margin-inline-start: 6px;
+  }
+
+  .ps-nav__links a {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 640px) {
   .ps-nav-wrap {
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 0;
+    --ps-nav-top: calc(10px + env(safe-area-inset-top, 0px));
+    --ps-nav-h: 58px;
+    --ps-nav-scale-y: 0.89655; /* 52px بصريًا عشان أهداف اللمس 44px تفضل مرتاحة */
+    --ps-nav-shift-y: -7px;    /* 10px → 6px فوق */
+    padding: var(--ps-nav-top) 10px 0;
   }
 
   .ps-nav__inner {
@@ -449,15 +713,32 @@ html[lang='en'] .ps-footer__col h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ps-nav-wrap,
+  .lp .ps-nav-wrap,
+  .lp:not(.lp--intro) .ps-nav-wrap,
+  .ps-nav,
+  .ps-nav--expanded,
+  .ps-nav--island,
+  .ps-nav::before,
+  .ps-nav__brand .brand__img,
+  .ps-nav__progress,
   .ps-nav__cta,
   .ps-nav__links a,
-  .ps-nav__signin {
+  .ps-island__links a,
+  .ps-nav__signin,
+  .ps-nav__search {
     transition: none;
   }
 }
 
 /* ---------- لمس الموبايل: الشريط والدرج والفوتر ---------- */
 @media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  .ps-nav-wrap {
+    --ps-nav-h: 58px;
+    --ps-nav-scale-y: 0.89655; /* يحافظ على مساحة كافية حول أهداف اللمس 44px */
+    --ps-nav-shift-y: -7px;
+  }
+
   .ps-nav__brand {
     min-height: 44px;
   }
@@ -475,6 +756,7 @@ html[lang='en'] .ps-footer__col h3 {
   }
 
   .ps-nav__search {
+    width: 44px;
     height: 44px;
   }
 

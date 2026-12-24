@@ -163,9 +163,14 @@ export default function LiveContest() {
               <p style={{ margin: '0 0 12px', lineHeight: 1.8 }}>
                 {t('مش قادر أحمّل المسابقة دلوقتي. جرّب تاني بعد لحظة.')}
               </p>
-              <button className="btn btn--primary btn--sm" type="button" onClick={() => reload()}>
-                {t('جرّب تاني')}
-              </button>
+              <div className="chips" style={{ justifyContent: 'center' }}>
+                <button className="btn btn--primary btn--sm" type="button" onClick={() => reload()}>
+                  {t('جرّب تاني')}
+                </button>
+                <Link to="/problems" className="btn btn--secondary btn--sm">
+                  {t('تصفح المسائل')}
+                </Link>
+              </div>
             </>
           ) : emptyView.kind === 'last' ? (
             <>

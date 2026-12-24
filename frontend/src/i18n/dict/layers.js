@@ -25,7 +25,7 @@ export const ROUTE_GROUPS = {
   Numbers: ['numbers'],
   PostMortem: ['path', 'postmortem', 'practice'],
   Practice: ['path', 'practice', 'reviews'],
-  ProblemBank: ['path', 'skillmap'],
+  ProblemBank: ['path', 'practice', 'skillmap'],
   ProblemSolve: ['practice', 'reviews', 'submissions'],
   Profile: ['reviews'],
   PublicProfile: ['people', 'submissions'],

@@ -40,6 +40,11 @@ export async function remember(key, fn, { ttlMs = 4000, max = 50 } = {}) {
   return promise;
 }
 
+export function forget(key) {
+  store.delete(key);
+  inflight.delete(key);
+}
+
 export function clearMicroCache() {
   store.clear();
   inflight.clear();

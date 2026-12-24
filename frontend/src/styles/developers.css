@@ -1,0 +1,700 @@
+/* صفحة المطورين (/developers) — تعريف بفريق ICPC Hub (تلاتة أشخاص).
+   نفس لغة الـlanding: توهج بيتبع المؤشر، ميلان للكارت، وظهور متدرج بالسكرول.
+   كل المسافات منطقية عشان RTL وLTR تشتغل بنفس الشكل. */
+
+.dev-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 34px 28px 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%),
+    linear-gradient(180deg, rgba(var(--tint), 0.03), rgba(var(--tint), 0));
+  background-color: var(--surface);
+}
+
+.dev-constellation {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dev-hero__orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dev-hero__orb--a {
+  width: 320px;
+  height: 320px;
+  top: -140px;
+  inset-inline-start: -80px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%);
+  animation: dev-word-drift-a 11s ease-in-out infinite alternate;
+}
+
+.dev-hero__orb--b {
+  width: 260px;
+  height: 260px;
+  bottom: -120px;
+  inset-inline-end: -60px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-strong) 13%, transparent), transparent 65%);
+  animation: dev-word-drift-b 13s ease-in-out infinite alternate;
+}
+
+@keyframes dev-word-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(28px, 18px, 0) scale(1.12); }
+}
+
+@keyframes dev-word-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.08); }
+  to { transform: translate3d(-24px, -14px, 0) scale(0.96); }
+}
+
+.dev-hero__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dev-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.dev-hero__title {
+  margin: 16px 0 0;
+  font-size: clamp(32px, 4vw, 40px);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.dev-hero__rule {
+  display: block;
+  width: 88px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  transform-origin: left center;
+}
+
+html[dir='rtl'] .dev-hero__rule {
+  background: linear-gradient(270deg, var(--accent), transparent);
+  transform-origin: right center;
+}
+
+.dev-hero__lead {
+  margin: 16px 0 0;
+  max-width: 64ch;
+  font-size: 15.5px;
+  line-height: 1.85;
+  color: var(--text-dim);
+}
+
+.dev-hero__meta {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  color: var(--muted-2);
+}
+
+/* شبكة الفريق */
+.dev-team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dev-team > li {
+  display: flex;
+  min-width: 0;
+}
+
+.dev-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 26px 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.dev-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* خط لمعة علوي بيكبر مع الهوفر — زي كروت الـBento في الـlanding */
+.dev-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 85%, transparent), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dev-card:hover::before {
+  transform: scaleX(1);
+}
+
+/* توهج بيتبع المؤشر */
+.dev-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent) 13%, transparent),
+    transparent 65%
+  );
+  transition: opacity 0.24s ease;
+}
+
+.dev-card:hover::after {
+  opacity: 1;
+}
+
+:root[data-theme='light'] .dev-card::after {
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 65%
+  );
+}
+
+.dev-card:hover {
+  border-color: var(--border-strong);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+  box-shadow: 0 24px 48px -24px rgba(11, 22, 38, 0.35);
+}
+
+:root[data-theme='light'] .dev-card:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 18px 42px -26px rgba(11, 22, 38, 0.22);
+}
+
+/* كارت القائد: توهج دائم خفيف وخط اللمعة ظاهر */
+.dev-card--leader {
+  border-color: var(--accent-line);
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--accent-soft), transparent 65%),
+    var(--surface);
+}
+
+.dev-card--leader::before {
+  transform: scaleX(0.65);
+  opacity: 0.75;
+}
+
+.dev-card__avatar-wrap {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 3px solid var(--ring, var(--accent));
+  background: rgba(var(--tint), 0.05);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--ring, var(--accent)) 16%, transparent),
+    0 14px 30px -12px color-mix(in srgb, var(--ring, var(--accent)) 55%, transparent);
+  transition: box-shadow 0.3s ease;
+}
+
+.dev-card__avatar-wrap::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--ring, var(--accent)) 45%, transparent);
+  pointer-events: none;
+  transition: opacity 0.3s ease, border-color 0.3s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dev-card:hover .dev-card__avatar-wrap {
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--ring, var(--accent)) 22%, transparent),
+    0 18px 36px -12px color-mix(in srgb, var(--ring, var(--accent)) 75%, transparent);
+}
+
+.dev-card:hover .dev-card__avatar-wrap::after {
+  border-color: color-mix(in srgb, var(--ring, var(--accent)) 80%, transparent);
+  transform: scale(1.07);
+}
+
+.dev-card__initials {
+  display: inline-block;
+  font-size: 34px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ring, var(--accent)) 72%, #fff);
+  letter-spacing: 0.02em;
+}
+
+:root[data-theme='light'] .dev-card__initials {
+  color: color-mix(in srgb, var(--ring, var(--accent)) 50%, #000);
+}
+
+.dev-card__avatar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.dev-card__leader-badge {
+  margin-top: 12px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: dev-badge-pulse 2.8s ease-in-out infinite;
+}
+
+@keyframes dev-badge-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 28%, transparent); }
+  50% { box-shadow: 0 0 0 7px transparent; }
+}
+
+.dev-card__name {
+  margin: 15px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.dev-card__latin {
+  margin: 2px 0 0;
+  font-family: var(--font-en);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted-2);
+  unicode-bidi: isolate;
+}
+
+.dev-card__title {
+  margin: 10px 0 18px;
+  max-width: 34ch;
+  font-family: var(--font-en), var(--font-ar);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+  text-wrap: balance;
+  unicode-bidi: isolate;
+}
+
+.dev-card--rich .dev-card__title {
+  margin-bottom: 3px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.dev-card__org {
+  margin: 0 0 14px;
+  font-family: var(--font-en);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-2);
+  unicode-bidi: isolate;
+}
+
+/* منطقة التفاصيل الهادئة (بدون تكدّس حدود أو صناديق متداخلة) */
+.dev-card__extras {
+  width: 100%;
+  flex: 1;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dev-card--rich .dev-card__github {
+  margin-top: 0;
+}
+
+.dev-card__bio {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint), 0.035);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.72;
+  text-align: start;
+}
+
+:root[data-theme='light'] .dev-card__bio {
+  background: var(--surface-2);
+}
+
+/* شبكة مهارات 3×2 متماثلة بدون حدود ثقيلة */
+.dev-card__tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.dev-card__tag {
+  padding: 5px 6px;
+  border-radius: 7px;
+  background: rgba(var(--tint), 0.045);
+  color: var(--text-dim);
+  font-family: var(--font-en);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme='light'] .dev-card__tag {
+  background: var(--surface-3);
+}
+
+/* روابط المواقع بشعاراتها الرسمية */
+.dev-card__featured {
+  width: 100%;
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dev-card__site {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(var(--tint), 0.03);
+  color: var(--text);
+  font-family: var(--font-en);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+:root[data-theme='light'] .dev-card__site {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 27, 36, 0.04);
+}
+
+.dev-card__site:hover {
+  border-color: var(--border-strong);
+  background: rgba(var(--tint), 0.075);
+  transform: translateY(-1px);
+}
+
+:root[data-theme='light'] .dev-card__site:hover {
+  background: var(--surface-2);
+}
+
+.dev-card__site:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dev-card__site-label {
+  flex: 1;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dev-card__brand-logo {
+  flex: 0 0 auto;
+  display: block;
+  object-fit: contain;
+}
+
+.dev-card__brand-logo--wide {
+  height: 14px;
+  width: auto;
+  max-width: 28px;
+}
+
+.dev-card__brand-logo--square {
+  width: 17px;
+  height: 17px;
+}
+
+.dev-card__brand-logo--on-light {
+  display: none;
+}
+
+:root[data-theme='light'] .dev-card__brand-logo--on-dark {
+  display: none;
+}
+
+:root[data-theme='light'] .dev-card__brand-logo--on-light {
+  display: block;
+}
+
+.dev-card__ext-arrow {
+  flex: 0 0 auto;
+  color: var(--muted-2);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+}
+
+.dev-card__site:hover .dev-card__ext-arrow {
+  color: var(--text);
+  transform: translate(1px, -1px);
+}
+
+/* أيقونات تواصل نظيفة بدون مربعات حدود */
+.dev-card__socials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dev-card__social {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.dev-card__social:hover {
+  background: rgba(var(--tint), 0.08);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.dev-card__social:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* زرار GitHub موحّد وأنيق بأسلوب GitHub/ICPC Hub (أحادي اللون بتباين عالٍ) */
+.dev-card__github {
+  margin-top: auto;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: rgba(var(--tint), 0.045);
+  color: var(--text);
+  font-family: var(--font-en);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+:root[data-theme='light'] .dev-card__github {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.dev-card__github-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dev-card__github-id span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dev-card__github svg {
+  flex: 0 0 auto;
+}
+
+.dev-card__github-arrow {
+  opacity: 0.6;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.dev-card__github:hover {
+  background: #f4f7fa;
+  border-color: #f4f7fa;
+  color: #0b0f16;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='light'] .dev-card__github:hover {
+  background: #0f1b24;
+  border-color: #0f1b24;
+  color: #ffffff;
+  box-shadow: 0 10px 24px -14px rgba(15, 27, 36, 0.45);
+}
+
+.dev-card__github:hover .dev-card__github-arrow {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+
+.dev-card__github:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* عن المشروع */
+.dev-project {
+  padding: 24px 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+}
+
+.dev-project__title {
+  margin: 0;
+  font-size: 18.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dev-project__intro {
+  margin: 10px 0 0;
+  max-width: 72ch;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--text-dim);
+}
+
+@media (max-width: 1040px) {
+  .dev-team,
+  .dev-hero,
+  .dev-project {
+    max-width: 520px;
+    margin-inline: auto;
+    width: 100%;
+  }
+  .dev-team {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .dev-hero,
+  .dev-project {
+    padding: 20px 18px;
+  }
+  .dev-hero__title {
+    font-size: 28px;
+  }
+  .dev-card {
+    padding: 24px 18px 18px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 620px) {
+  .dev-card__site {
+    min-height: 44px;
+  }
+  .dev-card__social {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-hero__orb--a,
+  .dev-hero__orb--b,
+  .dev-card__leader-badge {
+    animation: none;
+  }
+  .dev-card,
+  .dev-card::before,
+  .dev-card::after,
+  .dev-card__avatar-wrap,
+  .dev-card__avatar-wrap::after,
+  .dev-card__site,
+  .dev-card__ext-arrow,
+  .dev-card__social,
+  .dev-card__github-arrow,
+  .dev-card__github {
+    transition: none;
+  }
+  .dev-card:hover,
+  .dev-card:hover .dev-card__avatar-wrap::after,
+  .dev-card__site:hover,
+  .dev-card__site:hover .dev-card__ext-arrow,
+  .dev-card__social:hover,
+  .dev-card__github:hover,
+  .dev-card__github:hover .dev-card__github-arrow {
+    transform: none;
+  }
+}

@@ -11,8 +11,9 @@
  */
 import { teamSummary } from '../lib/teamView.js';
 import { Router } from 'express';
+import { config } from '../config.js';
 import { db } from '../lib/db.js';
-import { createTeamSchema, joinTeamSchema, parse } from '../lib/validate.js';
+import { UUID_RE, createTeamSchema, joinTeamSchema, parse } from '../lib/validate.js';
 import { badRequest, forbidden, notFound, conflict } from '../lib/errors.js';
 import { canDeleteTeam, confirmMatches, teamDeleteBlockReason } from '../lib/teamDeletion.js';
 import { teamActionLimiter } from '../lib/rateLimit.js';
@@ -22,8 +23,44 @@ import { log } from '../lib/logger.js';
 import { clientIp } from '../lib/sanitize.js';
 import { buildTeamDashboard } from '../lib/teamStats.js';
 import { teamLeaderboard } from '../lib/ranking.js';
+import { forget, remember } from '../lib/microCache.js';
 
 export const teamsRouter = Router();
+
+export const TEAM_RANK_CACHE_KEY = 'teams:global-rank-inputs';
+const TEAM_RANK_CACHE_TTL_MS = config.NODE_ENV === 'test' ? 0 : 20_000;
+
+/**
+ * Shared read-only inputs for global team leaderboard ranking + problem topic catalog.
+ * Deduplicates concurrent stampedes and caches for 20s in non-test environments so
+ * 100x contest polling does not execute 4 full-table reads per team dashboard view.
+ */
+export async function loadGlobalTeamRankInputs({
+  dbClient = db,
+  ttlMs = TEAM_RANK_CACHE_TTL_MS,
+} = {}) {
+  const loader = async () => {
+    const [{ data: problems }, { data: allTeams }, { data: allMembers }, { data: accepted }] =
+      await Promise.all([
+        dbClient.from('problems').select('id, topic'),
+        dbClient.from('teams').select('id'),
+        dbClient.from('team_members').select('team_id, user_id'),
+        dbClient
+          .from('submissions')
+          .select('user_id, problem_id, verdict')
+          .eq('verdict', 'accepted')
+          .limit(5000),
+      ]);
+    return {
+      problems: problems ?? [],
+      allTeams: allTeams ?? [],
+      allMembers: allMembers ?? [],
+      accepted: accepted ?? [],
+    };
+  };
+  if (!ttlMs || ttlMs <= 0) return loader();
+  return remember(TEAM_RANK_CACHE_KEY, loader, { ttlMs });
+}
 
 /** سطر في audit_log لكل مسح فريق. الفشل هنا مايوقفش العملية. */
 async function audit(req, action, target, meta) {
@@ -67,13 +104,13 @@ function viewerRoleFor(team, user) {
 /** كل الأرقام اللي لوحة المدرب محتاجاها لفريق واحد. */
 async function loadDashboard(team, viewer) {
   const viewerRole = viewerRoleFor(team, viewer);
-  const [{ data: memberRows }, { data: coach }, { data: problems }] = await Promise.all([
+  const [{ data: memberRows }, { data: coach }, globalInputs] = await Promise.all([
     db
       .from('team_members')
       .select('user_id, role, joined_at, user:users(id, name, handle)')
       .eq('team_id', team.id),
     db.from('users').select('name').eq('id', team.coach_id).maybeSingle(),
-    db.from('problems').select('id, topic'),
+    loadGlobalTeamRankInputs(),
   ]);
 
   const mappedMembers = (memberRows ?? []).map((row) => ({
@@ -98,19 +135,13 @@ async function loadDashboard(team, viewer) {
   const dashboard = buildTeamDashboard({
     members,
     submissions: submissions ?? [],
-    problems: problems ?? [],
+    problems: globalInputs.problems,
   });
 
-  const [{ data: allTeams }, { data: allMembers }, { data: accepted }] = await Promise.all([
-    db.from('teams').select('id'),
-    db.from('team_members').select('team_id, user_id'),
-    db.from('submissions').select('user_id, problem_id, verdict').eq('verdict', 'accepted').limit(5000),
-  ]);
-
   const rank = teamLeaderboard({
-    submissions: accepted ?? [],
-    members: allMembers ?? [],
-    teams: allTeams ?? [],
+    submissions: globalInputs.accepted,
+    members: globalInputs.allMembers,
+    teams: globalInputs.allTeams,
     teamId: team.id,
   });
 
@@ -183,9 +214,10 @@ teamsRouter.get('/mine', requireAuth, async (req, res, next) => {
  */
 teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
   try {
+    if (!UUID_RE.test(req.params.id)) throw forbidden('مش عضو في الفريق ده');
     if (!(await canViewTeam(req.user, req.params.id))) throw forbidden('مش عضو في الفريق ده');
     const contestId = String(req.query.contest ?? '').trim();
-    if (!contestId) throw badRequest('محتاج رقم المسابقة');
+    if (!contestId || !UUID_RE.test(contestId)) throw badRequest('محتاج رقم المسابقة');
 
     const { data: memberRows, error: membersError } = await db
       .from('team_members')
@@ -216,6 +248,7 @@ teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
 
 teamsRouter.get('/:id', requireAuth, async (req, res, next) => {
   try {
+    if (!UUID_RE.test(req.params.id)) throw forbidden('مش عضو في الفريق ده');
     if (!(await canViewTeam(req.user, req.params.id))) throw forbidden('مش عضو في الفريق ده');
 
     const { data: team, error } = await db
@@ -294,6 +327,7 @@ teamsRouter.post('/', requireAuth, teamActionLimiter, async (req, res, next) => 
       if (memberError) throw memberError;
     }
 
+    forget(TEAM_RANK_CACHE_KEY);
     log.info('team.created', { user_id: req.user.id, team_id: data.id, role: req.user.role });
     res.status(201).json({ team: data });
   } catch (err) {
@@ -311,6 +345,7 @@ teamsRouter.post('/leave', requireAuth, teamActionLimiter, async (req, res, next
     if (error) throw error;
     if (!data?.length) throw notFound('إنت مش عضو في أي فريق');
 
+    forget(TEAM_RANK_CACHE_KEY);
     log.info('team.left', { user_id: req.user.id, team_id: data[0].team_id });
     res.json({ left: true, team_id: data[0].team_id });
   } catch (err) {
@@ -326,6 +361,7 @@ teamsRouter.post('/leave', requireAuth, teamActionLimiter, async (req, res, next
  */
 teamsRouter.delete('/:id', requireAuth, teamActionLimiter, async (req, res, next) => {
   try {
+    if (!UUID_RE.test(req.params.id)) throw notFound('الفريق مش موجود');
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, coach_id')
@@ -353,6 +389,7 @@ teamsRouter.delete('/:id', requireAuth, teamActionLimiter, async (req, res, next
     const { error: deleteError } = await db.from('teams').delete().eq('id', team.id);
     if (deleteError) throw deleteError;
 
+    forget(TEAM_RANK_CACHE_KEY);
     await audit(req, 'team.deleted', team.id, { by: role, contests_removed: Number(contestCount ?? 0) });
     log.info('team.deleted', { user_id: req.user.id, team_id: team.id, by: role });
 
@@ -401,6 +438,7 @@ teamsRouter.post('/join', requireAuth, teamActionLimiter, async (req, res, next)
       .insert({ team_id: team.id, user_id: req.user.id, role: 'member' });
     if (error) throw error;
 
+    forget(TEAM_RANK_CACHE_KEY);
     log.info('team.joined', { user_id: req.user.id, team_id: team.id });
     res.status(201).json({ team_id: team.id, team: team.name });
   } catch (err) {

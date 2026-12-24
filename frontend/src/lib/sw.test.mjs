@@ -111,7 +111,7 @@ test('التثبيت بيكاش هيكل التطبيق، والتفعيل بي�
   });
 
   await sw.waitFor('install');
-  const shell = await sw.caches.open('icpc-hub-v1-shell');
+  const shell = await sw.caches.open('icpc-hub-v2-shell');
   const keys = [...shell.entries.keys()];
   assert.ok(keys.includes(absolute('/index.html')), 'لازم /index.html يتكاش');
   assert.ok(keys.includes(absolute('/manifest.webmanifest')), 'لازم الـ manifest يتكاش');
@@ -132,7 +132,7 @@ test('لو ملف واحد في الهيكل فشل، التثبيت بيكمّ�
         : Promise.resolve(new Response('ok', { status: 200 })),
   });
   await sw.waitFor('install');
-  const shell = await sw.caches.open('icpc-hub-v1-shell');
+  const shell = await sw.caches.open('icpc-hub-v2-shell');
   const keys = [...shell.entries.keys()];
   assert.ok(!keys.includes(absolute('/favicon.ico')));
   assert.ok(keys.includes(absolute('/index.html')));
@@ -210,7 +210,7 @@ test('بيانات المستخدم مش بتتكاش ولا بتتعرض لأي
     assert.equal(result.handled, false, `${path} لازم يمشي على الشبكة بس`);
   }
 
-  const data = await sw.caches.open('icpc-hub-v1-data');
+  const data = await sw.caches.open('icpc-hub-v2-data');
   assert.equal(data.entries.size, 0, 'كاش البيانات فاضي');
 });
 

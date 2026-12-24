@@ -17,6 +17,7 @@ export default {
   'تحليل بعد المسابقة': 'Team post-mortem',
   'مختبر Codeforces': 'Codeforces Lab',
   'سجل التسليمات': 'Submission history',
+  'المطورون': 'Developers',
 
   'فتح قائمة التنقل': 'Open navigation menu',
   'العرض': 'Display',
