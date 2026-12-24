@@ -34,9 +34,7 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
     let height = 0;
     let rafId = 0;
     let onScreen = true;
-    let cachedRect = null;
-    let rectDirty = true;
-    const pointer = { x: -9999, y: -9999, clientX: -9999, clientY: -9999, hasClient: false, active: false };
+    const pointer = { x: -9999, y: -9999, active: false };
 
     const nodes = Array.from({ length: SEED_COUNT }, (_, i) => {
       const rx = ((i * 73 + 19) % 97) / 97;
@@ -56,8 +54,6 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
 
     function resize() {
       const rect = host.getBoundingClientRect();
-      cachedRect = rect;
-      rectDirty = false;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const nextW = Math.max(1, Math.round(rect.width));
       const nextH = Math.max(1, Math.round(rect.height));
@@ -92,34 +88,9 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
       }
     }
 
-    function syncPointerBounds() {
-      if (!pointer.hasClient) {
-        pointer.active = false;
-        return;
-      }
-      if (!cachedRect || rectDirty) {
-        cachedRect = canvas.getBoundingClientRect();
-        rectDirty = false;
-      }
-      const rect = cachedRect;
-      if (
-        pointer.clientX < rect.left ||
-        pointer.clientX > rect.right ||
-        pointer.clientY < rect.top ||
-        pointer.clientY > rect.bottom
-      ) {
-        pointer.active = false;
-        return;
-      }
-      pointer.x = pointer.clientX - rect.left;
-      pointer.y = pointer.clientY - rect.top;
-      pointer.active = true;
-    }
-
     function drawFrame() {
-      syncPointerBounds();
       ctx.clearRect(0, 0, width, height);
-      const isLight = document.documentElement.getAttribute('data-theme') !== 'dark';
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
       const rgb = isLight ? TINT_LIGHT : TINT_DARK;
       const linkDist = 132;
       const pointerDist = 175;
@@ -188,14 +159,19 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
     }
 
     function onPointerMove(e) {
-      if (e.pointerType === 'touch') return;
-      pointer.clientX = e.clientX;
-      pointer.clientY = e.clientY;
-      pointer.hasClient = true;
-    }
-
-    function onScroll() {
-      rectDirty = true;
+      const rect = canvas.getBoundingClientRect();
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        pointer.active = false;
+        return;
+      }
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
     }
 
     function onVisibilityChange() {
@@ -221,7 +197,6 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
       : null;
     io?.observe(canvas);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
@@ -229,7 +204,6 @@ export function ConstellationCanvas({ className = 'lp-constellation' }) {
       ro?.disconnect();
       io?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [reduceMotion]);
@@ -497,11 +471,11 @@ export function SemiGauge({ value = 0, secondary = 0, label = '', sublabel = '',
 }
 
 const BALLOON_PRESETS = [
-  { x: -70, drift: -22, color: '#059669', size: 31, rotate: -8 },
-  { x: -36, drift: 14, color: '#0284c7', size: 35, rotate: 5 },
-  { x: 0, drift: -5, color: '#d97706', size: 38, rotate: -2 },
-  { x: 38, drift: 22, color: '#e11d48', size: 34, rotate: 7 },
-  { x: 72, drift: 30, color: '#0d9488', size: 30, rotate: 10 },
+  { x: -70, drift: -22, color: '#22d3ae', size: 31, rotate: -8 },
+  { x: -36, drift: 14, color: '#60a5fa', size: 35, rotate: 5 },
+  { x: 0, drift: -5, color: '#f4bf4f', size: 38, rotate: -2 },
+  { x: 38, drift: 22, color: '#f472b6', size: 34, rotate: 7 },
+  { x: 72, drift: 30, color: '#a78bfa', size: 30, rotate: 10 },
 ];
 
 /** خمس بالونات خفيفة للاحتفال بالقبول، بمدة 1.8 ثانية ومن غير أي layout shift. */
