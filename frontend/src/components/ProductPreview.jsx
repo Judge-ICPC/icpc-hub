@@ -1,4 +1,4 @@
-﻿import { Fragment, memo } from 'react';
+﻿import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import DifficultyBadge from './DifficultyBadge';
 import { IconCheck, IconLock, IconPlay, IconSearch, IconSend } from './Icons';
@@ -44,7 +44,7 @@ function WindowBar({ title, end }) {
 
 /* ============ معاينة الهيرو: بنك المسائل + سلم التلميحات ============ */
 
-export const ProblemBankPreview = memo(function ProblemBankPreview({ problems = [], loading = false, failed = false, judgingOn = null }) {
+export function ProblemBankPreview({ problems = [], loading = false, failed = false, judgingOn = null }) {
   const t = useT();
   const lang = useLanguage();
   const rows = problems.slice(0, 3);
@@ -148,11 +148,11 @@ export const ProblemBankPreview = memo(function ProblemBankPreview({ problems = 
       </div>
     </div>
   );
-});
+}
 
 /* ============ معاينة الحل: المحرر + وحدة النتيجة ============ */
 
-export const SolvePreview = memo(function SolvePreview() {
+export function SolvePreview() {
   const t = useT();
   const lines = starterCode.cpp.split('\n').slice(0, 11);
   return (
@@ -210,7 +210,7 @@ export const SolvePreview = memo(function SolvePreview() {
       </div>
     </div>
   );
-});
+}
 
 /* ============ معاينة المدرب: KPIs + جدول الأعضاء + خريطة الإتقان ============ */
 
@@ -284,9 +284,7 @@ export function CoachPreview() {
               <span
                 key={`${m.name}-${COACH_TOPICS[i]}`}
                 className="pv-heat__cell pv-heat__cell--on num"
-                style={{
-                  background: `color-mix(in srgb, var(--accent) ${Math.round(10 + (v / 100) * 34)}%, var(--surface-2))`,
-                }}
+                style={{ background: `rgba(34, 211, 174, ${(0.08 + (v / 100) * 0.42).toFixed(2)})` }}
               >
                 {v}
               </span>
@@ -301,7 +299,7 @@ export function CoachPreview() {
 
 /* ============ معاينة المسابقة: تايمر + لوحة نتائج ICPC ============ */
 
-export const ContestPreview = memo(function ContestPreview() {
+export function ContestPreview() {
   const t = useT();
   return (
     <div className="pv-window">
@@ -353,7 +351,7 @@ export const ContestPreview = memo(function ContestPreview() {
       <p className="pv-caption">{t('الترتيب بيتحدّث من التسليمات كل 10 ثواني، وبيتجمّد في آخر وقت المسابقة.')}</p>
     </div>
   );
-});
+}
 
 /* ============ معاينة المجتمع: إعلانات + نقاش المسائل ============ */
 
