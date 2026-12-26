@@ -1,3 +1,5 @@
+import { publicProfileUrl } from './profileShare.js';
+
 /**
  * لينك نقاش المسألة — ومنشور بعينه.
  *
@@ -23,4 +25,14 @@ export function discussionHash(hash) {
     return id ? { kind: 'post', id: `post-${id}` } : null;
   }
   return null;
+}
+
+/**
+ * لينك بروفايل كاتب المنشور — اسم المؤلف في المجتمع والنقاش كان نص جامد.
+ *
+ * الـ API بيرجّع `author.handle` أصلًا؛ لو العضو ملوش handle (حساب قديم)
+ * بيرجع null والاسم يفضل نص زي ما هو.
+ */
+export function authorProfileHref(author) {
+  return publicProfileUrl(author?.handle ?? '');
 }
