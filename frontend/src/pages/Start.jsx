@@ -6,6 +6,7 @@ import { listProblems } from '../lib/endpoints.js';
 import { problemListFromApi } from '../lib/adapters.js';
 import { useResource } from '../lib/hooks.js';
 import { LEVELS, STEPS, firstTip, savedLevel, saveLevel, starterPicks } from '../lib/onboarding.js';
+import { clearFreshLanding } from '../lib/authRouting.js';
 import { IconCheck, IconArrow, IconCompassDuo, IconTarget, IconBolt } from '../components/Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import '../styles/onboarding.css';
@@ -24,6 +25,12 @@ export default function Start() {
   const lang = useLanguage();
   const { data, loading, error, reload } = useResource(loadBank);
   const [level, setLevel] = useState('beginner');
+
+  // الحساب الجديد بيوصل هنا بتوجيه من صفحة الدخول؛ العلامة اللي خلّت الحارس
+  // يحترم الوجهة دي خلص دورها أول ما الصفحة تفتح.
+  useEffect(() => {
+    clearFreshLanding(window.sessionStorage);
+  }, []);
 
   useEffect(() => {
     const stored = savedLevel(window.localStorage);
