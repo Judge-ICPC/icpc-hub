@@ -75,7 +75,7 @@ function SkillRing({ row, t, weakest, index }) {
           <span>{t('إتقان')}</span>
         </div>
       </div>
-      <h3 className="sk-ring__topic">{row.topic}</h3>
+      <h3 className="sk-ring__topic">{t(row.topic)}</h3>
       <div className="sk-ring__meta">
         <span className="num" dir="ltr">{row.solved}/{row.attempted}</span>
         <span>{t('محاولات غلط')} <b className="num">{row.wrong}</b></span>
@@ -89,7 +89,7 @@ function PlanCard({ entry, t, lang }) {
     <div className="sk-plan">
       <div className="sk-plan__head">
         <span className="sk-plan__topic">
-          <IconTarget width={15} height={15} /> {entry.topic}
+          <IconTarget width={15} height={15} /> {t(entry.topic)}
         </span>
         <span className="sk-plan__meta">
           {t('إتقان')} <span className="num" dir="ltr">{entry.mastery}%</span>
@@ -170,7 +170,7 @@ function AnalysisBody({ skillMap, weak, strong, plan, totals, t, lang }) {
               <ol className="sk-weak">
                 {weak.map((row) => (
                   <li key={row.topic}>
-                    <span>{row.topic}</span>
+                    <span>{t(row.topic)}</span>
                     <span className="num" dir="ltr">
                       {row.solved}/{row.attempted}
                     </span>
@@ -186,7 +186,7 @@ function AnalysisBody({ skillMap, weak, strong, plan, totals, t, lang }) {
               <ul className="sk-strong">
                 {strong.map((row) => (
                   <li key={row.topic}>
-                    <span>{row.topic}</span>
+                    <span>{t(row.topic)}</span>
                     <span className="num" dir="ltr">{row.solved}</span>
                   </li>
                 ))}

@@ -451,7 +451,7 @@ export default function TeamMode() {
                           >
                             <span className="tm-result__title">{problem.title}</span>
                             <span className="tm-result__meta">
-                              <span>{problem.topic}</span>
+                              <span>{t(problem.topic)}</span>
                               <span className={`badge badge--${String(problem.difficulty ?? '').toLowerCase()}`}>
                                 {t(difficultyAr[problem.difficulty] ?? 'متوسط')}
                               </span>
@@ -644,7 +644,7 @@ function ContestDetail({ t, lang, data, onCancel, cancelError }) {
                   <span className="tm-problem__body">
                     <span className="tm-problem__title">{problem.title}</span>
                     <span className="tm-problem__meta">
-                      {problem.topic}
+                      {t(problem.topic)}
                       <span className={`badge badge--${String(problem.difficulty ?? '').toLowerCase()}`}>
                         {t(difficultyAr[problem.difficulty] ?? 'متوسط')}
                       </span>
@@ -749,7 +749,7 @@ function ContestDetail({ t, lang, data, onCancel, cancelError }) {
                 <tbody>
                   {topics.rows.map((row) => (
                     <tr key={row.topic}>
-                      <td className="tm-table__name">{row.topic}</td>
+                      <td className="tm-table__name">{t(row.topic)}</td>
                       {board.rows.map((member) => {
                         // الخلية بتتطابق بالـ user_id مش بالترتيب: ترتيب اللوحة
                         // (بالمركز) ممكن يختلف عن ترتيب العضوية.
