@@ -32,6 +32,17 @@ function fail(message) {
   process.exit(1);
 }
 
+/**
+ * استعلام لازم ينجح. قبل كده كنا بنقرا `{ data }` بس ونسيب `error`: لو قاعدة
+ * البيانات مش متاحة، النتيجة تبقى null والسكربت يقع بـTypeError وStack trace
+ * بدل ما يقول إيه اللي حصل. أي فشل هنا بيوقف التنظيف برسالة عربية واضحة.
+ */
+async function must(query, what) {
+  const { data, error } = await query;
+  if (error) fail(`${what}: ${error.message ?? 'الاستعلام فشل'}`);
+  return data ?? [];
+}
+
 if (process.env.DEMO_SCRATCH !== '1') fail('حط DEMO_SCRATCH=1 لو إنت متأكد إن دي بيئة تجريبية.');
 if (!url) fail('DATABASE_URL مطلوب.');
 if (!teardown && (!password || password.length < 12)) fail('DEMO_PASSWORD لازم ١٢ حرف على الأقل.');
@@ -40,27 +51,40 @@ const admin = db;
 const slug = `${SLUG}-${Date.now().toString(36)}`;
 
 async function teardownAll() {
-  const { data: contests } = await admin.from('contests').select('id').like('slug', `${SLUG}-%`);
-  const ids = (contests ?? []).map((c) => c.id);
+  const contests = await must(
+    admin.from('contests').select('id').like('slug', `${SLUG}-%`),
+    'مش قادر أقرا مسابقات الديمو من قاعدة البيانات',
+  );
+  const ids = contests.map((c) => c.id);
   if (ids.length) {
-    await admin.from('submissions').delete().in('contest_id', ids);
-    await admin.from('contest_problems').delete().in('contest_id', ids);
-    await admin.from('contests').delete().in('id', ids);
+    await must(admin.from('submissions').delete().in('contest_id', ids), 'مسح تسليمات الديمو');
+    await must(admin.from('contest_problems').delete().in('contest_id', ids), 'مسح مسائل مسابقة الديمو');
+    await must(admin.from('contests').delete().in('id', ids), 'مسح مسابقة الديمو');
   }
-  const { data: teams } = await admin.from('teams').select('id').like('name', 'Demo %');
-  const teamIds = (teams ?? []).map((t) => t.id);
+  const teams = await must(
+    admin.from('teams').select('id').like('name', 'Demo %'),
+    'مش قادر أقرا فرق الديمو من قاعدة البيانات',
+  );
+  const teamIds = teams.map((t) => t.id);
   if (teamIds.length) {
-    await admin.from('team_members').delete().in('team_id', teamIds);
-    await admin.from('teams').delete().in('id', teamIds);
+    await must(admin.from('team_members').delete().in('team_id', teamIds), 'مسح أعضاء فرق الديمو');
+    await must(admin.from('teams').delete().in('id', teamIds), 'مسح فرق الديمو');
   }
-  const { data: demoUsers } = await admin.from('users').select('id, email').like('email', `${EMAIL_PREFIX}%`);
-  for (const u of demoUsers ?? []) await admin.from('users').delete().eq('id', u.id);
+  const demoUsers = await must(
+    admin.from('users').select('id, email').like('email', `${EMAIL_PREFIX}%`),
+    'مش قادر أقرا مستخدمي الديمو من قاعدة البيانات',
+  );
+  for (const u of demoUsers) await must(admin.from('users').delete().eq('id', u.id), `مسح مستخدم الديمو ${u.email ?? ''}`);
   console.log(`teardown: contests ${ids.length}, teams ${teamIds.length}, users ${demoUsers.length}`);
 }
 
 async function seed() {
-  const { data: problems, error: pe } = await admin.from('problems').select('id, slug').order('created_at').limit(3);
-  if (pe || !problems?.length) fail('مفيش مسائل في البنك — الديمو محتاج مسائل حقيقية.');
+  // فشل الاستعلام مش زي بنك فاضي: لازم رسالة تقول إن قاعدة البيانات مش راجعة.
+  const problems = await must(
+    admin.from('problems').select('id, slug').order('created_at').limit(3),
+    'مش قادر أقرا البنك من قاعدة البيانات',
+  );
+  if (!problems.length) fail('مفيش مسائل في البنك — الديمو محتاج مسائل حقيقية.');
   const now = Date.now();
   const at = (m) => new Date(now + m * 60000).toISOString();
 
@@ -118,6 +142,13 @@ async function seed() {
   console.log(`افتح: /contest  (المسابقة النشطة هي ${slug})`);
 }
 
-if (teardown) await teardownAll();
-else await seed();
-await pool.end();
+try {
+  if (teardown) await teardownAll();
+  else await seed();
+} catch (err) {
+  // أي خطأ مش متوقع (شبكة، صلاحيات، استعلام) بيطلع سطر واحد مفهوم بدل Stack trace.
+  console.error('STOP: ' + (err?.message ?? String(err)));
+  process.exitCode = 1;
+} finally {
+  await pool.end().catch(() => {});
+}
