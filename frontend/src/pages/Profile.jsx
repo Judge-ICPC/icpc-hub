@@ -387,7 +387,7 @@ export default function Profile() {
               </label>
 
               <label className="field">
-                <span className="field__label">{t('اسم المستخدم (handle)')}</span>
+                <span className="field__label">{t('اسم المستخدم (اللي بيظهر في لينك ملفك)')}</span>
                 <input
                   className="input"
                   type="text"
