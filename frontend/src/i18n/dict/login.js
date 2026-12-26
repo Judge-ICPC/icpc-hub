@@ -8,7 +8,7 @@ export default {
     'If this email is new, your account was created and a confirmation email is on its way. Confirm your email first, then sign in.',
   'بنك مسائل مصنّف بالموضوع والمستوى، وكل مسألة بتوريك نسبة الحل قبل ما تبدأ.':
     'A problem bank sorted by topic and level, where every problem shows its solve rate before you start.',
-  'hints تدريجية بدل الحل الجاهز — كل تلميح بيفتح خطوة تفكير، مش بيحرق المسألة.':
+  'تلميحات تدريجية بدل الحل الجاهز — كل تلميح بيفتح خطوة تفكير، مش بيحرق المسألة.':
     'Step-by-step hints instead of a ready answer. Each hint opens one step of thinking and does not spoil the problem.',
   'المدرب بيشوف أداء الفريق كله من مكان واحد، والبيانات جاية من نفس تدريب الطلبة.':
     'The coach sees the whole team\'s performance in one place, and the data comes from the same practice the students do.',
@@ -46,7 +46,7 @@ export default {
   'متابعة فريق': 'Team follow-up',
   'الاسم بالكامل': 'Full name',
   'معتز محمد': 'Moataz Mohamed',
-  'اسم المستخدم (handle)': 'Username (handle)',
+  'اسم المستخدم (اللي بيظهر في لينك ملفك)': 'Username (shown in your profile link)',
   'حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف)': 'Lowercase English letters, digits and _ (3–32 characters)',
   'حروف إنجليزي صغيرة وأرقام و _ (3-32 حرف) — لو سبتها فاضية هنولّدلك واحد تلقائيًا.':
     'Lowercase letters, digits and _ only (3–32). Leave it empty and we generate one for you.',
@@ -73,7 +73,7 @@ export default {
     'Your account is created and working now — sign in right away, no confirmation email is needed.',
   'اكتب اسمك بالكامل': 'Enter your full name',
   'الاسم قصير أوي — اكتب اسمك زي ما تحب يظهر': 'That name is too short — use the name you want shown',
-  'اختار اسم مستخدم (handle)': 'Pick a username (handle)',
+  'اختار اسم مستخدم يظهر في لينك ملفك': 'Pick a username that appears in your profile link',
   'اسم المستخدم لازم حروف إنجليزي صغيرة أو أرقام أو _، من ٣ لـ ٣٢ حرف':
     'Username must be lowercase English letters, digits or _, 3 to 32 characters',
   'اكتب بريدك الإلكتروني': 'Enter your email address',

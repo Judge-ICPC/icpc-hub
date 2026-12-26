@@ -399,7 +399,7 @@ export default function LiveContest() {
             <div className="card__title">{t('لوحة النتائج')}</div>
             <div className="card__hint">
               {freezeMinutes > 0
-                ? t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · الـ scoreboard بيتجمّد في آخر {n} دقيقة', { n: freezeMinutes })
+                ? t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · بيتجمّد في آخر {n} دقيقة', { n: freezeMinutes })
                 : t('الترتيب بعدد المسائل المحلولة ثم مجموع الجزاء · مفيش تجميد في المسابقة دي')}
             </div>
             <div className="card__hint board-legend">

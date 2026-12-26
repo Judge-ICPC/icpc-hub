@@ -41,7 +41,7 @@ const points = [
   },
   {
     icon: IconBolt,
-    text: 'hints تدريجية بدل الحل الجاهز — كل تلميح بيفتح خطوة تفكير، مش بيحرق المسألة.',
+    text: 'تلميحات تدريجية بدل الحل الجاهز — كل تلميح بيفتح خطوة تفكير، مش بيحرق المسألة.',
   },
   {
     icon: IconUsers,
@@ -571,7 +571,7 @@ export default function Login() {
 
               <label className="field">
                 <span className="field__label">
-                  {t('اسم المستخدم (handle)')} · {t('اختياري')}
+                  {t('اسم المستخدم (اللي بيظهر في لينك ملفك)')} · {t('اختياري')}
                 </span>
                 <span className="field__control">
                   <span className="field__icon" aria-hidden="true">
