@@ -19,6 +19,9 @@ process.env.ALLOWED_ORIGINS = 'http://localhost:5199';
 process.env.JUDGE_STATUS_TOKEN = 'd'.repeat(32);
 process.env.HEALTH_DB_TIMEOUT_MS = '400';
 
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+
 const { DbStore } = await import('../src/lib/rateLimit.js');
 const { durableStoreStatus } = await import('../src/lib/durableStore.js');
 const { createApp } = await import('../src/app.js');
@@ -58,6 +61,35 @@ test('كل مفتاح ليه عدّاده، والتصفير بيرجّعه من
   assert.equal((await store.increment('b')).totalHits, 2);
   await store.resetKey('a');
   assert.equal((await store.increment('a')).totalHits, 1);
+});
+
+test('المسار الحقيقي بيرد 429 لما الـRPC يفشل (الحد مش بيتلغي)', async () => {
+  const app = express();
+  app.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: 2,
+      store: new DbStore('test-integration'),
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: (_req, res) => res.status(429).json({ blocked: true }),
+    }),
+  );
+  app.get('/x', (_req, res) => res.json({ ok: true }));
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const { port } = server.address();
+  try {
+    const codes = [];
+    for (let i = 0; i < 3; i += 1) {
+      const res = await fetch(`http://127.0.0.1:${port}/x`);
+      codes.push(res.status);
+    }
+    assert.deepEqual(codes, [200, 200, 429]);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test('حالة التخزين بتقول memory لما التخزين الدائم مطفي', () => {
