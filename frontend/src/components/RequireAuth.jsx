@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { getSession, subscribeSession } from '../lib/session.js';
-import { HYDRATING, SIGNED_IN, redirectForAuthenticated, sessionPhase } from '../lib/authRouting.js';
+import { HYDRATING, SIGNED_IN, freshLandingPath, redirectForAuthenticated, sessionPhase } from '../lib/authRouting.js';
 import { me } from '../lib/endpoints.js';
 import { useT } from '../i18n/index.js';
 
@@ -77,7 +77,10 @@ export function RequireGuest({ children }) {
 
   const hasOAuthReturn = searchParams.has('oauth_code') || searchParams.has('oauth_error');
   if (phase === SIGNED_IN && !hasOAuthReturn) {
-    const target = redirectForAuthenticated({ session, next: searchParams.get('next') });
+    // حساب لسه اتعمل: صفحة الدخول سجّلت وجهته (ابدأ من هنا) قبل ما الجلسة
+    // تتخزن، فالحارس بيكمّل عليها بدل ما يوديه البيت الرئيسي ويلغيها.
+    const fresh = freshLandingPath(window.sessionStorage);
+    const target = redirectForAuthenticated({ session, next: searchParams.get('next') ?? fresh });
     if (target) return <Navigate to={target} replace />;
   }
 
