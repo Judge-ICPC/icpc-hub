@@ -46,6 +46,7 @@ export default {
   'جزاء': 'Penalty',
   'مفيش فرق مسجّلة في المحاكاة دي لسه — أول تسليم هيظهر هنا.':
     'No teams registered in this simulation yet. The first submission will show up here.',
+  'ابدأ بأول مسألة في المسابقة': 'Start with the first problem in the contest',
   'بيانات تجريبية': 'Sample data',
   'لحظي': 'Live',
   'التسليمات بعد بداية التجميد مش بتظهر لحد ما المسابقة تخلص.':
