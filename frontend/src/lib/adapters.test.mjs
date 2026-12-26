@@ -729,3 +729,10 @@ test('teamFromApi بينقل handle العضو (لوحته بتفتح بروفا
   assert.equal(data.members[0].handle, 'sara');
   assert.equal(data.members[1].handle, null);
 });
+
+test('problemFromApiDetail بينقل خصم التلميح الجاي (وبيرجع null لو مش رقم)', () => {
+  const base = { id: 'p1', slug: 'sum-two', title: 'مجموع', points: 200, hints: [], hints_total: 2 };
+  assert.equal(problemFromApiDetail({ ...base, next_hint_penalty_pct: 15 }).nextHintPenaltyPct, 15);
+  assert.equal(problemFromApiDetail({ ...base, next_hint_penalty_pct: null }).nextHintPenaltyPct, null);
+  assert.equal(problemFromApiDetail(base).nextHintPenaltyPct, null);
+});

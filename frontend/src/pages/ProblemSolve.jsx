@@ -177,6 +177,7 @@ export default function ProblemSolve() {
   const [openedHints, setOpenedHints] = useState([]);
   const [hintTotal, setHintTotal] = useState(0);
   const [hintPenalty, setHintPenalty] = useState(0);
+  const [nextHintPenalty, setNextHintPenalty] = useState(null);
   const [openingHint, setOpeningHint] = useState(false);
   const [hintError, setHintError] = useState(null);
   const [verdict, setVerdict] = useState(null);
@@ -280,6 +281,7 @@ export default function ProblemSolve() {
     setOpenedHints(problem?.hints ?? []);
     setHintTotal(problem?.hintsTotal ?? (problem?.hints ?? []).length);
     setHintPenalty(problem?.hintPenaltyPct ?? 0);
+    setNextHintPenalty(problem?.nextHintPenaltyPct ?? null);
   }, [problem?.id]);
 
   const hints = openedHints;
@@ -304,6 +306,7 @@ export default function ProblemSolve() {
         { level: hint.level, title: hint.title, text: hint.text, penalty: hint.penalty_pct ?? 0 },
       ]);
       setHintPenalty(hint.penalty_total_pct ?? 0);
+      if (hint.next_penalty_pct !== undefined) setNextHintPenalty(hint.next_penalty_pct);
       setHintTotal(hint.hints_total ?? hintTotal);
     } catch (err) {
       setHintError(t(friendlyError(err, 'مش قادر أفتح التلميح دلوقتي. جرّب تاني.')));
@@ -1207,7 +1210,13 @@ export default function ProblemSolve() {
                     <div style={{ minWidth: 0 }}>
                       <div className="hint__title">{t('تلميح {n} — مقفول', { n: usedHints + 1 })}</div>
                       <p className="hint__text">
-                        {t('بيفتح من السيرفر ويتسجل عنده، والخصم بيتطبق على نقاط التسليم.')}
+                        {nextHintPenalty !== null
+                          ? t('بيفتح بخصم {p}٪ من نقاط المسألة — يعني {pts} نقطة بدل {full}.', {
+                              p: nextHintPenalty,
+                              pts: Math.max(0, Math.round((problem?.points ?? 0) * (1 - Math.min(hintPenalty + nextHintPenalty, 100) / 100))),
+                              full: problem?.points ?? 0,
+                            })
+                          : t('بيفتح من السيرفر ويتسجل عنده، والخصم بيتطبق على نقاط التسليم.')}
                       </p>
                     </div>
                     <button

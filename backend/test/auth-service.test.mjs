@@ -14,7 +14,13 @@ test('كلمة المرور بتتخزن hash وبتتأكد صح وغلط', asy
 test('JWT بيتوقع وبيتأكد، والتلاعب بيترفض', () => {
   const { token } = signAccessToken({ id: 'user-1', email: 'a@example.com' });
   assert.deepEqual(verifyAccessToken(token), { id: 'user-1', email: 'a@example.com' });
-  const tampered = token.slice(0, -2) + 'xx';
+  // التلاعب لازم يغيّر التوقيع فعلًا: التوكن من غير jti، فالتوقيع بيتحدد
+  // بالمفتاح والوقت — وقبل كده كان بيستبدل آخر حرفين بـ'xx'، ولو التوقيع
+  // الحقيقي كان بينتهي بـ'xx' التوكن «المتلاعب بيه» يبقى هو نفسه والتست يفشل
+  // من غير أي عيب في الكود (حصل فعلًا في CI).
+  const lastChar = token.slice(-1);
+  const tampered = token.slice(0, -1) + (lastChar === 'A' ? 'B' : 'A');
+  assert.notEqual(tampered, token);
   assert.equal(verifyAccessToken(tampered), null);
   assert.equal(verifyAccessToken('garbage'), null);
 });
