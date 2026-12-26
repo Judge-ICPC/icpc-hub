@@ -18,6 +18,7 @@ import PracticeTicker from '../components/PracticeTicker';
 import { freshCodeBuffers, starterCode } from '../lib/uiMaps.js';
 import { lazyWithRetry } from '../lib/lazyChunk.js';
 import { contestBoardHref, resolveSubmissionContest } from '../lib/contestContext.js';
+import { contestClockState } from '../lib/contestCountdown.js';
 import { isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { solveShortcut } from '../lib/solveShortcuts.js';
 import { problemShareUrl } from '../lib/shareLink.js';
@@ -141,6 +142,20 @@ export default function ProblemSolve() {
     () => resolveSubmissionContest(contestSlug, contestDetail, problem?.id),
     [contestSlug, contestDetail, problem?.id],
   );
+
+  // المسابقة الشغالة ليها عدّاد هنا كمان: الطالب اللي جوه مسابقة كان لازم يرجع
+  // للوحة عشان يعرف فاضل كام، والتايمر كان بيختفي أول ما يفتح المسألة.
+  const contestEndAt = contestCtx ? (contestDetail?.contest?.end_time ?? null) : null;
+  const contestStartAt = contestCtx ? (contestDetail?.contest?.start_time ?? null) : null;
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!contestEndAt) return undefined;
+    const id = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [contestEndAt]);
+  const contestClock = contestCtx
+    ? contestClockState({ startAt: contestStartAt, endAt: contestEndAt, now: clockNow })
+    : null;
 
   // ?lang=python في الرابط معناها «افتح المحرر باللغة دي» — جاية من زرار
   // «حاول تاني بالكود ده» في صفحة التسليم، عشان المسودة تتحمّل صح.
@@ -775,6 +790,16 @@ export default function ProblemSolve() {
                 <Link className="badge badge--warn" to={contestBoardHref(contestCtx.slug)} title={contestCtx.name}>
                   {t('مسابقة: {name}', { name: contestCtx.name })}
                 </Link>
+              )}
+              {contestClock && contestClock.state !== 'before' && (
+                <span
+                  className={`badge ${contestClock.state === 'live' ? 'badge--live' : 'badge--muted'}`}
+                  role="timer"
+                  title={t('الوقت المتبقي في المسابقة')}
+                >
+                  {contestClock.state === 'live' && <span className="dot dot--live" />}
+                  {t(contestClock.key, contestClock.vars)}
+                </span>
               )}
               <span className="badge badge--muted" role="status">
                 <span className="dot" style={{ background: saveState === 'saved' ? 'var(--accent)' : 'var(--muted)' }} />
