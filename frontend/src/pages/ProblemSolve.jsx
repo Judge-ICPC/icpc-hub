@@ -25,6 +25,7 @@ import { attemptSummary } from '../lib/attemptSummary.js';
 import { recordRecent } from '../lib/recentProblems.js';
 import { readNotifyPref, shouldNotify, writeNotifyPref } from '../lib/judgeNotify.js';
 import { verdictHelp } from '../lib/verdictHelp.js';
+import { showRankAfterSolve } from '../lib/afterSolve.js';
 import { timeAgo } from '../lib/community.js';
 import { practiceTopicHref } from '../lib/practice.js';
 
@@ -1014,6 +1015,12 @@ export default function ProblemSolve() {
                     <p className="console__review-note" role="status">
                       <Link to={contestBoardHref(contestCtx.slug)}>{t('شوف ترتيبك في المسابقة')}</Link>{' '}
                       {t('— التسليم ده محسوب على مسابقة {name}.', { name: contestCtx.name })}
+                    </p>
+                  )}
+                  {showRankAfterSolve({ label: verdict.label, inContest: Boolean(contestCtx) }) && (
+                    <p className="console__review-note" role="status">
+                      <Link to="/leaderboard">{t('شوف مركزك في الترتيب العام')}</Link>{' '}
+                      {t('— نقاط الحل ده اتضافت لترتيبك.')}
                     </p>
                   )}
                   {reviewNote && (
