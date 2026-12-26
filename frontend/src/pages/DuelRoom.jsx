@@ -7,6 +7,7 @@ import { verdictKey } from '../lib/adapters.js';
 import { getSession } from '../lib/session.js';
 import { useResource } from '../lib/hooks.js';
 import { duelShareUrl, duelVerdict, formatClock, orderedPlayers, playerStateKey, progressPct } from '../lib/duel.js';
+import { copyText } from '../lib/clipboard.js';
 import { useT } from '../i18n/index.js';
 import { friendlyError } from '../lib/friendlyError.js';
 import '../styles/duel.css';
@@ -114,14 +115,12 @@ export default function DuelRoom() {
   // يدوّر عليك في قايمة التحديات المفتوحة.
   const [copied, setCopied] = useState(false);
   const shareLink = duelShareUrl(duel?.id, typeof window !== 'undefined' ? window.location.origin : '');
+  const [copyFailed, setCopyFailed] = useState(false);
   const onCopyLink = useCallback(async () => {
     if (!shareLink) return;
-    try {
-      await navigator.clipboard.writeText(shareLink);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    const result = await copyText(shareLink);
+    setCopied(result === 'copied');
+    setCopyFailed(result === 'failed');
   }, [shareLink]);
 
   // تايمر محلي مربوط بآخر قياس من السيرفر
@@ -242,6 +241,7 @@ export default function DuelRoom() {
             <button className="btn btn--secondary btn--sm" type="button" onClick={onCopyLink}>
               {copied ? t('اتنسخ ✓') : t('انسخ لينك التحدي')}
             </button>
+            {copyFailed && <span className="duel-share__failed">{t('مقدرتش أنسخ — اللينك جنبه، انسخه بإيدك.')}</span>}
           </div>
         </div>
       )}

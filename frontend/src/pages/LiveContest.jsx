@@ -12,6 +12,7 @@ import { contestFromApi, contestClock, freezeClock, minutesToClock } from '../li
 import { boardLegendSamples } from '../lib/teamMode.js';
 import { contestBoardHref } from '../lib/contestContext.js';
 import { absoluteUrl } from '../lib/shareLink.js';
+import { copyText } from '../lib/clipboard.js';
 import { emptyContestView } from '../lib/contestEmpty.js';
 import { useResource } from '../lib/hooks.js';
 import { problemLinkInContest } from '../lib/contestContext.js';
@@ -84,6 +85,7 @@ export default function LiveContest() {
   // الطالب بيبعته لازم يوصل لنفس المسابقة، مش للجارية.
   // لينك المسابقة المطلق — يتنسخ ويتشيّر (اللينك بيفتح نفس المسابقة بعد #136).
   const [copiedContest, setCopiedContest] = useState(false);
+  const [copyContestFailed, setCopyContestFailed] = useState(false);
   const [params, setParams] = useSearchParams();
   const urlSlug = contestSlugFromSearch(params);
   const [chosenSlug, setChosenSlug] = useState(urlSlug);
@@ -432,16 +434,16 @@ export default function LiveContest() {
                   contestBoardHref(contest.slug),
                   typeof window !== 'undefined' ? window.location.origin : '',
                 );
-                try {
-                  await navigator.clipboard.writeText(url);
-                  setCopiedContest(true);
-                } catch {
-                  setCopiedContest(false);
-                }
+                const result = await copyText(url);
+                setCopiedContest(result === 'copied');
+                setCopyContestFailed(result === 'failed');
               }}
             >
               {copiedContest ? t('اتنسخ ✓') : t('انسخ لينك المسابقة')}
             </button>
+          )}
+          {copyContestFailed && (
+            <span className="card__hint">{t('مقدرتش أنسخ — اللينك في شريط العنوان، انسخه بإيدك.')}</span>
           )}
         </div>
         {(() => {

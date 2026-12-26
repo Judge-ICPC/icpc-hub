@@ -1,5 +1,6 @@
 // المحاكاة الحية
 export default {
+  'مقدرتش أنسخ — اللينك في شريط العنوان، انسخه بإيدك.': "Couldn't copy — the link is in the address bar, copy it by hand.",
   'انسخ لينك المسابقة': 'Copy contest link',
   '= اتحلت في الوقت ده': '= solved at this time',
   '= محاولات غلط من غير حل': '= wrong attempts, not solved',
