@@ -13,11 +13,13 @@
  * ومهاجم مش بياخد حد جديد من كل نسخة. لو الداتابيز وقعت، بيرجع للذاكرة
  * (الحد بيخف، والموقع بيفضل شغال). الاختبارات بتشتغل في الذاكرة دايمًا.
  */
-import rateLimit from 'express-rate-limit';
+// الاستيراد بالاسم مش الافتراضي: الافتراضي اتشال في express-rate-limit 8
+// (والتسمية موجودة من 7)، فالاسم بيخلّي الترقية تنفع من غير تحذيرات.
+import { rateLimit } from 'express-rate-limit';
 import { config } from '../config.js';
 import { tooMany } from './errors.js';
 import { log, securityEvent } from './logger.js';
-import { clientIp } from './sanitize.js';
+import { clientIp, rateLimitIp } from './sanitize.js';
 import * as durable from './durableStore.js';
 
 function handlerFactory(name) {
@@ -78,7 +80,7 @@ export const submissionLimiter = rateLimit({
   windowMs: config.SUBMISSION_RATE_WINDOW_MS,
   limit: config.SUBMISSION_RATE_LIMIT,
   store: storeFor('submissions'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('submissions'),
 });
 
@@ -90,7 +92,7 @@ export const recheckLimiter = rateLimit({
   windowMs: 60000,
   limit: 20,
   store: storeFor('recheck'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('recheck'),
 });
 
@@ -100,7 +102,7 @@ export const coachLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 15,
   store: storeFor('coach'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('coach'),
 });
 
@@ -110,7 +112,7 @@ export const resourcesLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
   store: storeFor('resources'),
-  keyGenerator: (req) => `ip:${clientIp(req)}`,
+  keyGenerator: (req) => `ip:${rateLimitIp(req)}`,
   handler: handlerFactory('resources'),
 });
 
@@ -120,7 +122,7 @@ export const cfLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
   store: storeFor('cf-proxy'),
-  keyGenerator: (req) => `ip:${clientIp(req)}`,
+  keyGenerator: (req) => `ip:${rateLimitIp(req)}`,
   handler: handlerFactory('cf-proxy'),
 });
 
@@ -130,7 +132,7 @@ export const cfAuthStudioLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   store: storeFor('cf-auth-studio'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('cf-auth-studio'),
 });
 
@@ -139,7 +141,7 @@ export const loginIpLimiter = rateLimit({
   windowMs: config.LOGIN_WINDOW_MS,
   limit: config.LOGIN_MAX_ATTEMPTS * 4,
   store: storeFor('login-ip'),
-  keyGenerator: (req) => `login:${clientIp(req)}`,
+  keyGenerator: (req) => `login:${rateLimitIp(req)}`,
   handler: handlerFactory('login-ip'),
 });
 
@@ -160,7 +162,7 @@ export const loginIpLimiter = rateLimit({
 export function emailKey(req, prefix) {
   const raw = req?.body?.email;
   const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  if (!email || !email.includes('@')) return `${prefix}:ip:${clientIp(req)}`;
+  if (!email || !email.includes('@')) return `${prefix}:ip:${rateLimitIp(req)}`;
   return `${prefix}:email:${email}`;
 }
 
@@ -290,7 +292,7 @@ export const registerLimiter = rateLimit({
   windowMs: config.REGISTER_RATE_WINDOW_MS,
   limit: config.REGISTER_RATE_LIMIT,
   store: storeFor('register'),
-  keyGenerator: (req) => `register:${clientIp(req)}`,
+  keyGenerator: (req) => `register:${rateLimitIp(req)}`,
   handler: handlerFactory('register'),
 });
 
@@ -300,7 +302,7 @@ export const refreshLimiter = rateLimit({
   windowMs: config.REFRESH_RATE_WINDOW_MS,
   limit: config.REFRESH_RATE_LIMIT,
   store: storeFor('refresh'),
-  keyGenerator: (req) => `refresh:${clientIp(req)}`,
+  keyGenerator: (req) => `refresh:${rateLimitIp(req)}`,
   handler: handlerFactory('refresh'),
 });
 
@@ -310,7 +312,7 @@ export const reviewLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,
   store: storeFor('reviews'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('reviews'),
 });
 
@@ -324,7 +326,7 @@ export const teamActionLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 15,
   store: storeFor('team-actions'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('team-actions'),
 });
 
@@ -338,7 +340,7 @@ export const duelLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 30,
   store: storeFor('duels'),
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${rateLimitIp(req)}`),
   handler: handlerFactory('duels'),
 });
 
@@ -352,7 +354,7 @@ export const globalLimiter = rateLimit({
   windowMs: config.GLOBAL_RATE_WINDOW_MS,
   limit: config.GLOBAL_RATE_LIMIT,
   store: storeFor('global'),
-  keyGenerator: (req) => `ip:${clientIp(req)}`,
+  keyGenerator: (req) => `ip:${rateLimitIp(req)}`,
   handler: handlerFactory('global'),
 });
 
@@ -571,6 +573,6 @@ export const postLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 20,
   store: storeFor('posts'),
-  keyGenerator: (req) => (req.user ? `post:${req.user.id}` : `post-ip:${clientIp(req)}`),
+  keyGenerator: (req) => (req.user ? `post:${req.user.id}` : `post-ip:${rateLimitIp(req)}`),
   handler: handlerFactory('community-posts'),
 });
