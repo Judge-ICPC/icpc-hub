@@ -16,6 +16,24 @@ import { log } from './logger.js';
 
 const ERROR_LOG_INTERVAL_MS = 60 * 1000;
 let lastErrorAt = 0;
+let lastOkAt = 0;
+let lastErrorIso = null;
+
+/**
+ * حالة التخزين الدائم — عشان الإعداد الغلط يبان بدل ما يفضل صامت.
+ *
+ * لو الدوال مش موجودة في قاعدة البيانات، أو الـRPC فشل، التطبيق بيشتغل
+ * بذاكرة كل نسخة لوحدها: الموقع شغال لكن حدود المعدل وقفل الدخول أضعف
+ * بكتير من اللي مكتوب في الإعدادات. من غير الحالة دي، الفرق ده مش باين
+ * لأي حد — شوف /healthz (ورا توكن) و`limitsStoreWarning` عند التشغيل.
+ */
+export function durableStoreStatus() {
+  return {
+    mode: durableLimitsEnabled() ? 'db' : 'memory',
+    last_ok_at: lastOkAt ? new Date(lastOkAt).toISOString() : null,
+    last_error_at: lastErrorIso,
+  };
+}
 
 /** هل نستخدم العدّادات الدائمة؟ الاختبارات بتشتغل في الذاكرة دايمًا. */
 export function durableLimitsEnabled(env = config) {
@@ -24,6 +42,7 @@ export function durableLimitsEnabled(env = config) {
 
 function noteError(operation, message) {
   const now = Date.now();
+  lastErrorIso = new Date(now).toISOString();
   if (now - lastErrorAt < ERROR_LOG_INTERVAL_MS) return;
   lastErrorAt = now;
   log.warn('ratelimit.store_failed', { operation, message });
@@ -36,6 +55,7 @@ async function rpc(name, args, operation) {
       noteError(operation, error.message);
       return null;
     }
+    lastOkAt = Date.now();
     return data;
   } catch (err) {
     noteError(operation, err?.message ?? String(err));

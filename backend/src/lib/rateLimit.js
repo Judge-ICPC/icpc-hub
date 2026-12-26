@@ -39,13 +39,21 @@ function handlerFactory(name) {
 /**
  * مخزن express-rate-limit على قاعدة البيانات.
  * العقد: init(options) + increment(key) → {totalHits, resetTime}.
- * لو الداتابيز وقعت بيرجّع عدّاد 1 (يعني يعدّي) بدل ما يقفل الموقع.
+ * لو الداتابيز وقعت، بيرجع لعدّاد في ذاكرة العملية **مش** لعدّاد 1.
+ *
+ * ليه؟ قبل كده كان بيرجّع `{totalHits: 1}` كل مرة، وده معناه إن الحد
+ * بيتلغي بالكامل وقت أي عطل في الداتابيز (كل طلب بيبقى «الأول»). العميل
+ * ماكانش بياخد 429 خالص. دلوقتي العدّاد بيفضل شغال محليًا (أضعف من المشترك
+ * لأن كل نسخة بتحسب لوحدها، لكنه مش مفتوح)، ومحاولات الدخول ليها كمان
+ * fallback في الذاكرة في DbLoginThrottle.
  */
 export class DbStore {
   constructor(bucket) {
     this.bucket = bucket;
     this.windowMs = 60_000;
     this.localKeys = false;
+    // عدّاد احتياطي في الذاكرة، بيتستخدم بس لما الـRPC يفشل.
+    this.local = new Map();
   }
 
   init(options) {
@@ -54,13 +62,28 @@ export class DbStore {
 
   async increment(key) {
     const result = await durable.hit(this.bucket, key, this.windowMs);
-    if (!result) return { totalHits: 1, resetTime: new Date(Date.now() + this.windowMs) };
-    return { totalHits: result.hits, resetTime: result.resetAt };
+    if (result) return { totalHits: result.hits, resetTime: result.resetAt };
+    return this.incrementLocal(key);
+  }
+
+  /** عدّاد نافذة ثابتة في الذاكرة — نفس حساب النافذة اللي في الدالة على الداتابيز. */
+  incrementLocal(key) {
+    const windowMs = this.windowMs || 60_000;
+    const start = Math.floor(Date.now() / windowMs) * windowMs;
+    const entry = this.local.get(key);
+    const hits = entry && entry.start === start ? entry.hits + 1 : 1;
+    this.local.set(key, { start, hits });
+    // تنظيف دوري: المفاتيح اللي نافذتها خلصت مالهاش لازمة.
+    if (this.local.size > 5000) {
+      for (const [k, v] of this.local) if (v.start !== start) this.local.delete(k);
+    }
+    return { totalHits: hits, resetTime: new Date(start + windowMs) };
   }
 
   async decrement() {}
 
   async resetKey(key) {
+    this.local.delete(key);
     await durable.clear(this.bucket, key);
   }
 }
