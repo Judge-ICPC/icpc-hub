@@ -11,6 +11,7 @@
  */
 import { teamSummary } from '../lib/teamView.js';
 import { Router } from 'express';
+import { checkId } from '../lib/ids.js';
 import { config } from '../config.js';
 import { db } from '../lib/db.js';
 import { UUID_RE, createTeamSchema, joinTeamSchema, parse } from '../lib/validate.js';
@@ -26,6 +27,10 @@ import { teamLeaderboard } from '../lib/ranking.js';
 import { forget, remember } from '../lib/microCache.js';
 
 export const teamsRouter = Router();
+
+// كل مسار في الراوتر ده بياخد `:id` فريق. نص مش uuid كان بيوصل للداتابيز
+// ويرجع 500 (أو 403 مضلّلة من canViewTeam اللي بيبلع الخطأ)، فبيتفحص هنا.
+const teamIdParam = (req) => checkId(req.params.id, 'معرّف الفريق');
 
 export const TEAM_RANK_CACHE_KEY = 'teams:global-rank-inputs';
 const TEAM_RANK_CACHE_TTL_MS = config.NODE_ENV === 'test' ? 0 : 20_000;
@@ -222,7 +227,7 @@ teamsRouter.get('/:id/live', requireAuth, async (req, res, next) => {
     const { data: memberRows, error: membersError } = await db
       .from('team_members')
       .select('user_id, users (id, name)')
-      .eq('team_id', req.params.id);
+      .eq('team_id', teamIdParam(req));
     if (membersError) throw membersError;
 
     const ids = (memberRows ?? []).map((m) => m.user_id);
@@ -254,7 +259,7 @@ teamsRouter.get('/:id', requireAuth, async (req, res, next) => {
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, university, coach_id, created_at')
-      .eq('id', req.params.id)
+      .eq('id', teamIdParam(req))
       .maybeSingle();
     if (error) throw error;
     if (!team) throw notFound('الفريق مش موجود');
@@ -365,7 +370,7 @@ teamsRouter.delete('/:id', requireAuth, teamActionLimiter, async (req, res, next
     const { data: team, error } = await db
       .from('teams')
       .select('id, name, coach_id')
-      .eq('id', req.params.id)
+      .eq('id', teamIdParam(req))
       .maybeSingle();
     if (error) throw error;
     if (!team) throw notFound('الفريق مش موجود');

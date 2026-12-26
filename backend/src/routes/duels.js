@@ -17,6 +17,7 @@
  * الحية في الموقع)، والبـ poll بيقف لوحده أول ما التحدي يخلص.
  */
 import { Router } from 'express';
+import { checkId } from '../lib/ids.js';
 import { db } from '../lib/db.js';
 import { parse, createDuelSchema, duelListSchema } from '../lib/validate.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
@@ -219,7 +220,7 @@ duelsRouter.get('/', optionalAuth, async (req, res, next) => {
 
 duelsRouter.get('/:id', optionalAuth, async (req, res, next) => {
   try {
-    const duel = await getDuel(req.params.id);
+    const duel = await getDuel(checkId(req.params.id, 'معرّف التحدي'));
     if (!duel) throw notFound('التحدي مش موجود');
     const payload = await duelPayload(duel, { meId: req.user?.id ?? null });
     res.json({ duel: payload });
@@ -300,7 +301,7 @@ duelsRouter.post('/', requireAuth, duelLimiter, async (req, res, next) => {
 
 duelsRouter.post('/:id/join', requireAuth, duelLimiter, async (req, res, next) => {
   try {
-    const duel = await getDuel(req.params.id);
+    const duel = await getDuel(checkId(req.params.id, 'معرّف التحدي'));
     if (!duel) throw notFound('التحدي مش موجود');
 
     const now = Date.now();
@@ -344,7 +345,7 @@ duelsRouter.post('/:id/join', requireAuth, duelLimiter, async (req, res, next) =
 
 duelsRouter.post('/:id/cancel', requireAuth, duelLimiter, async (req, res, next) => {
   try {
-    const duel = await getDuel(req.params.id);
+    const duel = await getDuel(checkId(req.params.id, 'معرّف التحدي'));
     if (!duel) throw notFound('التحدي مش موجود');
 
     const now = Date.now();
@@ -379,7 +380,7 @@ duelsRouter.post('/:id/cancel', requireAuth, duelLimiter, async (req, res, next)
 
 duelsRouter.post('/:id/forfeit', requireAuth, duelLimiter, async (req, res, next) => {
   try {
-    const duel = await getDuel(req.params.id);
+    const duel = await getDuel(checkId(req.params.id, 'معرّف التحدي'));
     if (!duel) throw notFound('التحدي مش موجود');
 
     const now = Date.now();
