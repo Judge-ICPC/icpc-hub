@@ -4,6 +4,7 @@ import { IconCheck } from './Icons';
 import { useLanguage, useT } from '../i18n/index.js';
 import { solveRateView, solveRateBarClass } from '../lib/solveRate.js';
 import { langProps } from '../lib/langTag.js';
+import { topicLabel } from '../lib/topicLabels.js';
 
 export default function ProblemCard({ problem }) {
   const t = useT();
@@ -45,8 +46,8 @@ export default function ProblemCard({ problem }) {
 
       <div className="problem-card__tags">
         {problem.tags.map((tag) => (
-          <span key={tag} className="tag" {...langProps(tag)}>
-            {tag}
+          <span key={tag} className="tag" {...langProps(topicLabel(tag, lang))}>
+            {topicLabel(tag, lang)}
           </span>
         ))}
       </div>
