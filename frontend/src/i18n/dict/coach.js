@@ -9,6 +9,11 @@ export default {
   'إنت مش عضو في فريق لسه. انضم بكود دعوة المدرب عشان اللوحة تعرض بيانات الفريق.':
     "You're not in a team yet. Join with your coach's invite code so the dashboard can show team data.",
   'مش قادر أجيب بيانات الفريق': "Couldn't load team data",
+  'لسه مفيش أعضاء في الفريق': 'No members in the team yet',
+  'الفريق موجود، بس محدش انضم لسه — مفيش بيانات تقدم نعرضها.': 'The team exists, but nobody has joined yet — there is no progress data to show.',
+  'ابعت كود الدعوة للطلبة، وأول ما ينضموا هتلاقي أداء كل واحد وخريطة إتقانه هنا.': 'Send the invite code to your students; once they join, each member’s performance and mastery map appear here.',
+  'لسه مفيش أعضاء — ابعت كود الدعوة وهتلاقيهم هنا.': 'No members yet — send the invite code and they will show up here.',
+  'لسه مفيش أعضاء — الخريطة بتتعبأ أول ما ينضموا للفريق.': 'No members yet — the map fills in as they join the team.',
   'الطلب ما وصلش للسيرفر. فريقك زي ما هو — مفيش حاجة اتغيرت، وده مش معناه إنك من غير فريق.':
     "The request did not reach the server. Your team is unchanged — nothing was lost, and this does not mean you have no team.",
   'خطأ غير معروف': 'Unknown error',
