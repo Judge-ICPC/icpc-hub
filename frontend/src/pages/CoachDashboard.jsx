@@ -21,6 +21,7 @@ import { currentUser, getSession } from '../lib/session.js';
 import '../styles/coach-analytics.css';
 import { motion, useReducedMotion } from 'motion/react';
 import { OdometerDigits, SemiGauge } from '../components/MotionKit';
+import { friendlyError } from '../lib/friendlyError.js';
 
 const statusBadge = {
   active: { cls: 'badge--live', label: 'نشط' },
@@ -312,7 +313,7 @@ function TeamDangerZone({ team, onDeleted }) {
       await deleteTeam(team.id, { confirm: confirm.trim() });
       onDeleted();
     } catch (err) {
-      setFailure(err?.message || t('مش عارفين نمسح الفريق دلوقتي. جرّب تاني.'));
+      setFailure(t(friendlyError(err, 'مش عارفين نمسح الفريق دلوقتي. جرّب تاني.')));
       setBusy(false);
     }
   };
