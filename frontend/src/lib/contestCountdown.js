@@ -31,8 +31,10 @@ export const CONTEST_CLOCK = {
 export function contestClockState({ startAt = null, endAt = null, now = Date.now() } = {}) {
   const end = endAt == null ? NaN : new Date(endAt).getTime();
   const start = startAt == null ? NaN : new Date(startAt).getTime();
-  // نافذة مش معروفة = مفيش عدّاد نعرضه؛ الصفحة بتسيب الشارة زي ما هي.
-  if (!Number.isFinite(end)) return { state: 'ended', key: CONTEST_CLOCK.ended, vars: {}, time: null };
+  // نافذة مش معروفة (المسابقة لسه بتتحمّل أو فشلت) = **مفيش عدّاد خالص**.
+  // ماينفعش نرجع 'ended': الشارة كانت هتقول للطالب «وقت المسابقة خلص» وهو
+  // وسط مسابقة شغالة، فيسيب الحل. الحالة 'unknown' معناها «اسكت».
+  if (!Number.isFinite(end)) return { state: 'unknown', key: null, vars: {}, time: null };
   if (Number.isFinite(start) && now < start) {
     return { state: 'before', key: CONTEST_CLOCK.before, vars: {}, time: null };
   }

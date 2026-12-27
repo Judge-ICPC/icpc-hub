@@ -796,7 +796,7 @@ export default function ProblemSolve() {
                   {t('مسابقة: {name}', { name: contestCtx.name })}
                 </Link>
               )}
-              {contestClock && contestClock.state !== 'before' && (
+              {contestClock && (contestClock.state === 'live' || contestClock.state === 'ended') && (
                 <span
                   className={`badge ${contestClock.state === 'live' ? 'badge--live' : 'badge--muted'}`}
                   role="timer"
