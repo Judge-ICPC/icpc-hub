@@ -3,7 +3,9 @@ export default {
   'بيفتح بخصم {p}٪ من نقاط المسألة — يعني {pts} نقطة بدل {full}.': 'Opens for a {p}% cut of the problem points — {pts} instead of {full}.',
   'شوف ترتيبك في المسابقة': 'See your contest standing',
   'شوف مركزك في الترتيب العام': 'See your place on the leaderboard',
-  '— نقاط الحل ده اتضافت لترتيبك.': '— the points for this solve are now in your standing.',
+  // الحل المتكرر لمسألة محلولة قبل كده مابيزوّدش نقاط، فالصياغة لازم تبقى
+  // صح في الحالتين: «محسوب في ترتيبك» مش «اتضافت نقاطه».
+  '— الحل ده محسوب في ترتيبك.': '— this solve counts toward your standing.',
   '— التسليم ده محسوب على مسابقة {name}.': '— this submission counts toward {name}.',
   'حليتها قبل كده': 'Solved before',
   'جرّبتها ولسه محلها': 'Tried, not solved yet',
