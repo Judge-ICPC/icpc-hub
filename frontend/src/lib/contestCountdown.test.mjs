@@ -32,15 +32,24 @@ test('مسابقة لسه مابدأتش: بنقول كده بدل عدّاد ك
   assert.equal(out.time, null);
 });
 
-test('مسابقة خلصت أو وقتها مش معروف: الحالة ended من غير وقت', () => {
+test('مسابقة خلصت: الحالة ended من غير وقت', () => {
   const ended = contestClockState({ startAt: iso(-120 * 60 * 1000), endAt: iso(-60 * 1000), now: NOW });
   assert.equal(ended.state, 'ended');
   assert.equal(ended.key, CONTEST_CLOCK.ended);
   assert.equal(ended.time, null);
+});
 
+test('وقت النهاية مش معروف: الحالة unknown — مش بنقول «خلصت» لحد ما نعرف', () => {
+  // المسابقة لسه بتتحمّل أو الطلب فشل: الشارة لازم تختفي، مش تقول للطالب
+  // إن الوقت خلص وهو وسط مسابقة شغالة.
   const unknown = contestClockState({ now: NOW });
-  assert.equal(unknown.state, 'ended');
+  assert.equal(unknown.state, 'unknown');
+  assert.equal(unknown.key, null);
   assert.equal(unknown.time, null);
+
+  const halfKnown = contestClockState({ startAt: iso(-60 * 1000), now: NOW });
+  assert.equal(halfKnown.state, 'unknown');
+  assert.equal(halfKnown.time, null);
 });
 
 test('بداية مش معروفة ونهاية شغالة: بنعرض العدّاد عادي', () => {
