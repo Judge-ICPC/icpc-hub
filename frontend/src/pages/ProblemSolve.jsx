@@ -1048,7 +1048,7 @@ export default function ProblemSolve() {
                   {showRankAfterSolve({ label: verdict.label, inContest: Boolean(contestCtx) }) && (
                     <p className="console__review-note" role="status">
                       <Link to="/leaderboard">{t('شوف مركزك في الترتيب العام')}</Link>{' '}
-                      {t('— نقاط الحل ده اتضافت لترتيبك.')}
+                      {t('— الحل ده محسوب في ترتيبك.')}
                     </p>
                   )}
                   {reviewNote && (
