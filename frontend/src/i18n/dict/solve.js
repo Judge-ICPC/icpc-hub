@@ -149,7 +149,7 @@ export default {
   'الزمن {n} ثانية': 'Time {n}s',
   'الذاكرة {n} ميجابايت': 'Memory {n} MB',
   'مش قادر أفتح التلميح دلوقتي. جرّب تاني.': "Couldn't open the hint right now. Try again.",
-  'التسليم مش وصل للسيرفر. جرّب تاني — المحاولة مش محسوبة.': 'The submission did not reach the server. Try again — the attempt was not counted.',
+  'مش قادرين نتأكد إن التسليم اتسجل. جرّب تاني، وشوف تسليماتك الأول.': "We can't confirm whether the submission was recorded. Try again, and check your submissions first.",
   'التجربة على الأمثلة ما اشتغلتش. جرّب تاني.': 'Running the samples did not work. Try again.',
   'المراجعة مش متاحة دلوقتي. جرّب تاني.': 'The review is not available right now. Try again.',
 };
