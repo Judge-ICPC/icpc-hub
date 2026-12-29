@@ -3,6 +3,7 @@ import { AR_EG_DICT } from './arEg.js';
 import PATTERNS from './dict/patterns.js';
 import { GROUP_LOADERS, ROUTE_GROUPS, groupsMissing } from './dict/layers.js';
 import { shouldRequestFullDict } from '../lib/dictFallback.js';
+import { arabicTopic } from '../lib/topicLabels.js';
 
 // قاموس الإنجليزي بيتحمّل عند الطلب: الواجهة اللي لغتها عربي مابتقراهوش خالص،
 // فمش من العدل تدفع ~٥٠ كيلوبايت (مضغوطة) على كل صفحة عشان لغة مش بتستخدمها.
@@ -259,7 +260,9 @@ function singularizeEnglish(out) {
 
 export function translate(text, vars) {
   if (typeof text !== 'string') return text;
-  let out = current === 'en' ? lookup(text) : (AR_EG_DICT[text] ?? text);
+  // أسماء المواضيع بتيجي من الـAPI إنجليزي، ومالهاش مدخل في الـdict (اللي
+  // بيحوّل عربي → إنجليزي)، فبنحوّلها هنا عشان تظهر عربي في واجهة عربي.
+  let out = current === 'en' ? lookup(text) : (AR_EG_DICT[text] ?? arabicTopic(text) ?? text);
   if (vars) {
     out = out.replace(/\{(\w+)\}/g, (m, key) => (vars[key] !== undefined ? String(vars[key]) : m));
   }

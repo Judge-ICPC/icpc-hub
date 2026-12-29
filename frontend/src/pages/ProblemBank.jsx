@@ -27,11 +27,12 @@ import {
 import { getSession } from '../lib/session.js';
 import { filterSavedProblems, isSaved, problemKey, readSaved, toggleSaved, writeSaved } from '../lib/savedProblems.js';
 import { IconSearch, IconGrid, IconCheck, IconFlame, IconTrophy, IconBolt, IconClose, IconStar } from '../components/Icons';
-import { useT } from '../i18n/index.js';
+import { useT, useLanguage } from '../i18n/index.js';
 import { matchSummary } from '../lib/bankFilters.js';
 import { pickRandomProblem } from '../lib/randomPick.js';
 import { motion, useReducedMotion } from 'motion/react';
 import { NumberTicker } from '../components/MotionKit';
+import { topicLabel } from '../lib/topicLabels.js';
 
 /**
  * نداء واحد، وبإعادة محاولة واحدة لو الـ API وقع أو الشبكة قطعت.
@@ -99,6 +100,7 @@ function AnimatedProblemCard({ problem, index, saved, onToggleSave }) {
 
 export default function ProblemBank() {
   const t = useT();
+  const lang = useLanguage();
   const navigate = useNavigate();
 
   // مفيش fallback لبيانات تجريبية هنا: بنك المسائل لازم يوري الحقيقة، ولو الـ API
@@ -304,7 +306,7 @@ export default function ProblemBank() {
                 className="chip"
                 onClick={() => setFilters((f) => ({ ...f, topic: entry.topic, status: 'unsolved' }))}
               >
-                {entry.topic}
+                {topicLabel(entry.topic, lang)}
                 <span className="chip__count">
                   {t('{s} من {n}', { s: fmtNum(entry.solved), n: fmtNum(entry.total) })}
                 </span>
@@ -361,15 +363,15 @@ export default function ProblemBank() {
             >
               {t('الكل')} <span className="chip__count">{fmtNum(data?.total ?? items.length)}</span>
             </button>
-            {topics.map((t) => (
+            {topics.map((topicName) => (
               <button
-                key={t}
+                key={topicName}
                 type="button"
-                className={`chip ${topic === t ? 'chip--active' : ''}`}
-                onClick={() => setTopic(t)}
+                className={`chip ${topic === topicName ? 'chip--active' : ''}`}
+                onClick={() => setTopic(topicName)}
               >
-                {t}
-                <span className="chip__count">{fmtNum(items.filter((p) => p.topic === t).length)}</span>
+                {topicLabel(topicName, lang)}
+                <span className="chip__count">{fmtNum(items.filter((p) => p.topic === topicName).length)}</span>
               </button>
             ))}
           </div>
