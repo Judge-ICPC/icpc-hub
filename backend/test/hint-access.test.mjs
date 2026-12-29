@@ -7,6 +7,7 @@ import {
   openedLevelFromRecords,
   nextHintLevel,
   hintPenaltyPct,
+  nextHintPenaltyPct,
   openedHints,
   loadOpenedLevel,
 } from '../src/lib/hintAccess.js';
@@ -93,4 +94,14 @@ test('من غير مستخدم أو مسألة: مفيش قراءة أصلًا',
   };
   assert.equal(await loadOpenedLevel(fake, { userId: null, problemId: 'p1' }), 0);
   assert.equal(await loadOpenedLevel(fake, { userId: 'u1', problemId: null }), 0);
+});
+
+test('خصم التلميح الجاي بيتعرض قبل الفتح، وnull لما كل حاجة مفتوحة', () => {
+  assert.equal(nextHintPenaltyPct(HINTS, 0), HINTS[0].penalty_pct);
+  assert.equal(nextHintPenaltyPct(HINTS, 1), HINTS[1].penalty_pct);
+  assert.equal(nextHintPenaltyPct(HINTS, HINTS.length), null);
+  assert.equal(nextHintPenaltyPct([], 0), null);
+  assert.equal(nextHintPenaltyPct(null, 0), null);
+  // تلميح من غير رقم خصم صالح → null مش NaN
+  assert.equal(nextHintPenaltyPct([{ level: 1, penalty_pct: 'x' }], 0), null);
 });

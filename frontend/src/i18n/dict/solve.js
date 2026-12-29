@@ -1,5 +1,6 @@
 // حل المسألة
 export default {
+  'بيفتح بخصم {p}٪ من نقاط المسألة — يعني {pts} نقطة بدل {full}.': 'Opens for a {p}% cut of the problem points — {pts} instead of {full}.',
   'شوف ترتيبك في المسابقة': 'See your contest standing',
   '— التسليم ده محسوب على مسابقة {name}.': '— this submission counts toward {name}.',
   'حليتها قبل كده': 'Solved before',

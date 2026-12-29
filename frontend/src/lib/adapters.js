@@ -401,6 +401,14 @@ export function problemFromApiDetail(p, lang = 'ar') {
     })),
     hintsTotal: p.hints_total ?? (p.hints ?? []).length,
     hintPenaltyPct: p.hints_penalty_pct ?? 0,
+    // خصم التلميح الجاي (رقم بس من السيرفر) — بيتعرض قبل الفتح.
+    // Number(null) = 0، فبنستثني الفاضي صراحةً قبل التحويل.
+    nextHintPenaltyPct:
+      p.next_hint_penalty_pct === null || p.next_hint_penalty_pct === undefined || p.next_hint_penalty_pct === ''
+        ? null
+        : Number.isFinite(Number(p.next_hint_penalty_pct))
+          ? Number(p.next_hint_penalty_pct)
+          : null,
     // الشرح الكامل: بييجي جاهز من السيرفر لما المسألة تكون منشورة ومش مقفولة.
     editorial: p.editorial
       ? {
