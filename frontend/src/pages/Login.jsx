@@ -28,7 +28,8 @@ import { registerIntro, registerNotice, showResendConfirmation } from '../lib/re
 import { validateLoginForm, validateRegisterForm } from '../lib/registerValidation.js';
 import { EGYPT_UNIVERSITIES } from '../lib/universities.js';
 import { useT } from '../i18n/index.js';
-import { postLoginPath } from '../lib/authRouting.js';
+import { markFreshLanding, postLoginPath } from '../lib/authRouting.js';
+import { afterRegisterPath } from '../lib/roles.js';
 import { motion, useReducedMotion } from 'motion/react';
 import { ConstellationCanvas, Magnetic } from '../components/MotionKit';
 
@@ -341,6 +342,9 @@ export default function Login() {
         return;
       }
 
+      // الوجهة بتتسجّل قبل ما الجلسة تتخزن، لأن حارس صفحة الضيوف بيعمل
+      // ريدايركت للبيت الرئيسي أول ما يشوف جلسة — وده كان بيلغي «ابدأ من هنا».
+      markFreshLanding(window.sessionStorage, afterRegisterPath(result.user?.role));
       goToApp(result.user, { fresh: true });
     } catch (err) {
       // إيميل مش متأكد: بنقول له يعمل إيه بدل «الإيميل أو الباسورد غلط».
