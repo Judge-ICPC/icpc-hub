@@ -10,6 +10,7 @@ import { Router } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 import { db } from '../lib/db.js';
+import { durableStoreStatus } from '../lib/durableStore.js';
 import { judgeStatus } from '../judge/worker.js';
 import { withTimeout } from '../lib/upstreamTimeout.js';
 
@@ -61,6 +62,10 @@ healthRouter.get('/', async (req, res) => {
     db: dbOk,
     db_timed_out: dbTimedOut,
     judge,
+    // وين عدّادات حدود المعدل وقفل الدخول بتتخزن فعلًا: db = مشتركة بين كل
+    // النسخ، memory = كل نسخة لوحدها (أضعف). لو mode=db وlast_error_at موجود
+    // يبقى الـRPC بيفشل والتطبيق شغال على الاحتياطي في الذاكرة.
+    limits: durableStoreStatus(),
     uptime_s: Math.round(process.uptime()),
     latency_ms: Date.now() - started,
     time: new Date().toISOString(),

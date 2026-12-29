@@ -6,6 +6,7 @@ import { captureServerError, flushMonitoring } from './instrument.js';
 import { createApp } from './app.js';
 import { config, isProd } from './config.js';
 import { log } from './lib/logger.js';
+import { durableLimitsEnabled } from './lib/durableStore.js';
 
 const app = createApp();
 
@@ -21,6 +22,17 @@ function trustProxyWarning() {
   return typeof config.TRUST_PROXY === 'number'
     ? `TRUST_PROXY=${config.TRUST_PROXY} بيثق في X-Forwarded-For — لازم proxy بيمسحه ويكتبه، والـ listener مايكونش مكشوف.`
     : `TRUST_PROXY=${config.TRUST_PROXY.join(',')} — تأكد إن العناوين دي هي proxies فعلية فقط.`;
+}
+
+/**
+ * عدّادات حدود المعدل وقفل الدخول: لو التخزين الدائم مطفي في الإنتاج، كل
+ * نسخة على Vercel بتحسب لوحدها — يعني الحد بيتضاعف بعدد النسخ وقفل الدخول
+ * ما بيثبتش. مبنمنعش التشغيل (الموقع لازم يفضل شغال)، لكن بنرفع تحذير واضح
+ * عشان الإعداد الغلط مايفضلش صامت.
+ */
+function limitsStoreWarning() {
+  if (!isProd || durableLimitsEnabled()) return null;
+  return 'RATE_LIMIT_STORE مش db في الإنتاج — حدود المعدل وقفل الدخول بيتخزنوا في ذاكرة كل نسخة لوحدها.';
 }
 
 const listenArgs = [config.PORT];
@@ -39,6 +51,8 @@ const server = app.listen(...listenArgs, () => {
   });
   const proxyWarning = trustProxyWarning();
   if (proxyWarning) log.warn('config.trust_proxy_used', { detail: proxyWarning });
+  const limitsWarning = limitsStoreWarning();
+  if (limitsWarning) log.warn('config.rate_limit_store_memory', { detail: limitsWarning });
   if (!isProd) {
     const host = config.HOST || 'localhost';
     console.log(`\n  ICPC Hub API → http://${host}:${config.PORT}\n  health → http://${host}:${config.PORT}/healthz\n`);
