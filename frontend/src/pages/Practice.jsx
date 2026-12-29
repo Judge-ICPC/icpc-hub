@@ -332,7 +332,7 @@ export default function Practice() {
               <span className="pr-field__label">{t('الموضوع')}</span>
               <div className="chips">
                 <button type="button" className="chip chip--active">
-                  {setup.topic}
+                  {t(setup.topic)}
                 </button>
                 <button
                   type="button"
