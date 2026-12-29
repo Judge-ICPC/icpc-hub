@@ -152,6 +152,17 @@
   font-weight: 600;
 }
 
+/* اسم الكاتب بقى لينك لبروفايله العام */
+.cm-item__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cm-item__name a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .cm-item__role {
   font-size: 11px;
   padding: 2px 7px;
@@ -382,6 +393,16 @@
 .cd-post__name {
   font-size: 13px;
   font-weight: 600;
+}
+
+.cd-post__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cd-post__name a:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .cd-post__role {
