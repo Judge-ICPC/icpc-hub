@@ -420,7 +420,7 @@ export default function ProblemSolve() {
       // أوفلاين: الرسالة لازم تقول إن الحل نفسه مش ضايع وإن التسليم محتاج نت.
       setSubmitError(
         isOnline()
-          ? t(friendlyError(err, 'التسليم مش وصل للسيرفر. جرّب تاني — المحاولة مش محسوبة.'))
+          ? t(friendlyError(err, 'مش قادرين نتأكد إن التسليم اتسجل. جرّب تاني، وشوف تسليماتك الأول.'))
           : t('مفيش نت دلوقتي — التسليم محتاج اتصال. الكود بتاعك لسه في المحرر، سلّمه أول ما النت يرجع.'),
       );
     } finally {
@@ -796,7 +796,7 @@ export default function ProblemSolve() {
                   {t('مسابقة: {name}', { name: contestCtx.name })}
                 </Link>
               )}
-              {contestClock && contestClock.state !== 'before' && (
+              {contestClock && (contestClock.state === 'live' || contestClock.state === 'ended') && (
                 <span
                   className={`badge ${contestClock.state === 'live' ? 'badge--live' : 'badge--muted'}`}
                   role="timer"
@@ -1048,7 +1048,7 @@ export default function ProblemSolve() {
                   {showRankAfterSolve({ label: verdict.label, inContest: Boolean(contestCtx) }) && (
                     <p className="console__review-note" role="status">
                       <Link to="/leaderboard">{t('شوف مركزك في الترتيب العام')}</Link>{' '}
-                      {t('— نقاط الحل ده اتضافت لترتيبك.')}
+                      {t('— الحل ده محسوب في ترتيبك.')}
                     </p>
                   )}
                   {reviewNote && (

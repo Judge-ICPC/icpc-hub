@@ -18,8 +18,17 @@ test('JWT بيتوقع وبيتأكد، والتلاعب بيترفض', () => {
   // بالمفتاح والوقت — وقبل كده كان بيستبدل آخر حرفين بـ'xx'، ولو التوقيع
   // الحقيقي كان بينتهي بـ'xx' التوكن «المتلاعب بيه» يبقى هو نفسه والتست يفشل
   // من غير أي عيب في الكود (حصل فعلًا في CI).
-  const lastChar = token.slice(-1);
-  const tampered = token.slice(0, -1) + (lastChar === 'A' ? 'B' : 'A');
+  //
+  // ولسه فيه فخ تاني في آخر حرف: توقيع HS256 = 32 بايت = 43 حرف base64url،
+  // يعني آخر حرف فيه 4 بت معنى و2 بت حشو بيتجاهلهم فك التشفير. الحروف
+  // A وB وC وD كلها نفس البتات الأربعة، فتبديل آخر حرف من A لـB (أو العكس)
+  // بيرجّع نفس التوقيع بالظبط — وده كان بيخلي التست يفشل 6.5% من المرات.
+  // أول حرف في التوقيع كل بتاته معنى، فبنقلبه هو.
+  const parts = token.split('.');
+  assert.equal(parts.length, 3);
+  const sig = parts[2];
+  const tamperedSig = (sig[0] === 'A' ? 'B' : 'A') + sig.slice(1);
+  const tampered = `${parts[0]}.${parts[1]}.${tamperedSig}`;
   assert.notEqual(tampered, token);
   assert.equal(verifyAccessToken(tampered), null);
   assert.equal(verifyAccessToken('garbage'), null);

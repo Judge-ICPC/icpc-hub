@@ -3,7 +3,9 @@ export default {
   'بيفتح بخصم {p}٪ من نقاط المسألة — يعني {pts} نقطة بدل {full}.': 'Opens for a {p}% cut of the problem points — {pts} instead of {full}.',
   'شوف ترتيبك في المسابقة': 'See your contest standing',
   'شوف مركزك في الترتيب العام': 'See your place on the leaderboard',
-  '— نقاط الحل ده اتضافت لترتيبك.': '— the points for this solve are now in your standing.',
+  // الحل المتكرر لمسألة محلولة قبل كده مابيزوّدش نقاط، فالصياغة لازم تبقى
+  // صح في الحالتين: «محسوب في ترتيبك» مش «اتضافت نقاطه».
+  '— الحل ده محسوب في ترتيبك.': '— this solve counts toward your standing.',
   '— التسليم ده محسوب على مسابقة {name}.': '— this submission counts toward {name}.',
   'حليتها قبل كده': 'Solved before',
   'جرّبتها ولسه محلها': 'Tried, not solved yet',
@@ -147,7 +149,7 @@ export default {
   'الزمن {n} ثانية': 'Time {n}s',
   'الذاكرة {n} ميجابايت': 'Memory {n} MB',
   'مش قادر أفتح التلميح دلوقتي. جرّب تاني.': "Couldn't open the hint right now. Try again.",
-  'التسليم مش وصل للسيرفر. جرّب تاني — المحاولة مش محسوبة.': 'The submission did not reach the server. Try again — the attempt was not counted.',
+  'مش قادرين نتأكد إن التسليم اتسجل. جرّب تاني، وشوف تسليماتك الأول.': "We can't confirm whether the submission was recorded. Try again, and check your submissions first.",
   'التجربة على الأمثلة ما اشتغلتش. جرّب تاني.': 'Running the samples did not work. Try again.',
   'المراجعة مش متاحة دلوقتي. جرّب تاني.': 'The review is not available right now. Try again.',
 };

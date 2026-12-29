@@ -9,6 +9,7 @@ import { useResource } from '../lib/hooks.js';
 import { duelShareUrl, duelVerdict, formatClock, orderedPlayers, playerStateKey, progressPct } from '../lib/duel.js';
 import { copyText } from '../lib/clipboard.js';
 import { useT } from '../i18n/index.js';
+import { friendlyError } from '../lib/friendlyError.js';
 import '../styles/duel.css';
 
 /**
@@ -158,7 +159,7 @@ export default function DuelRoom() {
       await action();
       await reload();
     } catch (err) {
-      setActionError(err?.message || t('الطلب ما نجحش. جرّب تاني.'));
+      setActionError(t(friendlyError(err, 'الطلب ما نجحش. جرّب تاني.')));
     } finally {
       setBusy(false);
     }
