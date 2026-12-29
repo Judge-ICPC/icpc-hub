@@ -2,7 +2,7 @@
 /**
  * استيراد بنك المسائل من ملف JSON واحد.
  *
- *   node scripts/import-problem-bank.mjs --file ../content/problems.json
+ *   node scripts/import-problem-bank.mjs --file data/problems/problems.json
  *   node scripts/import-problem-bank.mjs --file problems.json --dry-run
  *
  * الشكل المتوقع (نفس الشكل المتفق عليه مع كاتب بنك المسائل):

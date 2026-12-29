@@ -5,8 +5,8 @@
 -- مسائل من بنك المسائل. الهدف إن التايمر والـ scoreboard في صفحة المحاكاة
 -- يبقوا حقيقيين من أول تشغيل، من غير أي بيانات وهمية في الواجهة.
 --
--- الترتيب: استورد بنك المسائل الأول، بعدين شغّل الملف ده:
---   cd server && npm run import:problems -- --file ../content/problems.json
+-- الترتيب: استورد بنك المسائل الأول، بعدين شغّل الملف ده (الأوامر من مجلد backend):
+--   npm run import:problems -- --file data/problems/problems.json
 --   psql "$DATABASE_URL" -f supabase/seed/0002_demo_contest.sql
 --
 -- الـ slug ثابت: إعادة تنفيذ الملف بتحدّث نافذة الوقت (start/end) على المسابقة
