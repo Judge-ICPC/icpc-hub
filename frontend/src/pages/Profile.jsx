@@ -8,6 +8,7 @@ import DeleteAccount from '../components/DeleteAccount';
 import CodeforcesConnect from '../components/CodeforcesConnect';
 import { verdictStyle } from '../lib/uiMaps.js';
 import { publicProfileUrl } from '../lib/profileShare.js';
+import { copyText } from '../lib/clipboard.js';
 import { profileFromApi, whenLabel } from '../lib/adapters.js';
 import { compressAvatarFile } from '../lib/avatar.js';
 import {
@@ -86,6 +87,7 @@ export default function Profile() {
   // مكان في الملف الشخصي بيطلّعه أو ينسخه. الحالة هنا مع باقي الـhooks
   // (قبل أي return مبكر) والاشتقاق بعد ما user يبقى متاح.
   const [copiedProfile, setCopiedProfile] = useState(false);
+  const [copyProfileFailed, setCopyProfileFailed] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -237,12 +239,9 @@ export default function Profile() {
   );
   const onCopyProfile = async () => {
     if (!shareProfile) return;
-    try {
-      await navigator.clipboard.writeText(shareProfile);
-      setCopiedProfile(true);
-    } catch {
-      setCopiedProfile(false);
-    }
+    const result = await copyText(shareProfile);
+    setCopiedProfile(result === 'copied');
+    setCopyProfileFailed(result === 'failed');
   };
 
   // الاسم ممكن يكون فاضي (حساب لسه ماكتبش اسمه) — النص البديل بيتحوّل مع اللغة.
@@ -313,6 +312,9 @@ export default function Profile() {
                 <Link className="btn btn--ghost btn--sm" to={`/u/${encodeURIComponent(cleanHandle)}`}>
                   {t('افتح بروفايلك العام')}
                 </Link>
+                {copyProfileFailed && (
+                  <span className="profile-share__failed">{t('مقدرتش أنسخ — اللينك جنبه، انسخه بإيدك.')}</span>
+                )}
               </div>
             )}
           </div>

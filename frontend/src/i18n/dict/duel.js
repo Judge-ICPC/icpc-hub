@@ -1,5 +1,6 @@
 // التحدي المباشر (Live Duel)
 export default {
+  'مقدرتش أنسخ — اللينك جنبه، انسخه بإيدك.': "Couldn't copy — the link is next to it, copy it by hand.",
   'ابعت اللينك لصاحبك — أول ما يدخل، التايمر بيبدأ للاتنين.': 'Send the link to a friend — the timer starts for both of you once they join.',
   'انسخ لينك التحدي': 'Copy duel link',
   'اتنسخ ✓': 'Copied ✓',

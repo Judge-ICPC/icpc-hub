@@ -353,6 +353,12 @@
   flex-wrap: wrap;
 }
 
+.duel-share__failed {
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: var(--hard, #f2645a);
+}
+
 .duel-share__link {
   flex: 1 1 260px;
   min-width: 0;

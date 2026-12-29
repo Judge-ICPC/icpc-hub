@@ -1,5 +1,6 @@
 // الملف الشخصي
 export default {
+  'مقدرتش أنسخ — اللينك جنبه، انسخه بإيدك.': "Couldn't copy — the link is next to it, copy it by hand.",
   'وصلت المزامنة لحد ٢٠٠٠ تسليم. لم يتقدم المؤشر لأن هناك تسليمات أقدم لم تُفحص بعد.':
     'Sync reached the 2,000-submission limit. The cursor stayed put because older submissions remain unchecked.',
   'انسخ لينك بروفايلك': 'Copy your profile link',
