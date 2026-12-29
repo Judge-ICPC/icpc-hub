@@ -13,6 +13,7 @@
  * بيتشال في الفاليديشن (zod strict في parse) — مفيش تمرير أعمدة من العميل.
  */
 import { Router } from 'express';
+import { checkId } from '../lib/ids.js';
 import { db } from '../lib/db.js';
 import { parse, mineSubmissionsSchema, paginationSchema, runCodeSchema, sharingSchema, submissionSchema } from '../lib/validate.js';
 import { conflict, featureDisabled, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
@@ -259,7 +260,7 @@ submissionsRouter.get('/:id', requireAuth, async (req, res, next) => {
       .select(
         'id, user_id, problem_id, contest_id, language, code, verdict, points, runtime_ms, memory_kb, tests_passed, tests_total, compile_output, test_summary, judged_at, created_at, shared_with_team, shared_at',
       )
-      .eq('id', req.params.id)
+      .eq('id', checkId(req.params.id))
       .maybeSingle();
     if (error) throw error;
     if (!submission) throw notFound('التسليم مش موجود');
@@ -268,7 +269,7 @@ submissionsRouter.get('/:id', requireAuth, async (req, res, next) => {
     if (!access.canView) {
       await securityEvent('submission.idor_attempt', {
         user_id: req.user.id,
-        submission_id: req.params.id,
+        submission_id: checkId(req.params.id),
       });
       // زميل في نفس الفريق بس صاحب التسليم ماسمحش: رسالة واضحة بدل 404
       // (هو أصلاً عارف إن التسليم موجود، فالـ 404 هنا بيضيّع عليه السبب).
@@ -299,7 +300,7 @@ submissionsRouter.patch('/:id/sharing', requireAuth, async (req, res, next) => {
     const { data: submission, error } = await db
       .from('submissions')
       .select('id, user_id, shared_with_team')
-      .eq('id', req.params.id)
+      .eq('id', checkId(req.params.id))
       .maybeSingle();
     if (error) throw error;
     // 404 مش 403: نفس قاعدة باقي المسارات، مانأكدش وجود تسليم لحد.
@@ -349,7 +350,7 @@ submissionsRouter.post('/:id/review', requireAuth, reviewLimiter, async (req, re
     const { data: submission, error } = await db
       .from('submissions')
       .select('id, user_id, language, code, verdict')
-      .eq('id', req.params.id)
+      .eq('id', checkId(req.params.id))
       .maybeSingle();
     if (error) throw error;
     if (!submission) throw notFound('التسليم مش موجود');
@@ -385,7 +386,7 @@ submissionsRouter.get('/:id/coach', requireAuth, coachLimiter, async (req, res, 
     const { data: submission, error } = await db
       .from('submissions')
       .select('id, user_id, language, code, verdict, tests_passed, tests_total, problem_id, problems(topic, difficulty)')
-      .eq('id', req.params.id)
+      .eq('id', checkId(req.params.id))
       .maybeSingle();
     if (error) throw error;
     if (!submission) throw notFound('التسليم مش موجود');
@@ -431,7 +432,7 @@ submissionsRouter.post('/:id/recheck', requireAuth, recheckLimiter, async (req, 
     const { data: row, error } = await db
       .from('submissions')
       .select('id, user_id, verdict, judged_at, created_at')
-      .eq('id', req.params.id)
+      .eq('id', checkId(req.params.id))
       .maybeSingle();
     if (error) throw error;
     if (!row) throw notFound('التسليم مش موجود');

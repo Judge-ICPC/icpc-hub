@@ -16,6 +16,7 @@
  *   • الترتيب أرقام مجمّعة بس — مفيش أي كود أو بيانات مسألة مخفية.
  */
 import { Router } from 'express';
+import { isUuid } from '../lib/ids.js';
 import { randomBytes } from 'node:crypto';
 import { db } from '../lib/db.js';
 import { parse, teamContestSchema } from '../lib/validate.js';
@@ -29,7 +30,6 @@ import { buildTeamContestBoard, compareTeamTopics, contestCodes, teamContestStat
 export const teamContestsRouter = Router();
 
 const MAX_DAYS_AHEAD = 60;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * فريق المستخدم ودوره فيه.
@@ -68,7 +68,7 @@ async function myTeamFor(user) {
 /** الفريق اللي مسابقة معيّنة بتاعته، مع فحص إن المستخدم من حقه يشوفها. */
 async function teamContestFor(user, contestId) {
   // id مش uuid = مسابقة مش موجودة، مش خطأ في السيرفر (Postgres بيرفضه بـ 500).
-  if (!UUID_RE.test(String(contestId ?? ''))) throw notFound('مسابقة الفريق مش موجودة');
+  if (!isUuid(contestId)) throw notFound('مسابقة الفريق مش موجودة');
   const { data: contest, error } = await db
     .from('contests')
     .select('id, slug, name, start_time, end_time, created_at, created_by, team_id, freeze_minutes')
