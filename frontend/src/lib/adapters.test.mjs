@@ -636,6 +636,23 @@ test('البروفايل: «مسائل محلولة» من كل المسائل �
   assert.deepEqual(out.solvedProblems.map((p) => p.id).sort(), ['p1', 'p2', 'p3']);
 });
 
+test('profileFromApi: حساب جديد من غير أي تسليم مش بيقول «0%» في خطة الأسبوع', () => {
+  const empty = profileFromApi({ profile: { name: 'Moataz' }, mine: { items: [] }, list: { items: [] } });
+  const goal = empty.weeklyPlan.find((w) => w.title === 'نسبة قبول 70% أو أكتر');
+  assert.equal(goal.done, '—', 'مفيش نسبة قبل أول تسليم');
+  assert.equal(goal.value, 0);
+
+  // أول ما يبقى فيه محاولة، النسبة الحقيقية بترجع تظهر.
+  const withAttempt = profileFromApi({
+    profile: { name: 'Moataz' },
+    mine: { items: [{ problem_id: 'p1', verdict: 'accepted' }, { problem_id: 'p2', verdict: 'wrong_answer' }] },
+    list: { items: [{ id: 'p1', slug: 'p1', title: 'P1' }, { id: 'p2', slug: 'p2', title: 'P2' }] },
+  });
+  const goal2 = withAttempt.weeklyPlan.find((w) => w.title === 'نسبة قبول 70% أو أكتر');
+  assert.equal(goal2.done, '50%');
+  assert.equal(goal2.value, 50);
+});
+
 test('statsFrom: قايمة جزئية أو من غير إجمالي بترجع لتسليمات الطالب', () => {
   const items = [{ id: 'p1', solved: true }, { id: 'p2', solved: false }];
   const mine = { items: [{ problem_id: 'p1', verdict: 'accepted' }, { problem_id: 'p7', verdict: 'accepted' }] };
