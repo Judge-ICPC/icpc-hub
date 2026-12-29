@@ -7,6 +7,7 @@ import { getSession } from '../lib/session.js';
 import { useResource } from '../lib/hooks.js';
 import { DUEL_DURATIONS } from '../lib/duel.js';
 import { useT } from '../i18n/index.js';
+import { friendlyError } from '../lib/friendlyError.js';
 import '../styles/duel.css';
 
 /**
@@ -110,7 +111,7 @@ export default function Duel() {
       });
       navigate(`/duel/${data.duel.id}`);
     } catch (err) {
-      setError(err?.message || t('مش قادر أفتح التحدي دلوقتي. جرّب تاني.'));
+      setError(t(friendlyError(err, 'مش قادر أفتح التحدي دلوقتي. جرّب تاني.')));
     } finally {
       setBusy(false);
     }
@@ -122,7 +123,7 @@ export default function Duel() {
       await joinDuel(id);
       navigate(`/duel/${id}`);
     } catch (err) {
-      setError(err?.message || t('مش قادر أدخل التحدي دلوقتي.'));
+      setError(t(friendlyError(err, 'مش قادر أدخل التحدي دلوقتي.')));
       open.reload();
     }
   }
