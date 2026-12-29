@@ -68,6 +68,7 @@ import { recordAttempt } from '../lib/reviewQueue.js';
 import { useT, useLanguage, setLanguage as setUiLanguage } from '../i18n/index.js';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { IcpcBalloonBurst } from '../components/MotionKit';
+import { friendlyError } from '../lib/friendlyError.js';
 
 const STORAGE = typeof window === 'undefined' ? null : window.localStorage;
 
@@ -289,7 +290,7 @@ export default function ProblemSolve() {
       setHintPenalty(hint.penalty_total_pct ?? 0);
       setHintTotal(hint.hints_total ?? hintTotal);
     } catch (err) {
-      setHintError(err?.message || t('مش قادر أفتح التلميح دلوقتي'));
+      setHintError(t(friendlyError(err, 'مش قادر أفتح التلميح دلوقتي. جرّب تاني.')));
     } finally {
       setOpeningHint(false);
     }
@@ -400,7 +401,7 @@ export default function ProblemSolve() {
       // أوفلاين: الرسالة لازم تقول إن الحل نفسه مش ضايع وإن التسليم محتاج نت.
       setSubmitError(
         isOnline()
-          ? err?.message || t('التسليم فشل')
+          ? t(friendlyError(err, 'التسليم مش وصل للسيرفر. جرّب تاني — المحاولة مش محسوبة.'))
           : t('مفيش نت دلوقتي — التسليم محتاج اتصال. الكود بتاعك لسه في المحرر، سلّمه أول ما النت يرجع.'),
       );
     } finally {
@@ -427,7 +428,7 @@ export default function ProblemSolve() {
     } catch (err) {
       setRunError(
         isOnline()
-          ? err?.message || t('التجربة فشلت')
+          ? t(friendlyError(err, 'التجربة على الأمثلة ما اشتغلتش. جرّب تاني.'))
           : t('مفيش نت دلوقتي — التجربة محتاجة اتصال. الكود بتاعك لسه في المحرر.'),
       );
     } finally {
@@ -488,7 +489,7 @@ export default function ProblemSolve() {
     try {
       setReview(await requestCodeReview(verdict.id));
     } catch (err) {
-      setReviewError(err?.message || t('المراجعة مش متاحة'));
+      setReviewError(t(friendlyError(err, 'المراجعة مش متاحة دلوقتي. جرّب تاني.')));
     } finally {
       setReviewing(false);
     }

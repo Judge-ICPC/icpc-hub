@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { authoredMessage, friendlyError } from './friendlyError.js';
+
+const FALLBACK = 'حصلت مشكلة مؤقتة. جرّب تاني.';
+
+test('رسالة سيرفر مكتوبة عندنا بتفضل زي ما هي', () => {
+  const authored = 'المسار ده مش موجود';
+  assert.equal(authoredMessage(authored), authored);
+  assert.equal(friendlyError(new Error(authored), FALLBACK), authored);
+});
+
+test('خطأ شبكة إنجليزي بيتحوّل للجملة الثابتة', () => {
+  assert.equal(friendlyError(new Error('Failed to fetch'), FALLBACK), FALLBACK);
+});
+
+test('كود داخلي من السيرفر مش بيتعرض للمستخدم', () => {
+  assert.equal(friendlyError(new Error('internal_error'), FALLBACK), FALLBACK);
+});
+
+test('من غير رسالة أو برسالة فاضية: الجملة الثابتة', () => {
+  assert.equal(friendlyError(null, FALLBACK), FALLBACK);
+  assert.equal(friendlyError(undefined, FALLBACK), FALLBACK);
+  assert.equal(friendlyError({}, FALLBACK), FALLBACK);
+  assert.equal(friendlyError(new Error('   '), FALLBACK), FALLBACK);
+});
+
+test('الرسالة بتتقص من الفراغات قبل المطابقة', () => {
+  assert.equal(authoredMessage('  المسار ده مش موجود  '), 'المسار ده مش موجود');
+});
