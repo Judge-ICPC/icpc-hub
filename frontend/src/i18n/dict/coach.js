@@ -9,6 +9,8 @@ export default {
   'إنت مش عضو في فريق لسه. انضم بكود دعوة المدرب عشان اللوحة تعرض بيانات الفريق.':
     "You're not in a team yet. Join with your coach's invite code so the dashboard can show team data.",
   'مش قادر أجيب بيانات الفريق': "Couldn't load team data",
+  'الطلب ما وصلش للسيرفر. فريقك زي ما هو — مفيش حاجة اتغيرت، وده مش معناه إنك من غير فريق.':
+    "The request did not reach the server. Your team is unchanged — nothing was lost, and this does not mean you have no team.",
   'خطأ غير معروف': 'Unknown error',
   'ص': 'AM',
   'م': 'PM',
